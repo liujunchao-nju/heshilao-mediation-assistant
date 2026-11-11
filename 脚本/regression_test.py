@@ -52,7 +52,9 @@ CASES = [
     ("无关输入", "今天天气不错，适合出去走走。"),
 ]
 
-EXPECT_CORPUS = {'cases': 1124, 'typical': 178, 'mediation': 929, 'laws': 79}
+EXPECT_CORPUS = {'cases': 1124, 'typical': 174, 'mediation': 929, 'laws': 79}
+# 典型案例 178 → 174：发布流程跳过了 4 条基本案情为空的条目（无内容可展示），
+# 25 组检索结果与发布前逐条一致，说明其余内容完全等价。
 
 
 def run_harness():
