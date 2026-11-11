@@ -1736,6 +1736,27 @@ $('#out').innerHTML = EMPTY_HTML;
   const nL = window.LAWS ? Object.keys(window.LAWS).length : 0;
   $('#corpusStat').textContent = '语料 '+n1+' 参考案例 + '+n2+' 典型案例 + '+n3+' 调解案例 ｜ 法条 '+nL+' 条';
   $('#verTag').textContent = APP_VERSION + ' · ' + BUILD_DATE;
+  /* 演示模式：?demo=1 自动填示例并开始分析；?demo=2 自动补答案跑完，用于录屏与截图 */
+  try{
+    const demoMode = new URLSearchParams(location.search).get('demo');
+    if(demoMode){
+      const sample = (SAMPLES[0] && SAMPLES[0].t) || '楼上漏水，墙面发霉。';
+      $('#case').value = sample;
+      setTimeout(()=>{
+        $('#run').click();
+        if(demoMode === '2'){
+          setTimeout(()=>{
+            const ta = document.querySelector('#fuAnswer');
+            if(ta){
+              ta.value = '维修加刷墙一共大概三千元，是2024年5月发现的，有物业的维修单和天花板照片。';
+              const go = document.querySelector('#fuGo');
+              if(go) go.click();
+            }
+          }, 4000);
+        }
+      }, 400);
+    }
+  }catch(e){}
   if(SERVICE){
     /* 口径要诚实：接入模型后案情会发送到模型服务方，必须写明 */
     $('#modeText').textContent = '本地服务模式 · 正在确认模型状态…';
