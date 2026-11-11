@@ -20,7 +20,11 @@ import re
 import json
 import sys
 
-SRC = r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\最高人民法院官网典型案例"
+# 来源目录：(路径, 案由覆盖)。官方发布稿为主，2026-11-11 补充采集的基层法院典型案例另置一目录。
+SRC_DIRS = [
+    (r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\最高人民法院官网典型案例", ""),
+    (r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\补充_20261111_农村建房", "宅基地使用权纠纷"),
+]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'demo', 'data', 'typical.js')
 HTML = os.path.join(ROOT, 'demo', 'index.html')
@@ -119,6 +123,23 @@ def split_sections(seg):
     return out
 
 
+def head_block(after):
+    """从案例标题行之后取标题块：连续非空行，遇到小节名、方括号标记或 # 行即停。"""
+    out = []
+    for line in after.split('\n')[:24]:
+        s = line.strip()
+        if not s:
+            if out:
+                break
+            continue
+        if s.startswith('#') or s.startswith('【') or s in LABEL2KEY:
+            break
+        out.append(s)
+        if sum(len(x) for x in out) >= 160:
+            break
+    return ''.join(out)
+
+
 def tidy_title(title):
     """去掉标题里的「（入库编号：…）」前缀与前导标点，编号已在 no 字段单独保存。"""
     s = re.sub(r'^（入库编号[：:][^）]*）', '', title)
@@ -175,10 +196,16 @@ def main():
     print('案由词表：%d 条（取最长命中）' % len(vocab))
 
     rows = []
-    for fn in sorted(os.listdir(SRC)):
-        if not fn.endswith('.md'):
+    files = []
+    for d, hint in SRC_DIRS:
+        if not os.path.isdir(d):
+            print('跳过不存在的目录：%s' % d)
             continue
-        with open(os.path.join(SRC, fn), encoding='utf-8') as f:
+        for fn in sorted(os.listdir(d)):
+            if fn.endswith('.md'):
+                files.append((os.path.join(d, fn), hint))
+    for path, cause_hint in files:
+        with open(path, encoding='utf-8') as f:
             t = f.read()
         m = re.search(r'^#\s+(.+)$', t, re.M)
         src_title = m.group(1).strip() if m else ''
@@ -197,10 +224,9 @@ def main():
                 continue
 
             # 标题可能是「## 案例一　XXX案」同行，也可能在下一行（常以「——」引出）
-            after = seg[mm.end():]
-            cut = after.find('【基本案情】')
-            head_part = (mm.group(2) or '') + (after if cut < 0 else after[:cut])
-            head_part = head_part[:400]
+            # 注意：mm.end() 是相对整篇文本的绝对偏移，切 seg 时必须减去 start
+            after = seg[mm.end() - start:]
+            head_part = ((mm.group(2) or '').strip() + head_block(after))[:400]
 
             secs = split_sections(seg)
             basic_full = secs['基本案情']
@@ -226,7 +252,7 @@ def main():
                 'no': no,
                 'nt': nt,
                 'c': '典型案例',
-                'cause': cause_of(title, vocab),
+                'cause': cause_hint or cause_of(title, vocab),
             })
 
     # 去重：同一标题只保留一条

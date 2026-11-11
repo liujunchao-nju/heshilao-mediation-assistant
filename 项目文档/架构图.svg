@@ -8,7 +8,7 @@
   <rect width="1240" height="800" fill="#f6f4f0"/>
 
   <text x="56" y="52" font-size="24" font-weight="700" fill="#1c3d5a">和事佬 · 系统架构</text>
-  <text x="56" y="78" font-size="13" fill="#6b7c8c">v1.2 单页零依赖　1553 行主程序　4 个数据文件　1828 条案例　79 条法条</text>
+  <text x="56" y="78" font-size="13" fill="#6b7c8c">v1.2 单页零依赖　1553 行主程序　4 个数据文件　1944 条案例　79 条法条</text>
 
   <g font-size="12" fill="#1c3d5a">
     <rect x="880" y="34" width="104" height="26" rx="13" fill="#eaf0f5" stroke="#c9d8e4"/>
@@ -105,11 +105,11 @@
     <text x="200" y="739" text-anchor="middle" font-size="11.5" fill="#6b7c8c">法规全称 · 原文 · 效力状态</text>
 
     <rect x="332" y="698" width="200" height="52" rx="6" fill="#f7f9fb" stroke="#e2e9ee"/>
-    <text x="432" y="720" text-anchor="middle" font-weight="600">cases.js　745 条</text>
+    <text x="432" y="720" text-anchor="middle" font-weight="600">cases.js　837 条</text>
     <text x="432" y="739" text-anchor="middle" font-size="11.5" fill="#6b7c8c">人民法院案例库</text>
 
     <rect x="544" y="698" width="200" height="52" rx="6" fill="#f7f9fb" stroke="#e2e9ee"/>
-    <text x="644" y="720" text-anchor="middle" font-weight="600">typical.js　154 条</text>
+    <text x="644" y="720" text-anchor="middle" font-weight="600">typical.js　178 条</text>
     <text x="644" y="739" text-anchor="middle" font-size="11.5" fill="#6b7c8c">最高人民法院典型案例</text>
 
     <rect x="756" y="698" width="228" height="52" rx="6" fill="#f7f9fb" stroke="#e2e9ee"/>
@@ -117,7 +117,7 @@
     <text x="870" y="739" text-anchor="middle" font-size="11.5" fill="#6b7c8c">人民法院多元解纷案例库</text>
   </g>
 
-  <text x="1004" y="722" font-size="12" fill="#6b7c8c">合计 1828 条</text>
+  <text x="1004" y="722" font-size="12" fill="#6b7c8c">合计 1944 条</text>
   <text x="1004" y="740" font-size="12" fill="#6b7c8c">案例索引</text>
 
   <text x="56" y="790" font-size="11.5" fill="#8a97a3">改内容安全：法条、案例、话术各改一处　｜　改结构可控：段落 2 处、数据源 4 处，构建一条命令</text>
