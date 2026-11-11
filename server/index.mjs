@@ -19,6 +19,22 @@ const DEMO = path.join(ROOT, 'demo');
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
 
+/* 公共测试账号：仅在需要对外提供服务时启用，本地演示保持关闭。
+   这是演示级鉴权，目的是满足「提供测试账号」的要求，不是安全方案。 */
+const CFG = loadConfig();
+const TEST_ACCOUNT = {
+  enabled: !!(CFG.testAccount && CFG.testAccount.enabled),
+  username: (CFG.testAccount && CFG.testAccount.username) || '',
+  password: (CFG.testAccount && CFG.testAccount.password) || ''
+};
+
+function authorized(req) {
+  if (!TEST_ACCOUNT.enabled) return true;
+  const u = req.headers['x-account'];
+  const p = req.headers['x-passwd'];
+  return u === TEST_ACCOUNT.username && p === TEST_ACCOUNT.password;
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -75,7 +91,12 @@ const server = http.createServer(async (req, res) => {
       const h = health();
       h.modelReady = modelReady(loadConfig());
       h.rulesApproved = rulesApproved(loadRules());
+      h.needAuth = TEST_ACCOUNT.enabled;
       send(res, 200, h);
+      return;
+    }
+    if (p.startsWith('/api/') && !authorized(req)) {
+      send(res, 401, { needAuth: true, error: '需要测试账号' });
       return;
     }
     if (p === '/api/analyze' && req.method === 'POST') {
@@ -113,6 +134,11 @@ const server = http.createServer(async (req, res) => {
     serveStatic(res, p);
   } catch (err) {
     const code = err && err.code === 'TOO_SHORT' ? 400 : 500;
+    /* 请求级错误必须落盘：此前只记启动日志，线上出过一次 500 却查不到原因，
+       页面只能报「服务未响应」，把服务端故障误报成连不上。 */
+    if (code === 500) {
+      logLine('请求失败 ' + req.method + ' ' + p + ' :: ' + ((err && err.stack) || err));
+    }
     send(res, code, { error: String((err && err.message) || err) });
   }
 });
