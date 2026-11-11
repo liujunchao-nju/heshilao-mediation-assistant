@@ -1247,7 +1247,9 @@ function searchCases(cat, text){
     let s = 0;
     /* 正文一并纳入匹配：案情与要旨里出现的争点词同样算命中 */
     const hay = (c.t||'') + (c.c||'') + (c.k||[]).join('') + (c.f||'') + (c.b||'') + (c.r||'') + (c.dg||'');
-    if(aliases.some(a => (c.c||'').includes(a))) s += 6;
+    /* 案由或关键词命中均给满权：案例库里不少案件案由写「定金合同纠纷」，
+       关键词才是「农村宅基地」，只看案由会漏掉 */
+    if(aliases.some(a => (c.c||'').includes(a) || (c.k||[]).join('|').includes(a))) s += 6;
     terms.forEach(t => { if(t && hay.includes(t)) s += 2; });
     (c.k||[]).forEach(k => { if(text.includes(k)) s += 3; });
     /* 同分时典型案例优先，保证 154 条最高法发布案例不被参考案例全数挤出 top4 */

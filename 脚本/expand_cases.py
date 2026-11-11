@@ -19,6 +19,11 @@ SRC = r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\参考案例"
 OUT = os.path.join(ROOT, 'demo', 'data', 'cases.js')
 HTML = os.path.join(ROOT, 'demo', 'index.html')
 
+
+# 关键词层面的补漏词表：宅基地/农村建房、民间借贷两个薄弱主题
+KW_TOPICS = ['宅基地', '农村房屋', '农村建房', '翻建', '一户一宅',
+             '民间借贷', '借条']
+
 SEC = re.compile(r"^##\s*(基本案情|裁判要旨|裁判理由|关键词|审查标注|关联索引|口语案情)\s*$", re.M)
 
 
@@ -97,7 +102,12 @@ def main():
         # 刑事、行政、执行类不入库：调解场景用不到，且案由别名会误撞罪名
         if '罪' in cause or cause.startswith('行政') or cause.startswith('执行'):
             continue
-        if not any(a in cause for a in aliases):
+        # 案由命中，或关键词命中（案例库不少案件的关键词比案由更贴近场景，
+        # 例如案由写「定金合同纠纷」但关键词是「农村宅基地」）
+        kw = ''.join(fm.get('keywords', []) or [])
+        hit_cause = any(a in cause for a in aliases)
+        hit_kw = any(t in kw for t in KW_TOPICS)
+        if not (hit_cause or hit_kw):
             continue
         secs = sections(body)
         focus = fm.get('focus') or []

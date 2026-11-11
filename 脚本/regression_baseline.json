@@ -1,7 +1,7 @@
 {
- "version": "v1.1.3",
+ "version": "v1.1.4",
  "corpus": {
-  "cases": 837,
+  "cases": 842,
   "typical": 178,
   "mediation": 929,
   "laws": 79
