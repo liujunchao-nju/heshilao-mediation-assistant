@@ -1,8 +1,8 @@
 {
- "version": "v1.1.4",
+ "version": "v1.1.9",
  "corpus": {
   "cases": 1124,
-  "typical": 178,
+  "typical": 174,
   "mediation": 929,
   "laws": 79
  },
@@ -17,13 +17,13 @@
    "key": "property",
    "conf": 0.91,
    "nCase": 4,
-   "ty": 2
+   "ty": 4
   },
   "老人赡养": {
    "key": "family",
    "conf": 0.96,
    "nCase": 4,
-   "ty": 1
+   "ty": 2
   },
   "工地欠薪": {
    "key": "labor",
@@ -131,7 +131,7 @@
    "key": "property",
    "conf": 0.68,
    "nCase": 4,
-   "ty": 2
+   "ty": 3
   },
   "混合六：彩礼加借贷": {
    "key": "betrothal",

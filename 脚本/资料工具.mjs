@@ -266,9 +266,11 @@ function buildArtifacts(rows, lawRows, skipIds) {
       cases.push(rec);
     } else if (type === '典型案例') {
       const orig = id.indexOf('TYP-') === 0 ? (((g('备注').match(/原始案号：(\S+)/) || [])[1] || '')) : no;
-      typical.push({ src: g('来源') || '最高人民法院典型案例', t, b, r: ra, d, no: orig, nt, c: '典型案例', cause: c });
+      /* k 必须带上：典型案例原本没有关键词，检索时只能用标题与案情匹配；
+         补上后才能在「案例自身关键词出现在原文中」这条通路里被召回。 */
+      typical.push({ src: g('来源') || '最高人民法院典型案例', t, b, r: ra, d, no: orig, nt, c: '典型案例', cause: c, k });
     } else if (type === '调解案例') {
-      mediation.push({ t, c, ct, no, d, f: b });
+      mediation.push({ t, c, ct, no, d, f: b, k });
     }
   });
 

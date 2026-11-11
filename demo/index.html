@@ -1352,11 +1352,11 @@ function searchCases(cat, text){
   const pool = [];
   if(window.CASES) window.CASES.forEach(c => pool.push(c));
   if(window.TYPICAL) window.TYPICAL.forEach(c => pool.push({
-    id:'', t:c.t, c:c.cause || '典型案例', ct:'最高人民法院', no:c.no || '', d:'', k:[], s:[],
+    id:'', t:c.t, c:c.cause || '典型案例', ct:'最高人民法院', no:c.no || '', d:'', k:c.k || [], s:[],
     b:c.b || '', r:c.r || '', dg:c.d || '', fc:'', _src:c.src, _ty:true, _nl:c.nt || ''
   }));
   if(window.MEDIATION) window.MEDIATION.forEach(c => pool.push({
-    id:'', t:c.t, c:c.c, ct:c.ct, no:c.no, d:c.d, k:[], s:[],
+    id:'', t:c.t, c:c.c, ct:c.ct, no:c.no, d:c.d, k:c.k || [], s:[],
     f:c.f || '', fc:'high', fs:'解纷要旨原文', r:c.u || '', _src:'多元解纷案例库', _med:true
   }));
   const terms = new Set();
