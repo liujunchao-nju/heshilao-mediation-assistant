@@ -24,7 +24,10 @@ export function loadConfig() {
     host: server.host || '127.0.0.1',
     maxFollowUpQuestions: Number(server.maxFollowUpQuestions ?? 2),
     modelTimeoutMs: Number(server.modelTimeoutMs ?? 20000),
-    maxModelCallsPerTask: Number(server.maxModelCallsPerTask ?? 8)
+    composeTimeoutMs: Number(server.composeTimeoutMs ?? 90000),
+    maxModelCallsPerTask: Number(server.maxModelCallsPerTask ?? 8),
+    webSearchEnabled: !!(file.webSearch && file.webSearch.enabled),
+    webSearchMaxCalls: Number((file.webSearch && file.webSearch.maxCallsPerTask) ?? 2)
   };
 }
 
@@ -54,6 +57,8 @@ export async function chat(messages, opts = {}) {
         messages,
         temperature: opts.temperature ?? 0.2,
         max_tokens: opts.maxTokens ?? 1200,
+        /* 关闭思维链：思维链会占用输出预算并显著拖慢响应 */
+        enable_thinking: opts.enableThinking === true,
         ...(opts.tools ? { tools: opts.tools, tool_choice: opts.toolChoice || 'auto' } : {}),
         ...(opts.responseFormat ? { response_format: opts.responseFormat } : {})
       }),
@@ -66,7 +71,14 @@ export async function chat(messages, opts = {}) {
       throw e;
     }
     const data = JSON.parse(raw);
-    const msg = data.choices && data.choices[0] && data.choices[0].message;
+    const choice = data.choices && data.choices[0];
+    if (choice && choice.finish_reason === 'length') {
+      const e = new Error('模型输出被长度上限截断');
+      e.code = 'TRUNCATED';
+      e.partial = (choice.message && choice.message.content) || '';
+      throw e;
+    }
+    const msg = choice && choice.message;
     return {
       content: (msg && msg.content) || '',
       toolCalls: (msg && msg.tool_calls) || [],

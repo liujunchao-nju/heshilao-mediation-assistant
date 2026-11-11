@@ -10,6 +10,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { health, analyze, search } from './engine.mjs';
+import { step as agentStep } from './agent.mjs';
+import { loadRules, rulesApproved } from './rules/loader.mjs';
+import { loadConfig, modelReady } from './llm.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DEMO = path.join(ROOT, 'demo');
@@ -69,13 +72,33 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (p === '/api/health') {
-      send(res, 200, health());
+      const h = health();
+      h.modelReady = modelReady(loadConfig());
+      h.rulesApproved = rulesApproved(loadRules());
+      send(res, 200, h);
       return;
     }
     if (p === '/api/analyze' && req.method === 'POST') {
       const body = JSON.parse((await readBody(req)) || '{}');
       const out = analyze(body.text);
       send(res, 200, out);
+      return;
+    }
+    if (p === '/api/agent/step' && req.method === 'POST') {
+      const body = JSON.parse((await readBody(req)) || '{}');
+      send(res, 200, await agentStep(body));
+      return;
+    }
+    if (p === '/api/agent/rules' && req.method === 'GET') {
+      const rules = loadRules();
+      send(res, 200, {
+        approved: rulesApproved(rules),
+        globalStatus: rules.global ? rules.global.status : 'missing',
+        followupStatus: rules.followup ? rules.followup.status : 'missing',
+        issues: rules.issues,
+        maxFollowUpQuestions: (rules.followup && rules.followup.data && rules.followup.data.selection)
+          ? rules.followup.data.selection.maxQuestionsPerRound : 2
+      });
       return;
     }
     if (p === '/api/search' && req.method === 'POST') {

@@ -68,6 +68,34 @@ def main():
     if not any(c.get("title") for c in s.get("cases") or []):
         fails.append("search 类案缺标题")
 
+    # Agent 闭环：先应追问，再补充后出报告
+    agent = {}
+    try:
+        a1 = post("/api/agent/step", {"text": SAMPLE})
+        agent['round1'] = a1
+        print("agent 第一轮：状态 %s ｜ 追问 %d 个" % (a1.get('status'), len(a1.get('questions') or [])))
+        if a1.get('status') != 'need_info':
+            fails.append("agent 第一轮应当追问，实际 %s" % a1.get('status'))
+        else:
+            answers = ["维修加刷墙大约三千元", "2024年5月发现", "有物业维修单和照片"]
+            a2 = post("/api/agent/step", {"text": SAMPLE, "answers": answers})
+            agent['round2'] = a2
+            print("agent 第二轮：状态 %s ｜ 段数 %d ｜ 引用校验 %s ｜ 拦截 %d 处" % (
+                a2.get('status'), len(a2.get('sections') or []),
+                a2.get('citationsOk'), len(a2.get('issues') or [])))
+            if a2.get('status') != 'done':
+                fails.append("agent 第二轮应当出报告，实际 %s（%s）" % (a2.get('status'), a2.get('reason', '')))
+            else:
+                titles = [x.get('title') for x in a2.get('sections') or []]
+                for need in ("案件识别", "争议焦点识别", "法律底线", "同类纠纷处理倾向", "调解方案与话术", "调解协议草案", "风险提示与转介"):
+                    if need not in titles:
+                        fails.append("agent 报告缺少段落：%s" % need)
+                if not a2.get('disclaimer'):
+                    fails.append("agent 报告缺少免责说明")
+    except urllib.error.HTTPError as e:
+        print("agent 接口异常：", e.code)
+        fails.append("agent 接口返回 %d" % e.code)
+
     try:
         post("/api/analyze", {"text": "短"})
         fails.append("过短案情应当被拒绝")

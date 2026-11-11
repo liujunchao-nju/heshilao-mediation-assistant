@@ -71,6 +71,23 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
 .mini button:hover{border-color:var(--brand2);color:var(--brand)}
 
 /* 输出区 */
+.followup{border:1px solid #e3d9c6;background:#fdfaf3;border-radius:10px;padding:16px 18px;margin:14px 0}
+.followup .fu-h{font-size:13.5px;font-weight:700;color:#8a6d3b;margin-bottom:10px;letter-spacing:.3px}
+.followup .fu-q{font-size:13.5px;line-height:1.9;color:#3d5062;margin:0 0 8px;padding-left:16px}
+.followup .fu-q b{color:#1c3d5a}
+.followup textarea{width:100%;min-height:84px;margin-top:6px;padding:11px 13px;border:1px solid #e3d9c6;border-radius:8px;font-size:13.5px;line-height:1.8;font-family:inherit;resize:vertical}
+.followup .fu-act{display:flex;gap:10px;align-items:center;margin-top:10px}
+.followup .fu-act button{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:8px;padding:9px 18px;font-size:13px;cursor:pointer;font-family:inherit}
+.followup .fu-act button.ghost{background:#fff;color:var(--brand)}
+.followup .fu-note{font-size:12px;color:var(--ink3);margin-left:4px}
+.lawcard{border:1px solid #e2e9ee;background:#f7f9fb;border-radius:8px;padding:11px 13px;margin-top:10px}
+.lawcard .lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;color:#1c3d5a}
+.lawcard .eff{font-size:11.5px;color:#2f6b4f;flex:none}
+.lawcard .lt{font-size:13px;line-height:1.9;color:#3d5062;margin-top:6px}
+.cases-mini{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.cases-mini .cm{font-size:11.5px;color:#6b7c8c;border:1px solid #e2e9ee;border-radius:4px;padding:2px 7px;background:#fbfcfd}
+.ai-note{font-size:12px;color:var(--ink3);margin-top:14px;line-height:1.8;border-top:1px dashed var(--line);padding-top:10px}
+.ai-badge{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:20px;background:#eef3f8;color:#47607a;margin-left:8px;vertical-align:middle}
 .out{padding:0 0 8px;min-height:520px}
 .empty{padding:110px 30px;text-align:center;color:var(--ink3)}
 .empty .big{font-size:15px;color:var(--ink2);margin-bottom:8px;letter-spacing:1px}
@@ -236,6 +253,7 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
       <span class="sub" id="engineTag">确定性引擎（本地）</span>
       <span class="sub" style="margin-left:auto" id="stamp"></span>
     </div>
+    <div class="followup" id="followup" style="display:none"></div>
     <div class="out" id="out"></div>
     <div class="ai-note" id="aiNote" style="display:none">
       <b>AI 生成标注：</b><span>本页内容由智能体辅助生成，法条原文与案例编号来自本地知识库并标注出处，方案与话术部分为模型推理结果。正式使用前须经人民调解员审核，不构成法律意见。</span>
@@ -295,7 +313,7 @@ function toggleMore(el){
 }
 
 /* ============ 版本与空态（单一来源） ============ */
-const APP_VERSION = 'v1.1.7';
+const APP_VERSION = 'v1.1.8';
 const BUILD_DATE = '2026-11-11';
 const EMPTY_HTML = '<div class="empty">' +
   '<div class="big">七段式调解参考</div>' +
@@ -1559,22 +1577,94 @@ function initSamples(){
   };
 }
 
-/* 服务模式：请求本地服务，失败则自动回落内置引擎 */
-async function runViaService(v, btn){
+/* ============ 服务模式：Agent 追问闭环 ============ */
+let agentState = { text: '', answers: [] };
+
+async function agentCall(payload){
+  const r = await fetch('/api/agent/step', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if(!r.ok) throw new Error('服务返回 ' + r.status);
+  return r.json();
+}
+
+function renderFollowup(data){
+  const fu = $('#followup');
+  fu.style.display = 'block';
+  fu.innerHTML =
+    '<div class="fu-h">还需要补充一点信息<span class="ai-badge">AI 追问 · 本次 ' + (data.questions || []).length + ' 问</span></div>' +
+    (data.questions || []).map((q, i) => '<p class="fu-q"><b>问题 ' + (i+1) + '：</b>' + esc(q.question) + '</p>').join('') +
+    '<textarea id="fuAnswer" placeholder="可以逐条回答；也可以写「不知道」，或直接点「按现有信息继续」"></textarea>' +
+    '<div class="fu-act">' +
+      '<button id="fuGo">补充完毕，生成报告</button>' +
+      '<button id="fuSkip" class="ghost">按现有信息继续</button>' +
+      '<span class="fu-note">只问会改变结论的信息，最多两问</span>' +
+    '</div>';
+  $('#fuGo').onclick = function(){
+    const v = $('#fuAnswer').value.trim();
+    agentState.answers.push(v || '当事人表示暂时无法补充');
+    runAgent(agentState.answers);
+  };
+  $('#fuSkip').onclick = function(){
+    agentState.answers.push('当事人选择按现有信息继续');
+    runAgent(agentState.answers);
+  };
+  fu.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function renderAgentReport(data){
+  let h = '';
+  (data.sections || []).forEach(sec => {
+    let body = '<div class="txt">' + esc(sec.body || '').replace(/\n/g, '<br>') + '</div>';
+    if(sec.key === 'law' && (sec.citations || []).length){
+      body += sec.citations.map(c => c.caseId ? '' :
+        '<div class="lawcard"><div class="lh"><b>' + esc(c.n) + ' ' + esc(c.a) + '</b>' +
+        '<span class="eff">' + esc(c.eff || '') + '</span></div>' +
+        '<div class="lt">' + esc(c.t) + '</div></div>').join('');
+    }
+    if(sec.key === 'cases' && (sec.citations || []).length){
+      body += '<div class="cases-mini">' +
+        sec.citations.map(c => c.caseId ? '<span class="cm">' + esc(c.caseId) + '</span>' : '').join('') +
+        '</div>';
+    }
+    h += sec(sec.key, body);
+  });
+  const issues = (data.issues || []).length;
+  h += '<div class="ai-note">本报告由 AI 生成，须由调解员核实后使用。' +
+    (issues ? '本次已拦截 ' + issues + ' 处库外编号或与原文不一致的引文。' : '') +
+    (data.web && data.web.used ? ' 本次使用了联网检索线索（' + esc(data.web.count) + ' 条），仅作参考，不作法律依据。' : '') +
+    '</div>';
+  $('#out').innerHTML = h;
+}
+
+async function runAgent(answers){
+  const btn = $('#run');
+  btn.disabled = true; btn.textContent = '分析中…';
   try{
-    const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text:v})});
-    if(!r.ok) throw new Error('服务返回 ' + r.status);
-    const d = await r.json();
-    $('#out').innerHTML = d.html || '';
-    lastDoc = d.text || '';
-    $('#aiNote').style.display = 'flex';
-    if(d.stamp) $('#stamp').textContent = d.stamp;
+    const data = await agentCall({ text: agentState.text, answers: answers });
+    if(data.status === 'need_info'){
+      renderFollowup(data);
+    }else if(data.status === 'done'){
+      $('#followup').style.display = 'none';
+      renderAgentReport(data);
+      lastDoc = (data.sections || []).map(s => s.title + '\n' + (s.body || '')).join('\n\n');
+      $('#aiNote').style.display = 'flex';
+    }else if(data.status === 'fallback'){
+      $('#followup').style.display = 'none';
+      $('#out').innerHTML = data.html || '';
+      lastDoc = data.text || '';
+      toast(data.reason || '已改用离线引擎');
+    }else{
+      toast('本次分析未完成：' + (data.reason || '未知原因'));
+    }
   }catch(e){
     toast('本地服务未响应，已改用离线引擎');
-    render(v);
+    render(agentState.text);
   }finally{
     btn.disabled = false; btn.textContent = '开始分析';
-    document.querySelector('.out').scrollIntoView({behavior:'smooth', block:'start'});
+    document.querySelector('.out').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
 
@@ -1584,7 +1674,7 @@ $('#run').onclick = function(){
   const btn = this;
   btn.disabled = true; btn.textContent = '分析中…';
   $('#out').innerHTML = '<div class="empty"><div class="big">正在检索法条与类案</div><div class="small">匹配纠纷类型 · 检索语料库 · 生成方案</div></div>';
-  if(SERVICE){ runViaService(v, btn); return; }
+  if(SERVICE){ agentState = { text: v, answers: [] }; runAgent([]); return; }
   setTimeout(()=>{
     render(v);
     btn.disabled = false; btn.textContent = '开始分析';
@@ -1646,7 +1736,18 @@ $('#out').innerHTML = EMPTY_HTML;
   const nL = window.LAWS ? Object.keys(window.LAWS).length : 0;
   $('#corpusStat').textContent = '语料 '+n1+' 参考案例 + '+n2+' 典型案例 + '+n3+' 调解案例 ｜ 法条 '+nL+' 条';
   $('#verTag').textContent = APP_VERSION + ' · ' + BUILD_DATE;
-  if(SERVICE){ $('#modeText').textContent = '本地服务模式 · 前后端分层，纠纷内容不出本机'; }
+  if(SERVICE){
+    /* 口径要诚实：接入模型后案情会发送到模型服务方，必须写明 */
+    $('#modeText').textContent = '本地服务模式 · 正在确认模型状态…';
+    fetch('/api/health').then(r => r.json()).then(h => {
+      $('#modeText').textContent = h.modelReady
+        ? '本地服务模式 · 案情将发送至模型服务方处理，不保存于本机'
+        : '本地服务模式 · 纠纷内容不出本机（未启用模型）';
+      if(h.rulesApproved === false){ toast('提示：业务规则尚未审核，按草稿规则处理'); }
+    }).catch(() => {
+      $('#modeText').textContent = '本地服务模式 · 纠纷内容不出本机';
+    });
+  }
   const issues = validateData();
   if(issues.length){
     console.warn('[数据自检未通过]', issues);
