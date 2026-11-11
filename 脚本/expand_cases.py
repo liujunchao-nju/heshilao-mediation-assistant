@@ -15,10 +15,14 @@ import sys
 import json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# 来源目录：案例库参考案例 + 2026-11-11 补充（案例库新入库 3 条、指导性案例 2 条）
+# 来源目录与入库模式：
+#   ref     按 16 类案由/关键词相关性筛选
+#   supp    定向采集，全部入库
+#   guiding 指导性案例，整层入库（用户 2026-11-11 决定，不再计较体积上限）
 SRC_DIRS = [
-    (r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\参考案例", False),
-    (r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\补充_20261111_案例库", True),
+    (r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\参考案例", 'ref'),
+    (r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\指导性案例", 'guiding'),
+    (r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\补充_20261111_案例库", 'supp'),
 ]
 OUT = os.path.join(ROOT, 'demo', 'data', 'cases.js')
 HTML = os.path.join(ROOT, 'demo', 'index.html')
@@ -92,7 +96,7 @@ def main():
     print('案由别名池：%d 个' % len(aliases))
 
     added = []
-    for d, is_supp in SRC_DIRS:
+    for d, mode in SRC_DIRS:
         if not os.path.isdir(d):
             print('跳过不存在的目录：%s' % d)
             continue
@@ -106,18 +110,20 @@ def main():
             cid = fm.get('id', '')
             if not cid or cid in have:
                 continue
-            gd = str(fm.get('gd', '')).strip() == '1'
-            cause = fm.get('cause', '')
+            gd = (mode == 'guiding') or str(fm.get('gd', '')).strip() == '1'
+            kws = fm.get('keywords', []) or []
+            # 指导性案例的 front matter 没有 cause，用关键词第二位兜底
+            cause = fm.get('cause', '') or (kws[1] if len(kws) > 1 else (kws[0] if kws else ''))
             # 刑事、行政、执行类不入库：调解场景用不到，且案由别名会误撞罪名
-            if not gd and ('罪' in cause or cause.startswith('行政') or cause.startswith('执行')):
+            if mode != 'guiding' and ('罪' in cause or cause.startswith('行政') or cause.startswith('执行')):
                 continue
             # 案由命中，或关键词命中（案例库不少案件的关键词比案由更贴近场景，
             # 例如案由写「定金合同纠纷」但关键词是「农村宅基地」）
-            kw = ''.join(fm.get('keywords', []) or [])
+            kw = ''.join(kws)
             hit_cause = any(a in cause for a in aliases)
             hit_kw = any(t in kw for t in KW_TOPICS)
-            # 补充目录里的条目是定向采集的，不再做相关性过滤
-            if not (is_supp or hit_cause or hit_kw):
+            # supp 为定向采集、guiding 为整层入库，均不做相关性过滤
+            if mode == 'ref' and not (hit_cause or hit_kw):
                 continue
             secs = sections(body)
             focus = fm.get('focus') or []
