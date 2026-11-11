@@ -67,7 +67,7 @@ sandbox.window.print = () => {};
 const ctx = vm.createContext(sandbox);
 
 // 1) 数据文件
-['laws.js', 'cases.js', 'typical.js', 'mediation.js'].forEach(f => {
+['laws.js', 'cases.js', 'typical.js', 'mediation.js', 'guide.js', 'template.js'].forEach(f => {
   const p = path.join(DEMO, 'data', f);
   vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, { filename: f });
 });

@@ -18,7 +18,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_HTML = os.path.join(ROOT, 'demo', 'index.html')
 OUT_HTML = os.path.join(ROOT, 'demo', '和事佬_单文件版.html')
-DATA_FILES = ['data/laws.js', 'data/cases.js', 'data/typical.js', 'data/mediation.js']
+DATA_FILES = ['data/laws.js', 'data/cases.js', 'data/typical.js', 'data/mediation.js',
+              'data/guide.js', 'data/template.js']
 
 
 def read(path):
