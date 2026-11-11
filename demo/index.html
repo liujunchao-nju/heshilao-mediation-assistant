@@ -119,6 +119,10 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
 .m.hi{background:var(--amberbg);color:var(--amber);border-color:#efe2c4}
 .case-f{font-size:12.5px;color:var(--ink2);margin-top:8px;padding:9px 11px;background:#fbfaf8;border-radius:6px;border-left:2px solid #d8dfe4;line-height:1.85}
 .case-f .txt{display:block;white-space:normal}
+.case-f .lb{display:block;font-weight:600;color:var(--ink);margin-bottom:2px;font-size:12px;letter-spacing:.02em}
+.case-f.clip .txt{max-height:6.4em;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 68%,rgba(0,0,0,.15));mask-image:linear-gradient(180deg,#000 68%,rgba(0,0,0,.15))}
+.case-f .more{display:inline-block;margin-top:4px;font-size:12px;color:#2a6ea6;cursor:pointer;border-bottom:1px dashed #9dbdd6}
+.case-f .more:hover{color:#1d557f}
 .case-n{font-size:11.5px;color:var(--ink3);margin-top:7px}
 
 /* 方案 */
@@ -284,9 +288,15 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2200); }
+/* 类案正文收起/展开：默认全文，点击收成 6 行 */
+function toggleMore(el){
+  const box = el.parentNode;
+  box.classList.toggle('clip');
+  el.textContent = box.classList.contains('clip') ? '展开全文' : '收起';
+}
 
 /* ============ 版本与空态（单一来源） ============ */
-const APP_VERSION = 'v1.1.1';
+const APP_VERSION = 'v1.1.2';
 const BUILD_DATE = '2026-11-11';
 const EMPTY_HTML = '<div class="empty">' +
   '<div class="big">七段式调解参考</div>' +
@@ -1221,7 +1231,7 @@ function searchCases(cat, text){
   if(window.CASES) window.CASES.forEach(c => pool.push(c));
   if(window.TYPICAL) window.TYPICAL.forEach(c => pool.push({
     id:'', t:c.t, c:c.cause || '典型案例', ct:'最高人民法院', no:c.no || '', d:'', k:[], s:[],
-    f:c.f || c.b || '', fc:'', fs:'', r:c.r || '', _src:c.src, _ty:true, _nl:c.nt || ''
+    b:c.b || '', r:c.r || '', dg:c.d || '', fc:'', _src:c.src, _ty:true, _nl:c.nt || ''
   }));
   if(window.MEDIATION) window.MEDIATION.forEach(c => pool.push({
     id:'', t:c.t, c:c.c, ct:c.ct, no:c.no, d:c.d, k:[], s:[],
@@ -1235,7 +1245,8 @@ function searchCases(cat, text){
   const scored = [];
   for(const c of pool){
     let s = 0;
-    const hay = (c.t||'') + (c.c||'') + (c.k||[]).join('') + (c.f||'');
+    /* 正文一并纳入匹配：案情与要旨里出现的争点词同样算命中 */
+    const hay = (c.t||'') + (c.c||'') + (c.k||[]).join('') + (c.f||'') + (c.b||'') + (c.r||'') + (c.dg||'');
     if(aliases.some(a => (c.c||'').includes(a))) s += 6;
     terms.forEach(t => { if(t && hay.includes(t)) s += 2; });
     (c.k||[]).forEach(k => { if(text.includes(k)) s += 3; });
@@ -1324,10 +1335,29 @@ function render(text){
       if(c._med) badges.push('<span class="m hi">调解案例</span>');
       if(c._ty) badges.push('<span class="m hi">典型案例</span>');
       if(c.fc && !c._med) badges.push('<span class="m hi">焦点置信度 '+esc(c.fc)+'</span>');
+      /* 按语料层组织正文，全文呈现，超过 320 字的给收起开关 */
+      const rows = [];
+      if(c._med){ if(c.f) rows.push(['解纷要旨', c.f]); }
+      else if(c._ty){
+        if(c.b) rows.push(['基本案情', c.b]);
+        if(c.r) rows.push(['裁判结果', c.r]);
+        if(c.dg) rows.push(['典型意义', c.dg]);
+      }else{
+        if(c.b) rows.push(['基本案情', c.b]);
+        if(c.f) rows.push(['争议焦点', c.f]);
+        if(c.r) rows.push(['裁判要旨', c.r]);
+      }
+      const bodyHtml = rows.map(function(row){
+        const long = (row[1] || '').length > 320;
+        return '<div class="case-f"><span class="lb">'+esc(row[0])+'</span>' +
+          '<span class="txt">'+esc(row[1])+'</span>' +
+          (long ? '<a class="more" onclick="toggleMore(this)">收起</a>' : '') +
+        '</div>';
+      }).join('');
       return '<div class="case">' +
         '<div class="case-h">'+esc(c.t||'')+'</div>' +
         '<div class="case-m">'+badges.join('')+'</div>' +
-        (c.f ? '<div class="case-f"><span class="txt">'+(c._ty?'基本案情：':(c._med?'解纷要旨：':'争议焦点：'))+esc(c.f)+'</span></div>' : '') +
+        bodyHtml +
         (c.no || c._src ? '<div class="case-n">' +
           (c.no ? (c._med ? '入库编号：' : (c._nl ? esc(c._nl) + '：' : '案号：')) + esc(c.no) : '') +
           (c._src ? (c.no ? '　' : '') + '来源：' + esc(c._src) : '') +

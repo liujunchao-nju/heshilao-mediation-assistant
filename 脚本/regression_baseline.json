@@ -1,5 +1,5 @@
 {
- "version": "v1.1.1",
+ "version": "v1.1.2",
  "corpus": {
   "cases": 745,
   "typical": 154,
@@ -80,7 +80,7 @@
   "宅基地翻建": {
    "key": "homestead",
    "conf": 0.91,
-   "nCase": 3
+   "nCase": 4
   },
   "噪声扰民": {
    "key": "noise",
@@ -125,7 +125,7 @@
   "混合八：承包地加宅基地": {
    "key": "homestead",
    "conf": 0.6,
-   "nCase": 2
+   "nCase": 4
   },
   "无关输入": {
    "key": null,

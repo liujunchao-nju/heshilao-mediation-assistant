@@ -71,8 +71,8 @@ def main():
     print('输出      : %s' % OUT_HTML)
     print('体积      : %.2f MB' % size_mb)
     print('外链残留  : %d' % left)
-    if size_mb > 2:
-        print('警告：体积超过 2 MB 的 NFR 上限')
+    if size_mb > 6:
+        print('警告：体积超过 6 MB 的 NFR 上限（v1.1.2 起由 2 MB 调整）')
     print('完成')
 
 

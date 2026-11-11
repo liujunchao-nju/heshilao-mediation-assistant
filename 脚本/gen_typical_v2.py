@@ -71,11 +71,76 @@ def clean_title(raw, basic):
     return (b[:34] + '…') if b else ''
 
 
+# 小节名 → 归一到三类。两种体例都要认：
+#   体例一：【基本案情】…【裁判结果】…（带方括号标记）
+#   体例二：单独一行的「简要案情」「诉讼过程」「典型意义」（无标记）
+SEC_ALIAS = {
+    '基本案情': {'基本案情', '简要案情', '案情简介', '案件事实', '案情',
+               '案例摘要', '案情摘要', '基本事实', '具体内容'},
+    '裁判结果': {'裁判结果', '诉讼过程', '审理结果', '处理结果', '判决结果'},
+    '典型意义': {'典型意义', '裁判要旨', '指导意义', '案例意义'},
+}
+LABEL2KEY = {}
+for _k, _set in SEC_ALIAS.items():
+    for _a in _set:
+        LABEL2KEY[_a] = _k
+
+BRACKET = re.compile(r'^【([^】]{2,10})】\s*(.*)$')
+
+
+def split_sections(seg):
+    """把一段案例正文拆成 {基本案情/裁判结果/典型意义: 文本}。
+    同时支持【X】行内标记与独占一行的裸小节名。"""
+    out = {'基本案情': '', '裁判结果': '', '典型意义': ''}
+    cur = None
+    buf = []
+    for raw in seg.split('\n'):
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith('#'):
+            continue
+        key = None
+        rest = ''
+        m = BRACKET.match(line)
+        if m and m.group(1) in LABEL2KEY:
+            key, rest = LABEL2KEY[m.group(1)], m.group(2).strip()
+        elif line in LABEL2KEY:
+            key, rest = LABEL2KEY[line], ''
+        if key:
+            if cur and not out[cur]:
+                out[cur] = '\n'.join(buf).strip()
+            cur, buf = key, ([rest] if rest else [])
+            continue
+        if cur:
+            buf.append(line)
+    if cur and not out[cur]:
+        out[cur] = '\n'.join(buf).strip()
+    return out
+
+
 def tidy_title(title):
     """去掉标题里的「（入库编号：…）」前缀与前导标点，编号已在 no 字段单独保存。"""
     s = re.sub(r'^（入库编号[：:][^）]*）', '', title)
     s = re.sub(r'^[：:、，,。.；;\s　—\-－]+', '', s)
     return s.strip()
+
+
+def body_fallback(seg, title):
+    """无小节标记的批次（多为执行类案例，整段散文）：取标题之后的正文段落。"""
+    paras = [p.strip() for p in re.split(r'\n\s*\n', seg) if p.strip()]
+    keep = []
+    for p in paras:
+        if p.startswith('#'):
+            continue
+        flat = re.sub(r'\s+', '', p)
+        if flat and flat in re.sub(r'\s+', '', title):
+            continue
+        if len(flat) < 60 and ('案例' in flat or '目录' in flat):
+            continue
+        keep.append(p)
+    txt = '\n\n'.join(keep).strip()
+    return txt[:1500]
 
 
 def cause_of(title, vocab):
@@ -137,16 +202,16 @@ def main():
             head_part = (mm.group(2) or '') + (after if cut < 0 else after[:cut])
             head_part = head_part[:400]
 
-            mb = re.search(r'【基本案情】\s*(.{0,500})', seg, re.S)
-            basic = re.sub(r'\s+', '', mb.group(1))[:300] if mb else ''
+            secs = split_sections(seg)
+            basic_full = secs['基本案情']
+            basic_flat = re.sub(r'\s+', '', basic_full)
 
-            title = clean_title(head_part, basic)
+            title = clean_title(head_part, basic_flat[:300])
             if not title:
                 continue
 
-            mr = re.search(r'【裁判结果】\s*(.{0,400})', seg, re.S)
-            res = re.sub(r'\s+', '', mr.group(1))[:200] if mr else ''
-
+            if not basic_full and not secs['典型意义']:
+                basic_full = body_fallback(seg, title)
             no, nt = case_no(seg, title)
             title = tidy_title(title)
             if not title:
@@ -155,12 +220,11 @@ def main():
             rows.append({
                 'src': src_title,
                 't': title,
-                'b': basic,
-                'r': res,
+                'b': basic_full,
+                'r': secs['裁判结果'],
+                'd': secs['典型意义'],
                 'no': no,
                 'nt': nt,
-                'f': basic[:160],
-                'k': [],
                 'c': '典型案例',
                 'cause': cause_of(title, vocab),
             })
