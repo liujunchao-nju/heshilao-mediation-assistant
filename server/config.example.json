@@ -1,0 +1,20 @@
+{
+  "_说明": "模型接入配置示例。复制为 config.json 后填写，或改用环境变量；config.json 已被 .gitignore 排除，切勿把真实密钥写进本示例文件或任何提交内容。",
+  "llm": {
+    "baseUrl": "在此填百炼控制台给出的 OpenAI 兼容接口地址（以控制台实际显示为准）",
+    "model": "在此填控制台显示的模型 ID（不要凭印象写，例如 DeepSeek 系列的实际标识）",
+    "apiKey": "不要写在这里，改用环境变量 HESHILAO_LLM_KEY"
+  },
+  "server": {
+    "port": 8787,
+    "host": "127.0.0.1",
+    "maxFollowUpQuestions": 2,
+    "modelTimeoutMs": 20000,
+    "maxModelCallsPerTask": 8
+  },
+  "_环境变量": {
+    "HESHILAO_LLM_KEY": "模型密钥，从环境变量读取，不落文件",
+    "HESHILAO_LLM_BASE_URL": "可选，覆盖配置文件里的 baseUrl",
+    "HESHILAO_LLM_MODEL": "可选，覆盖配置文件里的 model"
+  }
+}
