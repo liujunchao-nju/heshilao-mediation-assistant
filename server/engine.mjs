@@ -118,6 +118,7 @@ export function analyze(text) {
     conf: Math.round((cls.conf || 0) * 100) / 100,
     riskCount: risks.length,
     cases: cases.map(c => ({
+      caseId: c.id || '',
       title: c.t || '',
       cause: c.c || '',
       no: c.no || '',
@@ -125,6 +126,42 @@ export function analyze(text) {
       mediation: !!c._med,
       source: c._src || ''
     }))
+  };
+}
+
+/* 供引用校验使用的资料索引 */
+export function library() {
+  const caseIds = [];
+  (sandbox.CASES || []).forEach(c => caseIds.push(c.id));
+  (sandbox.TYPICAL || []).forEach(c => caseIds.push(c.id));
+  (sandbox.MEDIATION || []).forEach(c => caseIds.push(c.id));
+  return { laws: sandbox.LAWS || {}, caseIds };
+}
+
+/* 分类结果与该类可直接引用的素材（法条清单、法律适用说明、争点与方案要点） */
+export function context(text) {
+  const t = String(text || '').trim();
+  const cls = api.classify(t);
+  const cat = cls.key ? api.RULES[cls.key] : api.FALLBACK;
+  const lawIds = (cat.laws || []).filter(id => (sandbox.LAWS || {})[id]);
+  return {
+    key: cls.key || null,
+    name: cat.name || '',
+    conf: Math.round((cls.conf || 0) * 100) / 100,
+    cause: cat.cause || '',
+    lawIds,
+    laws: lawIds.map(id => ({
+      id,
+      n: sandbox.LAWS[id].n,
+      a: sandbox.LAWS[id].a,
+      t: sandbox.LAWS[id].t,
+      eff: sandbox.LAWS[id].eff,
+      cat: sandbox.LAWS[id].cat
+    })),
+    lawUse: cat.lawUse || {},
+    issues: (cat.issues || []).slice(0, 5),
+    plans: (cat.plans || []).map(p => ({ lv: p.lv, name: p.name, body: p.body, cond: p.cond || '' })),
+    talk: (cat.talk || []).slice(0, 4)
   };
 }
 
