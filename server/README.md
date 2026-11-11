@@ -4,15 +4,21 @@
 
 ## 启动
 
+推荐双击参赛包根目录下的 `start.cmd`（桌面上的 `启动和事佬.cmd` 会转调它）。
+脚本会先找包内 `runtime\node.exe`，再找 WorkBuddy 内置 Node，最后才查系统 PATH，
+因此桌面双击不需要预先配置 Node 环境变量。
+
+命令行等价写法：
+
 ```bash
 cd C:\Users\ljcljc\Desktop\苏法杯_和事佬_参赛包
-node server/index.mjs
+runtime\node.exe server\index.mjs
 ```
 
 浏览器打开 <http://127.0.0.1:8787/>。页面会自动识别为「本地服务模式」，
 分析请求走 `/api/analyze`；服务没起来时会自动回落内置引擎，演示不会开天窗。
 
-改端口：`PORT=9000 node server/index.mjs`（PowerShell 用 `$env:PORT=9000`）。
+改端口：`PORT=9000 runtime\node.exe server\index.mjs`（PowerShell 用 `$env:PORT=9000`）。
 
 ## 接口
 
