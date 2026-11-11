@@ -52,7 +52,7 @@ CASES = [
     ("无关输入", "今天天气不错，适合出去走走。"),
 ]
 
-EXPECT_CORPUS = {'cases': 842, 'typical': 178, 'mediation': 929, 'laws': 79}
+EXPECT_CORPUS = {'cases': 847, 'typical': 178, 'mediation': 929, 'laws': 79}
 
 
 def run_harness():

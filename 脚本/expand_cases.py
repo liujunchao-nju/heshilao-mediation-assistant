@@ -15,7 +15,11 @@ import sys
 import json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\参考案例"
+# 来源目录：案例库参考案例 + 2026-11-11 补充（案例库新入库 3 条、指导性案例 2 条）
+SRC_DIRS = [
+    (r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\参考案例", False),
+    (r"C:\Users\ljcljc\Desktop\类案审查数据库\MD语料\补充_20261111_案例库", True),
+]
 OUT = os.path.join(ROOT, 'demo', 'data', 'cases.js')
 HTML = os.path.join(ROOT, 'demo', 'index.html')
 
@@ -88,46 +92,55 @@ def main():
     print('案由别名池：%d 个' % len(aliases))
 
     added = []
-    for fn in sorted(os.listdir(SRC)):
-        if not fn.endswith('.md'):
+    for d, is_supp in SRC_DIRS:
+        if not os.path.isdir(d):
+            print('跳过不存在的目录：%s' % d)
             continue
-        t = io.open(os.path.join(SRC, fn), encoding='utf-8').read()
-        fm, body = parse_fm(t)
-        if not fm:
-            continue
-        cid = fm.get('id', '')
-        if not cid or cid in have:
-            continue
-        cause = fm.get('cause', '')
-        # 刑事、行政、执行类不入库：调解场景用不到，且案由别名会误撞罪名
-        if '罪' in cause or cause.startswith('行政') or cause.startswith('执行'):
-            continue
-        # 案由命中，或关键词命中（案例库不少案件的关键词比案由更贴近场景，
-        # 例如案由写「定金合同纠纷」但关键词是「农村宅基地」）
-        kw = ''.join(fm.get('keywords', []) or [])
-        hit_cause = any(a in cause for a in aliases)
-        hit_kw = any(t in kw for t in KW_TOPICS)
-        if not (hit_cause or hit_kw):
-            continue
-        secs = sections(body)
-        focus = fm.get('focus') or []
-        rec = {
-            'id': cid,
-            't': fm.get('title', ''),
-            'c': cause,
-            'ct': fm.get('court', ''),
-            'no': fm.get('case_no', ''),
-            'd': fm.get('judgment_date', ''),
-            'k': fm.get('keywords', []) or [],
-            'f': (focus[0] if focus else ''),
-            'fc': fm.get('focus_confidence', ''),
-            'b': secs.get('基本案情') or secs.get('口语案情') or '',
-            'r': secs.get('裁判要旨') or '',
-        }
-        if not rec['t']:
-            continue
-        added.append(rec)
-        have.add(cid)
+        for fn in sorted(os.listdir(d)):
+            if not fn.endswith('.md'):
+                continue
+            t = io.open(os.path.join(d, fn), encoding='utf-8').read()
+            fm, body = parse_fm(t)
+            if not fm:
+                continue
+            cid = fm.get('id', '')
+            if not cid or cid in have:
+                continue
+            gd = str(fm.get('gd', '')).strip() == '1'
+            cause = fm.get('cause', '')
+            # 刑事、行政、执行类不入库：调解场景用不到，且案由别名会误撞罪名
+            if not gd and ('罪' in cause or cause.startswith('行政') or cause.startswith('执行')):
+                continue
+            # 案由命中，或关键词命中（案例库不少案件的关键词比案由更贴近场景，
+            # 例如案由写「定金合同纠纷」但关键词是「农村宅基地」）
+            kw = ''.join(fm.get('keywords', []) or [])
+            hit_cause = any(a in cause for a in aliases)
+            hit_kw = any(t in kw for t in KW_TOPICS)
+            # 补充目录里的条目是定向采集的，不再做相关性过滤
+            if not (is_supp or hit_cause or hit_kw):
+                continue
+            secs = sections(body)
+            focus = fm.get('focus') or []
+            rec = {
+                'id': cid,
+                't': fm.get('title', ''),
+                'c': cause,
+                'ct': fm.get('court', ''),
+                'no': fm.get('case_no', ''),
+                'd': fm.get('judgment_date', ''),
+                'k': fm.get('keywords', []) or [],
+                'f': (focus[0] if focus else ''),
+                'fc': fm.get('focus_confidence', ''),
+                'b': secs.get('基本案情') or secs.get('口语案情') or '',
+                'r': secs.get('裁判要旨') or '',
+            }
+            if gd:
+                rec['gd'] = 1
+                rec['_src'] = '最高人民法院指导性案例'
+            if not rec['t']:
+                continue
+            added.append(rec)
+            have.add(cid)
 
     print('新增：%d 条' % len(added))
     from collections import Counter

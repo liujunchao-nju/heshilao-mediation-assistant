@@ -1350,6 +1350,7 @@ function render(text){
       if(c.d) badges.push('<span class="m">'+esc(c.d)+'</span>');
       if(c._med) badges.push('<span class="m hi">调解案例</span>');
       if(c._ty) badges.push('<span class="m hi">典型案例</span>');
+      if(c.gd) badges.push('<span class="m hi">指导性案例</span>');
       if(c.fc && !c._med) badges.push('<span class="m hi">焦点置信度 '+esc(c.fc)+'</span>');
       /* 按语料层组织正文，全文呈现，超过 320 字的给收起开关 */
       const rows = [];
