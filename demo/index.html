@@ -286,7 +286,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2200); }
 
 /* ============ 版本与空态（单一来源） ============ */
-const APP_VERSION = 'v1.1.0';
+const APP_VERSION = 'v1.1.1';
 const BUILD_DATE = '2026-11-11';
 const EMPTY_HTML = '<div class="empty">' +
   '<div class="big">七段式调解参考</div>' +
@@ -1220,8 +1220,8 @@ function searchCases(cat, text){
   const pool = [];
   if(window.CASES) window.CASES.forEach(c => pool.push(c));
   if(window.TYPICAL) window.TYPICAL.forEach(c => pool.push({
-    id:'', t:c.t, c:'典型案例', ct:'最高人民法院', no:c.no, d:'', k:[], s:[],
-    f:c.f || c.b || '', fc:'', fs:'', r:c.r || '', _src:c.src
+    id:'', t:c.t, c:c.cause || '典型案例', ct:'最高人民法院', no:c.no || '', d:'', k:[], s:[],
+    f:c.f || c.b || '', fc:'', fs:'', r:c.r || '', _src:c.src, _ty:true, _nl:c.nt || ''
   }));
   if(window.MEDIATION) window.MEDIATION.forEach(c => pool.push({
     id:'', t:c.t, c:c.c, ct:c.ct, no:c.no, d:c.d, k:[], s:[],
@@ -1239,7 +1239,8 @@ function searchCases(cat, text){
     if(aliases.some(a => (c.c||'').includes(a))) s += 6;
     terms.forEach(t => { if(t && hay.includes(t)) s += 2; });
     (c.k||[]).forEach(k => { if(text.includes(k)) s += 3; });
-    if(s >= 6) scored.push({c, s});
+    /* 同分时典型案例优先，保证 154 条最高法发布案例不被参考案例全数挤出 top4 */
+    if(s >= 6) scored.push({c, s: s + (c._ty ? 0.5 : 0)});
   }
   scored.sort((a,b)=>b.s - a.s);
   const seen = new Set();
@@ -1321,12 +1322,16 @@ function render(text){
       if(c.ct) badges.push('<span class="m">'+esc(c.ct)+'</span>');
       if(c.d) badges.push('<span class="m">'+esc(c.d)+'</span>');
       if(c._med) badges.push('<span class="m hi">调解案例</span>');
+      if(c._ty) badges.push('<span class="m hi">典型案例</span>');
       if(c.fc && !c._med) badges.push('<span class="m hi">焦点置信度 '+esc(c.fc)+'</span>');
       return '<div class="case">' +
         '<div class="case-h">'+esc(c.t||'')+'</div>' +
         '<div class="case-m">'+badges.join('')+'</div>' +
-        (c.f ? '<div class="case-f"><span class="txt">'+(c._med?'解纷要旨：':'争议焦点：')+esc(c.f)+'</span></div>' : '') +
-        (c.no ? '<div class="case-n">'+(c._med?'入库编号：':'案号：')+esc(c.no)+(c._src?'　来源：'+esc(c._src):'')+'</div>' : '') +
+        (c.f ? '<div class="case-f"><span class="txt">'+(c._ty?'基本案情：':(c._med?'解纷要旨：':'争议焦点：'))+esc(c.f)+'</span></div>' : '') +
+        (c.no || c._src ? '<div class="case-n">' +
+          (c.no ? (c._med ? '入库编号：' : (c._nl ? esc(c._nl) + '：' : '案号：')) + esc(c.no) : '') +
+          (c._src ? (c.no ? '　' : '') + '来源：' + esc(c._src) : '') +
+        '</div>' : '') +
       '</div>';
     }).join('');
     caseHtml += '<div style="font-size:12px;color:var(--ink3);line-height:1.8">' +
