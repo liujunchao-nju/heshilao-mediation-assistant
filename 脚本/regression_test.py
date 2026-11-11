@@ -135,7 +135,8 @@ def main():
     if placeholder:
         print('占位语料模式：demo/data 下为占位示例，跳过类案命中、语料规模与基线比对')
     elif '--update' in sys.argv or not os.path.exists(BASELINE):
-        snap = {x['n']: {'key': x['key'], 'conf': x['conf'], 'nCase': x['nCase']} for x in data['results']}
+        snap = {x['n']: {'key': x['key'], 'conf': x['conf'], 'nCase': x['nCase'],
+                       'ty': sum(1 for c in x['cases'] if c['ty'])} for x in data['results']}
         with open(BASELINE, 'w', encoding='utf-8') as f:
             json.dump({'version': data['version'], 'corpus': data['corpus'], 'cases': snap}, f,
                       ensure_ascii=False, indent=1)
@@ -151,6 +152,9 @@ def main():
                 drift.append('%s：分类 %s → %s' % (x['n'], b['key'], x['key']))
             elif b['nCase'] != x['nCase']:
                 drift.append('%s：类案数 %d → %d' % (x['n'], b['nCase'], x['nCase']))
+            elif b.get('ty', 0) != sum(1 for c in x['cases'] if c['ty']):
+                drift.append('%s：典型案例位次 %d → %d' % (
+                    x['n'], b.get('ty', 0), sum(1 for c in x['cases'] if c['ty'])))
         if drift:
             print('与基线差异（%d 处，确认后可用 --update 重写基线）:' % len(drift))
             for d in drift:
