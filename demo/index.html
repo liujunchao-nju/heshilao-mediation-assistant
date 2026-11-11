@@ -260,7 +260,7 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
     <h1>把当事人的原话，整理成能落地的调解参考</h1>
     <p>输入当事人怎么说、想解决什么。系统识别纠纷类型、指出还缺哪些关键信息、列出法律依据与同类案例处理倾向，并给出三档调解方案、协议草案与风险提示。</p>
     <div class="hero-tags">
-      <span>16 类常见纠纷</span><span>79 条法条逐字可查</span><span>2231 条案例</span><span>最多两问补齐信息</span>
+      <span>16 类常见纠纷</span><span>79 条法条逐字可查</span><span id="heroCorpusTotal">条案例</span><span>最多两问补齐信息</span>
     </div>
     <div class="hero-act">
       <button class="hbtn primary" id="heroStart">开始处理纠纷</button>
@@ -385,7 +385,9 @@ const DATA_SPEC = [
   {name:'LAWS',       type:'object', req:['n','a','t','eff'], label:'法条库'},
   {name:'CASES',      type:'array',  req:['t','c'],           label:'参考案例'},
   {name:'TYPICAL',    type:'array',  req:['t'],               label:'典型案例'},
-  {name:'MEDIATION',  type:'array',  req:['t','c','no'],      label:'调解案例'},
+  /* 调解案例出自多元解纷案例库，本身没有原案号，字段说明中「原案号」为可空列，
+     不能拿它当必填，否则 929 条会全部误报。必填只认标题、案由与解纷要旨。 */
+  {name:'MEDIATION',  type:'array',  req:['t','c','f'],       label:'调解案例'},
   {name:'GUIDE',      type:'object', req:['issues','plans'],   label:'调解指引'},
   {name:'TEMPLATE',   type:'object', req:['report','agree','jc'], label:'文书模板', flat:true}
 ];
@@ -1829,6 +1831,9 @@ $('#out').innerHTML = EMPTY_HTML;
   const n3 = window.MEDIATION ? window.MEDIATION.length : 0;
   const nL = window.LAWS ? Object.keys(window.LAWS).length : 0;
   $('#corpusStat').textContent = '语料 '+n1+' 参考案例 + '+n2+' 典型案例 + '+n3+' 调解案例 ｜ 法条 '+nL+' 条';
+  /* 首屏「N 条案例」改为按实际加载数据算，避免硬编码数字与语料脱节 */
+  const heroTotal = $('#heroCorpusTotal');
+  if(heroTotal) heroTotal.textContent = (n1+n2+n3)+' 条案例';
   $('#verTag').textContent = APP_VERSION + ' · ' + BUILD_DATE;
   /* 首屏交互 */
 document.addEventListener('DOMContentLoaded', function(){
