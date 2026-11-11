@@ -316,6 +316,9 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
     <div class="ai-note" id="aiNote" style="display:none">
       <b>AI 生成标注：</b><span>本页内容由智能体辅助生成，法条原文与案例编号来自本地知识库并标注出处，方案与话术部分为模型推理结果。正式使用前须经人民调解员审核，不构成法律意见。</span>
     </div>
+    <div class="ai-note" id="pendingNote" style="display:none;border-left-color:#a5342b">
+      <b>信息尚未补齐：</b><span id="pendingText"></span>
+    </div>
   </div>
 </div>
 
@@ -1638,7 +1641,7 @@ function initSamples(){
 }
 
 /* ============ 服务模式：Agent 追问闭环 ============ */
-let agentState = { text: '', answers: [] };
+let agentState = { text: '', answers: [], round: 0 };
 
 /* 测试账号（仅在服务端开启时需要） */
 function authHeaders(){
@@ -1711,7 +1714,7 @@ function renderFollowup(data){
   const fu = $('#followup');
   fu.style.display = 'block';
   fu.innerHTML =
-    '<div class="fu-h">还需要补充一点信息<span class="ai-badge">AI 追问 · 本次 ' + (data.questions || []).length + ' 问</span></div>' +
+    '<div class="fu-h">还需要补充一点信息<span class="ai-badge">AI 追问 · 第 ' + ((data.round || 0) + 1) + ' 轮／共 ' + (data.maxRounds || 2) + ' 轮 · 本次 ' + (data.questions || []).length + ' 问</span></div>' +
     (data.questions || []).map((q, i) => '<p class="fu-q"><b>问题 ' + (i+1) + '：</b>' + esc(q.question) + '</p>').join('') +
     '<textarea id="fuAnswer" placeholder="可以逐条回答；也可以写「不知道」，或直接点「按现有信息继续」"></textarea>' +
     '<div class="fu-act">' +
@@ -1722,10 +1725,13 @@ function renderFollowup(data){
   $('#fuGo').onclick = function(){
     const v = $('#fuAnswer').value.trim();
     agentState.answers.push(v || '当事人表示暂时无法补充');
+    agentState.round += 1;
     runAgent(agentState.answers);
   };
   $('#fuSkip').onclick = function(){
     agentState.answers.push('当事人选择按现有信息继续');
+    agentState.round += 1;
+    agentState.skipQuestions = true;
     runAgent(agentState.answers);
   };
   fu.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1759,8 +1765,20 @@ function renderAgentReport(data){
 async function runAgent(answers){
   const btn = $('#run');
   btn.disabled = true; btn.textContent = '分析中…';
+  /* 模型通常 6 到 15 秒，但偶发会到 30 秒以上。没有秒数时用户会以为是卡死。 */
+  const t0 = Date.now();
+  const tick = setInterval(function(){
+    const s = Math.round((Date.now() - t0) / 1000);
+    if(!btn.disabled) return;
+    btn.textContent = s < 3 ? '分析中…' : ('分析中… ' + s + ' 秒');
+  }, 500);
   try{
-    const data = await agentCall({ text: agentState.text, answers: answers });
+    const payload = { text: agentState.text, answers: answers, round: agentState.round || 0 };
+    if(agentState.skipQuestions) payload.skipQuestions = true;
+    const data = await agentCall(payload);
+    agentState.skipQuestions = false;
+    const pn = $('#pendingNote');
+    if(pn){ pn.style.display = 'none'; }
     if(data.status === 'need_info'){
       renderFollowup(data);
     }else if(data.status === 'done'){
@@ -1768,6 +1786,10 @@ async function runAgent(answers){
       renderAgentReport(data);
       lastDoc = (data.sections || []).map(s => s.title + '\n' + (s.body || '')).join('\n\n');
       $('#aiNote').style.display = 'flex';
+      if(data.pendingInfo && data.pendingInfo.length && pn){
+        $('#pendingText').textContent = '追问已达 ' + (data.maxRounds || 2) + ' 轮上限，报告按现有信息生成。以下内容仍待核实：' + data.pendingInfo.join('；');
+        pn.style.display = 'flex';
+      }
     }else if(data.status === 'fallback'){
       $('#followup').style.display = 'none';
       $('#out').innerHTML = data.html || '';
@@ -1781,6 +1803,7 @@ async function runAgent(answers){
     toast((e && e.network ? why : '分析未完成：' + why) + '，已改用离线引擎');
     render(agentState.text);
   }finally{
+    clearInterval(tick);
     btn.disabled = false; btn.textContent = '开始分析';
     document.querySelector('.out').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1792,7 +1815,7 @@ $('#run').onclick = function(){
   const btn = this;
   btn.disabled = true; btn.textContent = '分析中…';
   $('#out').innerHTML = '<div class="empty"><div class="big">正在检索法条与类案</div><div class="small">匹配纠纷类型 · 检索语料库 · 生成方案</div></div>';
-  if(SERVICE){ agentState = { text: v, answers: [] }; runAgent([]); return; }
+  if(SERVICE){ agentState = { text: v, answers: [], round: 0 }; runAgent([]); return; }
   setTimeout(()=>{
     render(v);
     btn.disabled = false; btn.textContent = '开始分析';

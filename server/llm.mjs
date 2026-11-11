@@ -16,13 +16,20 @@ export function loadConfig() {
   }
   const llm = file.llm || {};
   const server = file.server || {};
+  const testAccount = file.testAccount || {};
   return {
+    testAccount: {
+      enabled: !!testAccount.enabled,
+      username: testAccount.username || '',
+      password: testAccount.password || ''
+    },
     baseUrl: (process.env.HESHILAO_LLM_BASE_URL || llm.baseUrl || 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/+$/, ''),
     model: process.env.HESHILAO_LLM_MODEL || llm.model || '',
     apiKey: process.env.HESHILAO_LLM_KEY || '',
     port: Number(server.port || 8787),
     host: server.host || '127.0.0.1',
     maxFollowUpQuestions: Number(server.maxFollowUpQuestions ?? 2),
+    maxFollowUpRounds: Number(server.maxFollowUpRounds ?? 2),
     modelTimeoutMs: Number(server.modelTimeoutMs ?? 20000),
     composeTimeoutMs: Number(server.composeTimeoutMs ?? 90000),
     maxModelCallsPerTask: Number(server.maxModelCallsPerTask ?? 8),

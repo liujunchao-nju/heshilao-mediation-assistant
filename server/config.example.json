@@ -9,6 +9,7 @@
     "port": 8787,
     "host": "127.0.0.1",
     "maxFollowUpQuestions": 2,
+    "maxFollowUpRounds": 2,
     "modelTimeoutMs": 20000,
     "maxModelCallsPerTask": 8
   },

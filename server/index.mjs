@@ -107,7 +107,14 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/agent/step' && req.method === 'POST') {
       const body = JSON.parse((await readBody(req)) || '{}');
-      send(res, 200, await agentStep(body));
+      const t0 = Date.now();
+      const out = await agentStep(body);
+      /* 每次调用的状态与耗时可查，避免再出现「页面卡住但日志无痕」的情况 */
+      logLine('agent/step status=' + (out && out.status) +
+        ' round=' + (body && body.round !== undefined ? body.round : '-') +
+        ' answers=' + ((body && body.answers && body.answers.length) || 0) +
+        ' 用时=' + (Date.now() - t0) + 'ms');
+      send(res, 200, out);
       return;
     }
     if (p === '/api/agent/rules' && req.method === 'GET') {

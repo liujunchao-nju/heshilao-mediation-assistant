@@ -170,6 +170,14 @@ export async function step(body) {
   const text = String((body && body.text) || '').trim();
   const answers = (body && body.answers) || [];
   const useWeb = !!(body && body.useWeb);
+  /* 已追问过几轮：前端每提交一次补答就 +1；外部调用没给 round 时按答案条数推断。
+     缺这个上限会出现死循环——模型每轮都能再找一个缺口，报告永远出不来。 */
+  const rounds = Math.max(
+    Number.isFinite(body && body.round) ? Number(body.round) : 0,
+    Array.isArray(answers) ? answers.length : 0
+  );
+  const maxRounds = cfg.maxFollowUpRounds > 0 ? cfg.maxFollowUpRounds : 2;
+  const roundsLeft = rounds < maxRounds;
 
   if (!modelReady(cfg)) {
     const fb = analyze(text);
@@ -181,12 +189,15 @@ export async function step(body) {
     const u = await understand(text, answers);
     const questions = buildQuestions(u.missing, rules, cfg.maxFollowUpQuestions);
 
-    if (questions.length && !body.skipQuestions) {
+    if (questions.length && !body.skipQuestions && roundsLeft) {
       return {
         status: 'need_info',
         summary: u.summary,
         slots: u.slots,
         questions,
+        round: rounds,
+        maxRounds,
+        reason: '这是第 ' + (rounds + 1) + ' 轮追问，共 ' + maxRounds + ' 轮',
         outOfScope: u.outOfScope,
         outOfScopeReason: u.outOfScopeReason,
         rulesApproved: rulesApproved(rules)
@@ -198,6 +209,8 @@ export async function step(body) {
       status: 'done',
       summary: u.summary,
       slots: u.slots,
+      /* 追问轮次用尽仍有缺口时，如实告诉调解员报告是按现有信息写的 */
+      pendingInfo: (questions.length && roundsLeft === false) ? questions.map(q => q.question) : [],
       outOfScope: u.outOfScope,
       outOfScopeReason: u.outOfScopeReason,
       rulesApproved: rulesApproved(rules),
