@@ -1,0 +1,139 @@
+/**
+ * 临时任务存储（内存）。
+ *
+ * 硬约束（来自协作约定与任务卡）：
+ * - 任务只存内存，不落盘；过期或进程重启后一律 410
+ * - 轮次、预算、releaseId、请求锁全部由服务端保存，不信任客户端上送的值
+ * - 一个任务同一时刻只处理一个请求；正在处理时 409
+ * - 同一轮同内容重复提交返回缓存的同一响应，不重复消耗预算；同轮不同内容 409
+ */
+
+import { AppError } from './errors.js';
+
+export type Status = 'needs_clarification' | 'completed' | 'risk_priority' | 'limited';
+
+export interface Question {
+  id: string;
+  text: string;
+  reason: string;
+}
+
+export interface StoredAnswer {
+  round: number;
+  questionId: string;
+  answer: string | null;
+}
+
+export interface Task {
+  id: string;
+  createdAt: number;
+  expiresAt: number;
+  mode: 'development' | 'production';
+  releaseId: string;
+  narrative: string;
+  caseSummary: string;
+  status: Status | 'pending';
+  /** 已完成的补问轮数 */
+  round: number;
+  answers: StoredAnswer[];
+  pending?: { clarificationId: string; questions: Question[] };
+  budget: { modelCalls: number; toolCalls: number };
+  locked: boolean;
+  /** clarificationId -> 上一轮成功响应 + 当轮问题集，用于同内容重放时归一回填 */
+  replays: Map<string, { hash: string; response: unknown; questionIds: string[] }>;
+  /** 本任务实际取得的材料 id，B3 的引用校验依赖它 */
+  materialIds: Set<string>;
+}
+
+export interface StoreOptions {
+  ttlMs: number;
+  now?: () => number;
+  newId?: () => string;
+}
+
+export class TaskStore {
+  private readonly tasks = new Map<string, Task>();
+  private readonly ttlMs: number;
+  private readonly now: () => number;
+  private readonly newId: () => string;
+
+  constructor(opts: StoreOptions) {
+    this.ttlMs = opts.ttlMs;
+    this.now = opts.now ?? (() => Date.now());
+    this.newId = opts.newId ?? (() => randomId());
+  }
+
+  get clock(): () => number {
+    return this.now;
+  }
+
+  create(input: { narrative: string; releaseId: string; mode: 'development' | 'production' }): Task {
+    const t = this.now();
+    const task: Task = {
+      id: this.newId(),
+      createdAt: t,
+      expiresAt: t + this.ttlMs,
+      mode: input.mode,
+      releaseId: input.releaseId,
+      narrative: input.narrative,
+      caseSummary: '',
+      status: 'pending',
+      round: 0,
+      answers: [],
+      budget: { modelCalls: 0, toolCalls: 0 },
+      locked: false,
+      replays: new Map(),
+      materialIds: new Set(),
+    };
+    this.tasks.set(task.id, task);
+    return task;
+  }
+
+  /** 取任务；不存在或已过期都按 410 处理（重启后同样不存在） */
+  get(taskId: string): Task {
+    const task = this.tasks.get(taskId);
+    if (!task || task.expiresAt <= this.now()) {
+      this.tasks.delete(taskId);
+      throw new AppError('TASK_EXPIRED', '任务不存在或已过期，请重新开始。', false);
+    }
+    return task;
+  }
+
+  /** 加锁：已锁表示并发请求，返回 409 */
+  lock(task: Task): () => void {
+    if (task.locked) {
+      throw new AppError('TASK_CONFLICT', '该任务正在处理上一个请求，请勿重复提交。', true);
+    }
+    task.locked = true;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      task.locked = false;
+    };
+  }
+
+  /** 清理过期任务，返回清理条数 */
+  purgeExpired(): number {
+    const t = this.now();
+    let n = 0;
+    for (const [id, task] of this.tasks) {
+      if (task.expiresAt <= t) {
+        this.tasks.delete(id);
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  size(): number {
+    return this.tasks.size;
+  }
+}
+
+function randomId(): string {
+  // 临时访问凭据：足够随机、不可预测，不入日志、不放 URL 分享
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}

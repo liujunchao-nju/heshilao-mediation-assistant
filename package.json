@@ -1,0 +1,19 @@
+{
+  "name": "heshilao",
+  "private": true,
+  "version": "0.0.0",
+  "description": "在线 AI 版和事佬：workspace 根。当前仅含后端，前端由前端负责人另建。",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm --workspace @heshilao/server run build",
+    "typecheck": "npm --workspace @heshilao/server run typecheck",
+    "test": "npm --workspace @heshilao/server run test",
+    "dev": "npm --workspace @heshilao/server run dev",
+    "gen:types": "npm --workspace @heshilao/server run gen:types"
+  }
+}

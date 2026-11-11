@@ -892,7 +892,7 @@
                 "official",
                 "team_compiled"
               ],
-              "description": "来源库名称，如「人民法院案例库 参考案例」。"
+              "description": "来源类型：official 官方发布（法院或政府网站原文）/ team_compiled 团队整理（自行采集或迁移的资料）。此处填类型，不填库名。"
             },
             "originalCaseNo": {
               "type": "string",
