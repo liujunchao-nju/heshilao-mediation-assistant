@@ -1,0 +1,17 @@
+{
+  "status": "target_example_not_loaded_by_current_server",
+  "taskTtlMs": 1800000,
+  "requestBodyBytes": 262144,
+  "totalTaskModelCalls": 8,
+  "totalTaskToolCalls": 8,
+  "totalTaskWebCalls": 2,
+  "requestDeadlineMs": 120000,
+  "modelCallTimeoutMs": 30000,
+  "globalConcurrency": 4,
+  "perClientConcurrency": 1,
+  "perClientRequestsPer10Minutes": 10,
+  "maxClarificationRounds": 3,
+  "maxQuestionsPerRound": 5,
+  "webSearchEnabled": false,
+  "notice": "开发技术上限示例；不是业务追问标准。部署前根据服务额度调整；计数均由服务端维护。"
+}

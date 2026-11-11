@@ -1,0 +1,391 @@
+{
+  "schemaVersion": "1.0",
+  "knowledge": {
+    "law": {
+      "sheet": "法律依据",
+      "columns": [
+        {
+          "key": "id",
+          "label": "内部编号",
+          "hint": "首次可留空由技术端分配；更新时保留编号"
+        },
+        {
+          "key": "status",
+          "label": "审核状态",
+          "hint": "草稿/已审核/停用"
+        },
+        {
+          "key": "reviewedBy",
+          "label": "审核人",
+          "hint": "已审核时必填，可用团队代号"
+        },
+        {
+          "key": "reviewedOn",
+          "label": "审核日期",
+          "hint": "已审核时必填，YYYY-MM-DD，不填导入日期"
+        },
+        {
+          "key": "lawName",
+          "label": "法规名称",
+          "hint": "完整名称"
+        },
+        {
+          "key": "articleNo",
+          "label": "条号",
+          "hint": "准确条号"
+        },
+        {
+          "key": "text",
+          "label": "条文原文",
+          "hint": "完整原文；超长正文可填@file:资料原文/文件.md"
+        },
+        {
+          "key": "sourceLabel",
+          "label": "发布来源",
+          "hint": "发布机关或平台"
+        },
+        {
+          "key": "sourceLocator",
+          "label": "原文位置",
+          "hint": "官方URL或已提供原件的文件名及页码"
+        },
+        {
+          "key": "effectStatus",
+          "label": "效力状态",
+          "hint": "现行/未生效/已失效/待核实"
+        },
+        {
+          "key": "effectiveFrom",
+          "label": "施行日期",
+          "hint": "YYYY-MM-DD，审核发布时必填"
+        },
+        {
+          "key": "effectiveUntil",
+          "label": "失效日期",
+          "hint": "有明确日期才填，否则留空"
+        },
+        {
+          "key": "jurisdiction",
+          "label": "适用地区",
+          "hint": "全国或明确地方范围"
+        }
+      ]
+    },
+    "case": {
+      "sheet": "案例",
+      "columns": [
+        {
+          "key": "id",
+          "label": "内部编号",
+          "hint": "首次可留空由技术端分配；更新时保留编号"
+        },
+        {
+          "key": "status",
+          "label": "审核状态",
+          "hint": "草稿/已审核/停用"
+        },
+        {
+          "key": "reviewedBy",
+          "label": "审核人",
+          "hint": "已审核时必填，可用团队代号"
+        },
+        {
+          "key": "reviewedOn",
+          "label": "审核日期",
+          "hint": "已审核时必填，YYYY-MM-DD，不填导入日期"
+        },
+        {
+          "key": "title",
+          "label": "案例标题",
+          "hint": "保留可定位标题"
+        },
+        {
+          "key": "originalCaseNo",
+          "label": "原案号",
+          "hint": "法院原始案号，确实没有留空，不填内部编号"
+        },
+        {
+          "key": "originalRecordId",
+          "label": "原发布编号",
+          "hint": "来源平台原始入库编号/指导性案例号，确实没有留空，与团队内部编号分开"
+        },
+        {
+          "key": "caseKind",
+          "label": "案例类型",
+          "hint": "裁判/典型/指导/调解"
+        },
+        {
+          "key": "facts",
+          "label": "基本案情",
+          "hint": "使用原文；不得编造"
+        },
+        {
+          "key": "issues",
+          "label": "争议焦点",
+          "hint": "原文提取或明确人工整理"
+        },
+        {
+          "key": "outcome",
+          "label": "处理结果与理由",
+          "hint": "区分法院裁判与调解合意"
+        },
+        {
+          "key": "sourceLabel",
+          "label": "发布来源",
+          "hint": "实际发布主体"
+        },
+        {
+          "key": "sourceLocator",
+          "label": "原文位置",
+          "hint": "URL或原件位置；有案号或入库号一起写"
+        },
+        {
+          "key": "publishedOn",
+          "label": "发布日期",
+          "hint": "已知则填YYYY-MM-DD，不知道留空"
+        },
+        {
+          "key": "jurisdiction",
+          "label": "适用地区",
+          "hint": "已知地区，不编造"
+        },
+        {
+          "key": "applicabilityNote",
+          "label": "参考限制",
+          "hint": "有重要区别或不可类推事项才填"
+        }
+      ]
+    },
+    "guidance": {
+      "sheet": "调解指引",
+      "columns": [
+        {
+          "key": "id",
+          "label": "内部编号",
+          "hint": "首次可留空由技术端分配；更新时保留编号"
+        },
+        {
+          "key": "status",
+          "label": "审核状态",
+          "hint": "草稿/已审核/停用"
+        },
+        {
+          "key": "reviewedBy",
+          "label": "审核人",
+          "hint": "已审核时必填，可用团队代号"
+        },
+        {
+          "key": "reviewedOn",
+          "label": "审核日期",
+          "hint": "已审核时必填，YYYY-MM-DD，不填导入日期"
+        },
+        {
+          "key": "title",
+          "label": "指引标题",
+          "hint": "具体事项"
+        },
+        {
+          "key": "appliesTo",
+          "label": "适用情况",
+          "hint": "描述何时参考"
+        },
+        {
+          "key": "content",
+          "label": "指引正文",
+          "hint": "核实事项、证据或业务步骤"
+        },
+        {
+          "key": "origin",
+          "label": "内容性质",
+          "hint": "官方/团队整理"
+        },
+        {
+          "key": "basisIds",
+          "label": "依据编号",
+          "hint": "引用资料编号，以英文分号分隔；有法律断言必须有依据"
+        },
+        {
+          "key": "sourceLabel",
+          "label": "发布来源",
+          "hint": "官方内容必填；团队整理可留空"
+        },
+        {
+          "key": "sourceLocator",
+          "label": "原文位置",
+          "hint": "官方内容必填；团队整理可留空"
+        }
+      ]
+    },
+    "template": {
+      "sheet": "文书模板",
+      "columns": [
+        {
+          "key": "id",
+          "label": "内部编号",
+          "hint": "首次可留空由技术端分配；更新时保留编号"
+        },
+        {
+          "key": "status",
+          "label": "审核状态",
+          "hint": "草稿/已审核/停用"
+        },
+        {
+          "key": "reviewedBy",
+          "label": "审核人",
+          "hint": "已审核时必填，可用团队代号"
+        },
+        {
+          "key": "reviewedOn",
+          "label": "审核日期",
+          "hint": "已审核时必填，YYYY-MM-DD，不填导入日期"
+        },
+        {
+          "key": "title",
+          "label": "模板标题",
+          "hint": "具体文书或条款"
+        },
+        {
+          "key": "appliesTo",
+          "label": "适用情况",
+          "hint": "适用前提与范围"
+        },
+        {
+          "key": "content",
+          "label": "模板正文",
+          "hint": "用【待填：事项】保留个案空白，不预设合意"
+        },
+        {
+          "key": "origin",
+          "label": "内容性质",
+          "hint": "官方/团队整理"
+        },
+        {
+          "key": "basisIds",
+          "label": "依据编号",
+          "hint": "依据资料编号，用英文分号分隔"
+        },
+        {
+          "key": "sourceLabel",
+          "label": "发布来源",
+          "hint": "官方范本必填"
+        },
+        {
+          "key": "sourceLocator",
+          "label": "原文位置",
+          "hint": "官方范本必填"
+        },
+        {
+          "key": "fillNotes",
+          "label": "填写说明",
+          "hint": "确有需要才填，不重复正文"
+        }
+      ]
+    }
+  },
+  "rules": {
+    "sheet": "业务规则",
+    "columns": [
+      {
+        "key": "id",
+        "label": "规则编号",
+        "hint": "首次可留空由技术端分配"
+      },
+      {
+        "key": "group",
+        "label": "规则组",
+        "hint": "范围风险/追问/检索引用/报告"
+      },
+      {
+        "key": "title",
+        "label": "规则标题",
+        "hint": "一条规则一件事"
+      },
+      {
+        "key": "appliesWhen",
+        "label": "触发条件",
+        "hint": "自然语言写清条件，避免泛泛而谈"
+      },
+      {
+        "key": "instruction",
+        "label": "处理要求",
+        "hint": "系统应采取什么行为"
+      },
+      {
+        "key": "effect",
+        "label": "处理动作",
+        "hint": "指导/追问/限制/风险优先/停止"
+      },
+      {
+        "key": "exceptions",
+        "label": "例外",
+        "hint": "无则留空"
+      },
+      {
+        "key": "whenUnknown",
+        "label": "无法确认时",
+        "hint": "追问组必填，说明用户不知道或跳过怎样继续"
+      },
+      {
+        "key": "basisIds",
+        "label": "依据编号",
+        "hint": "引用资料编号，不重复粘贴条文"
+      },
+      {
+        "key": "example",
+        "label": "验证例子",
+        "hint": "写触发例、反例及期望行为；已审核时必填"
+      },
+      {
+        "key": "status",
+        "label": "审核状态",
+        "hint": "草稿/已审核/停用"
+      },
+      {
+        "key": "reviewedBy",
+        "label": "审核人",
+        "hint": "已审核时必填"
+      },
+      {
+        "key": "reviewedOn",
+        "label": "审核日期",
+        "hint": "YYYY-MM-DD"
+      }
+    ]
+  },
+  "enumMappings": {
+    "status": {
+      "草稿": "draft",
+      "已审核": "reviewed",
+      "停用": "retired"
+    },
+    "origin": {
+      "官方": "official",
+      "团队整理": "team_compiled"
+    },
+    "effectStatus": {
+      "现行": "current",
+      "未生效": "not_yet_effective",
+      "已失效": "repealed",
+      "待核实": "unknown"
+    },
+    "caseKind": {
+      "裁判": "judgment",
+      "典型": "typical",
+      "指导": "guiding",
+      "调解": "mediation"
+    },
+    "group": {
+      "范围风险": "scope_risk",
+      "追问": "clarification",
+      "检索引用": "retrieval",
+      "报告": "report"
+    },
+    "effect": {
+      "指导": "guide",
+      "追问": "ask",
+      "限制": "limit",
+      "风险优先": "urgent",
+      "停止": "stop"
+    }
+  }
+}
