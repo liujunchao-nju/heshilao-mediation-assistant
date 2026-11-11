@@ -1464,59 +1464,10 @@ function render(text){
     '</div>'
   );
 
-  /* 3 类案 */
-  let caseHtml = '';
-  if(cf.length){
-    caseHtml = cf.map(c=>{
-      const badges = [];
-      badges.push('<span class="m">'+esc(c.c||'')+'</span>');
-      if(c.ct) badges.push('<span class="m">'+esc(c.ct)+'</span>');
-      if(c.d) badges.push('<span class="m">'+esc(c.d)+'</span>');
-      if(c._med) badges.push('<span class="m hi">调解案例</span>');
-      if(c._ty) badges.push('<span class="m hi">典型案例</span>');
-      if(c.gd) badges.push('<span class="m hi">指导性案例</span>');
-      if(c.fc && !c._med) badges.push('<span class="m hi">焦点置信度 '+esc(c.fc)+'</span>');
-      /* 按语料层组织正文，全文呈现，超过 320 字的给收起开关 */
-      const rows = [];
-      if(c._med){ if(c.f) rows.push(['解纷要旨', c.f]); }
-      else if(c._ty){
-        if(c.b) rows.push(['基本案情', c.b]);
-        if(c.r) rows.push(['裁判结果', c.r]);
-        if(c.dg) rows.push(['典型意义', c.dg]);
-      }else{
-        if(c.b) rows.push(['基本案情', c.b]);
-        if(c.f) rows.push(['争议焦点', c.f]);
-        if(c.r) rows.push(['裁判要旨', c.r]);
-      }
-      const bodyHtml = rows.map(function(row){
-        const long = (row[1] || '').length > 320;
-        return '<div class="case-f"><span class="lb">'+esc(row[0])+'</span>' +
-          '<span class="txt">'+esc(row[1])+'</span>' +
-          (long ? '<a class="more" onclick="toggleMore(this)">收起</a>' : '') +
-        '</div>';
-      }).join('');
-      return '<div class="case">' +
-        '<div class="case-h">'+esc(c.t||'')+'</div>' +
-        '<div class="case-m">'+badges.join('')+'</div>' +
-        bodyHtml +
-        (c.no || c._src || c.tp || c.lv || c.pv ? '<div class="case-n">' +
-          (c.no ? (c._med ? '入库编号：' : (c._nl ? esc(c._nl) + '：' : '案号：')) + esc(c.no) : '') +
-          (c._src ? (c.no ? '　' : '') + '来源：' + esc(c._src) : '') +
-          /* 案件类型 / 审级 / 省份：结构化标注，便于调解员判断该案与本辖区的可比性 */
-          ([c.tp, c.lv, c.pv].filter(Boolean).length
-            ? '　' + [c.tp, c.lv, c.pv].filter(Boolean).map(esc).join(' · ')
-            : '') +
-        '</div>' : '') +
-      '</div>';
-    }).join('');
-    caseHtml += '<div style="font-size:12px;color:var(--ink3);line-height:1.8">' +
-      '以上为本地语料库中与本案争点相近的案例，供把握处理倾向。案例仅供参考，不构成对本案的裁判预测；引用前应核对原文。' +
-    '</div>';
-  }else{
-    caseHtml = '<div class="risk low"><span class="ic">无命中</span><span>当前语料库中未检索到与本案争点直接相近的案例。系统如实标注，不以模型推测代替类案支撑。可补充关键词后重试，或由调解员凭经验处理。</span></div>';
-  }
+  /* 3 类案：卡片由 caseCardsHtml 统一生成，AI 渲染路径复用同一套 */
   const corpusTotal = (window.CASES?window.CASES.length:0)+(window.TYPICAL?window.TYPICAL.length:0)+(window.MEDIATION?window.MEDIATION.length:0);
-  h += sec('cases', corpusTotal+' 条语料中命中 '+cf.length+' 条', caseHtml);
+  h += sec('cases', corpusTotal+' 条语料中命中 '+cf.length+' 条', caseCardsHtml(cf));
+
 
   /* 4 方案与话术 */
   let planHtml = cat.plans.map(p=>
@@ -1530,33 +1481,9 @@ function render(text){
   '</div>';
   h += sec('plan', planHtml);
 
-  /* 5 协议：骨架与司法确认提示都来自 data/template.js */
-  const heads = cat.agreeHeads || [];
-  const AG = (window.TEMPLATE && window.TEMPLATE.agree) || {};
-  const JC = (window.TEMPLATE && window.TEMPLATE.jc) || {items: []};
-  /* 模板里「标签：正文」的写法在这里拆成加粗标签 + 正文 */
-  const lab = function(x){ const i = (x||'').indexOf('：'); return i > 0 ? [x.slice(0,i), x.slice(i+1)] : ['', x||'']; };
-  const agreeHtml = heads.length ? (
-    '<div class="agree">' +
-      '<h4>'+esc(AG.title||'人民调解协议书')+'</h4>' +
-      '<p><b>'+esc(lab(AG.parties)[0])+'：</b>'+esc(lab(AG.parties)[1])+'</p>' +
-      '<p><b>'+esc(lab(AG.brief)[0])+'：</b>'+esc(lab(AG.brief)[1])+'</p>' +
-      '<p><b>'+esc(lab(AG.disputePrefix)[0])+'：</b>'+esc(lab(AG.disputePrefix)[1])+'<br>' +
-        (cat.issues||[]).slice(0,3).map((x,i)=>'（'+(i+1)+'）'+esc(x)+'<br>').join('') + '</p>' +
-      '<p><b>'+esc(lab(AG.duty)[0])+'：</b>'+esc(lab(AG.duty)[1])+'</p>' +
-      '<p><b>'+esc(lab(AG.lead)[0])+'：</b>'+esc(lab(AG.lead)[1])+'</p>' +
-      heads.map((x,i)=>'<p style="margin-left:14px">'+(i+1)+'. '+esc(x)+'：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿</p>').join('') +
-      '<p style="margin-top:12px">'+esc(AG.effect||'')+'</p>' +
-      '<div class="judconf"><div class="jc-h">'+esc(JC.title||'')+'</div>' +
-        (JC.items||[]).map(it=>'<div class="jc-i"><b>'+esc(it[0])+'</b>'+esc(it[1])+'</div>').join('') +
-        '<div class="jc-note">'+esc(JC.basis||'')+'</div></div>' +
-      '<div class="sign">'+(AG.sign||'')+'</div>' +
-    '</div>' +
-    '<div style="font-size:12px;color:var(--ink3);margin-top:10px;line-height:1.8">' +
-      esc(AG.formatNote||'') +
-    '</div>'
-  ) : '<div class="risk low"><span class="ic">不生成</span><span>当前情形不适于生成协议草案，请先明确纠纷类型。</span></div>';
-  h += sec('agree', agreeHtml);
+  /* 5 协议：骨架与司法确认提示都来自 data/template.js，卡片由 agreementHtml 统一生成 */
+  h += sec('agree', agreementHtml(cat));
+
 
   /* 6 风险 */
   const riskHtml = risks.map(r=>{
@@ -1593,6 +1520,96 @@ function section(title, tag, body){
 }
 function kv(k,v){
   return '<div class="kv"><div class="k">'+esc(k)+'</div><div class="v">'+v+'</div></div>';
+}
+
+/* ---------- 类案卡片 ----------
+   离线渲染与 AI 渲染共用同一套卡片。AI 模式下若只给编号小标签，调解员拿不到
+   案由、基本案情与裁判要旨，有类案等于没类案。 */
+function caseCardsHtml(list){
+  list = list || [];
+  if(!list.length){
+    return '<div class="risk low"><span class="ic">无命中</span><span>当前语料库中未检索到与本案争点直接相近的案例。系统如实标注，不以模型推测代替类案支撑。可补充关键词后重试，或由调解员凭经验处理。</span></div>';
+  }
+  let html = list.map(function(c){
+    const badges = [];
+    badges.push('<span class="m">'+esc(c.c||'')+'</span>');
+    if(c.ct) badges.push('<span class="m">'+esc(c.ct)+'</span>');
+    if(c.d) badges.push('<span class="m">'+esc(c.d)+'</span>');
+    if(c._med) badges.push('<span class="m hi">调解案例</span>');
+    if(c._ty) badges.push('<span class="m hi">典型案例</span>');
+    if(c.gd) badges.push('<span class="m hi">指导性案例</span>');
+    if(c.fc && !c._med) badges.push('<span class="m hi">焦点置信度 '+esc(c.fc)+'</span>');
+    /* 按语料层组织正文，全文呈现，超过 320 字的给收起开关 */
+    const rows = [];
+    if(c._med){ if(c.f) rows.push(['解纷要旨', c.f]); }
+    else if(c._ty){
+      if(c.b) rows.push(['基本案情', c.b]);
+      if(c.r) rows.push(['裁判结果', c.r]);
+      if(c.dg) rows.push(['典型意义', c.dg]);
+    }else{
+      if(c.b) rows.push(['基本案情', c.b]);
+      if(c.f) rows.push(['争议焦点', c.f]);
+      if(c.r) rows.push(['裁判要旨', c.r]);
+    }
+    const bodyHtml = rows.map(function(row){
+      const long = (row[1] || '').length > 320;
+      return '<div class="case-f"><span class="lb">'+esc(row[0])+'</span>' +
+        '<span class="txt">'+esc(row[1])+'</span>' +
+        (long ? '<a class="more" onclick="toggleMore(this)">收起</a>' : '') +
+      '</div>';
+    }).join('');
+    return '<div class="case">' +
+      '<div class="case-h">'+esc(c.t||'')+'</div>' +
+      '<div class="case-m">'+badges.join('')+'</div>' +
+      bodyHtml +
+      (c.no || c._src || c.tp || c.lv || c.pv ? '<div class="case-n">' +
+        (c.no ? (c._med ? '入库编号：' : (c._nl ? esc(c._nl) + '：' : '案号：')) + esc(c.no) : '') +
+        (c._src ? (c.no ? '　' : '') + '来源：' + esc(c._src) : '') +
+        ([c.tp, c.lv, c.pv].filter(Boolean).length
+          ? '　' + [c.tp, c.lv, c.pv].filter(Boolean).map(esc).join(' · ')
+          : '') +
+      '</div>' : '') +
+    '</div>';
+  }).join('');
+  html += '<div style="font-size:12px;color:var(--ink3);line-height:1.8">' +
+    '以上为本地语料库中与本案争点相近的案例，供把握处理倾向。案例仅供参考，不构成对本案的裁判预测；引用前应核对原文。' +
+  '</div>';
+  return html;
+}
+
+/* ---------- 调解协议草案 ----------
+   骨架、司法确认提示与签名区都来自 data/template.js。
+   aiClauses 有值时用模型写的条款替换占位条款，其余部分保持一致，
+   避免 AI 模式下协议退化成几行带下划线的骨架。 */
+function agreementHtml(cat, aiClauses){
+  const heads = (cat && cat.agreeHeads) || [];
+  if(!heads.length){
+    return '<div class="risk low"><span class="ic">不生成</span><span>当前情形不适于生成协议草案，请先明确纠纷类型。</span></div>';
+  }
+  const AG = (window.TEMPLATE && window.TEMPLATE.agree) || {};
+  const JC = (window.TEMPLATE && window.TEMPLATE.jc) || {items: []};
+  const lab = function(x){ const i = (x||'').indexOf('：'); return i > 0 ? [x.slice(0,i), x.slice(i+1)] : ['', x||'']; };
+  const items = (aiClauses && aiClauses.length)
+    ? aiClauses
+    : heads.map(function(x){ return x + '：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿'; });
+  return '<div class="agree">' +
+      '<h4>'+esc(AG.title||'人民调解协议书')+'</h4>' +
+      '<p><b>'+esc(lab(AG.parties)[0])+'：</b>'+esc(lab(AG.parties)[1])+'</p>' +
+      '<p><b>'+esc(lab(AG.brief)[0])+'：</b>'+esc(lab(AG.brief)[1])+'</p>' +
+      '<p><b>'+esc(lab(AG.disputePrefix)[0])+'：</b>'+esc(lab(AG.disputePrefix)[1])+'<br>' +
+        ((cat && cat.issues) || []).slice(0,3).map(function(x,i){ return '（'+(i+1)+'）'+esc(x)+'<br>'; }).join('') + '</p>' +
+      '<p><b>'+esc(lab(AG.duty)[0])+'：</b>'+esc(lab(AG.duty)[1])+'</p>' +
+      '<p><b>'+esc(lab(AG.lead)[0])+'：</b>'+esc(lab(AG.lead)[1])+'</p>' +
+      items.map(function(x,i){ return '<p style="margin-left:14px">'+(i+1)+'. '+esc(x)+'</p>'; }).join('') +
+      '<p style="margin-top:12px">'+esc(AG.effect||'')+'</p>' +
+      '<div class="judconf"><div class="jc-h">'+esc(JC.title||'')+'</div>' +
+        (JC.items||[]).map(function(it){ return '<div class="jc-i"><b>'+esc(it[0])+'</b>'+esc(it[1])+'</div>'; }).join('') +
+        '<div class="jc-note">'+esc(JC.basis||'')+'</div></div>' +
+      '<div class="sign">'+(AG.sign||'')+'</div>' +
+    '</div>' +
+    '<div style="font-size:12px;color:var(--ink3);margin-top:10px;line-height:1.8">' +
+      esc(AG.formatNote||'') +
+    '</div>';
 }
 
 function buildText(cat, el, cf, risks, conf, dateStr){
@@ -1745,6 +1762,8 @@ function renderFollowup(data){
 
 function renderAgentReport(data){
   let h = '';
+  /* 类案卡片与协议骨架都要用到该类别的规则数据，取法与离线渲染一致 */
+  const cat = (data.context && data.context.key && RULES[data.context.key]) || FALLBACK;
   /* 参数不能叫 sec：会遮蔽全局的段落构造函数 sec()，导致每次渲染都抛
      「sec is not a function」，AI 报告全部回落到离线引擎。 */
   (data.sections || []).forEach(s => {
@@ -1755,10 +1774,28 @@ function renderAgentReport(data){
         '<span class="eff">' + esc(c.eff || '') + '</span></div>' +
         '<div class="lt">' + esc(c.t) + '</div></div>').join('');
     }
-    if(s.key === 'cases' && (s.citations || []).length){
-      body += '<div class="cases-mini">' +
-        s.citations.map(c => c.caseId ? '<span class="cm">' + esc(c.caseId) + '</span>' : '').join('') +
-        '</div>';
+    if(s.key === 'cases'){
+      /* 类案不能只给编号：用同一套卡片把案情、要旨、来源与三个维度一起渲染出来 */
+      let list = [];
+      try{ list = searchCases(cat, agentState.text) || []; }catch(e){ list = []; }
+      body += caseCardsHtml(list);
+    }
+    if(s.key === 'agree'){
+      /* 把模型写的条款嵌进模板骨架，保留当事人、争议事项、司法确认提示与签名区，
+         避免协议在 AI 模式下退化成几行带下划线的占位文字。 */
+      /* 模型常把多条写成一段，这里同时按换行与中文/阿拉伯序号切分，
+         再剥掉原有编号，交给模板统一编号，避免出现「1. …… 二、……」这种叠号。 */
+      const clauses = String(s.body || '')
+        .replace(/\r/g, '')
+        .split(/\n+/)
+        .flatMap(line => line.split(/(?=(?:[一二三四五六七八九十]{1,3}\s*[、.．])|(?:[（(]?\s*\d+\s*[)）、.．]\s))/))
+        .map(x => x.trim())
+        .filter(x => x.length > 6)
+        .map(x => x.replace(/^[（(]?\s*\d+\s*[)）、.．]\s*/, '')
+                   .replace(/^[一二三四五六七八九十]{1,3}\s*[、.．]\s*/, ''))
+        .filter(x => x && !/协议书|调解协议草案/.test(x));
+      h += sec(s.key, agreementHtml(cat, clauses.length ? clauses : null));
+      return;
     }
     h += sec(s.key, body);
   });
