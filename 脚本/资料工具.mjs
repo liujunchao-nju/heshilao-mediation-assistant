@@ -71,7 +71,10 @@ const CASE_COLS = [
   ['来源', '必填。数据来源说明，如「人民法院案例库 参考案例」'],
   ['审核状态', '必填。草稿 / 已审核 / 停用。只有「已审核」会进入发布产物'],
   ['更新时间', '必填。YYYY-MM-DD'],
-  ['备注', '可空。内部说明']
+  ['备注', '可空。内部说明'],
+  ['案件类型', '自动推导：民事 / 刑事 / 行政 / 执行 / 国家赔偿。由案由与关键词判定，发布时重算为准'],
+  ['审级', '自动推导：一审 / 二审 / 再审 / 执行 / 执行异议 / 执行复议 / 执行监督 / 破产 / 国家赔偿。由原案号与案号类型判定，无案号则留空'],
+  ['省份', '自动推导：由审理法院名提取省级行政区，提取不到留空']
 ];
 
 const LAW_COLS = [
@@ -259,18 +262,21 @@ function buildArtifacts(rows, lawRows, skipIds) {
     const k = g('关键词').split(/[；;]/).map(x => x.trim()).filter(Boolean);
     const f = g('争议焦点'), fc = g('焦点置信度'), b = g('基本案情'), ra = g('裁判要旨');
     const type = g('资料类型');
+    /* 三个可筛选维度：案件类型、审级、省份。推导不出就是空，不猜。 */
+    const tp = g('案件类型'), lv = g('审级'), pv = g('省份');
 
     if (type === '参考案例') {
       const rec = { id, t, c, ct, no, d, k, f, fc, b, r: ra };
+      if (tp || lv || pv) { rec.tp = tp; rec.lv = lv; rec.pv = pv; }
       if (id.indexOf('指导性案例') === 0) { rec.gd = 1; rec._src = '最高人民法院指导性案例'; }
       cases.push(rec);
     } else if (type === '典型案例') {
       const orig = id.indexOf('TYP-') === 0 ? (((g('备注').match(/原始案号：(\S+)/) || [])[1] || '')) : no;
       /* k 必须带上：典型案例原本没有关键词，检索时只能用标题与案情匹配；
          补上后才能在「案例自身关键词出现在原文中」这条通路里被召回。 */
-      typical.push({ src: g('来源') || '最高人民法院典型案例', t, b, r: ra, d, no: orig, nt, c: '典型案例', cause: c, k });
+      typical.push({ src: g('来源') || '最高人民法院典型案例', t, b, r: ra, d, no: orig, nt, c: '典型案例', cause: c, k, tp, lv, pv });
     } else if (type === '调解案例') {
-      mediation.push({ t, c, ct, no, d, f: b, k });
+      mediation.push({ t, c, ct, no, d, f: b, k, tp, lv, pv });
     }
   });
 

@@ -1353,10 +1353,12 @@ function searchCases(cat, text){
   if(window.CASES) window.CASES.forEach(c => pool.push(c));
   if(window.TYPICAL) window.TYPICAL.forEach(c => pool.push({
     id:'', t:c.t, c:c.cause || '典型案例', ct:'最高人民法院', no:c.no || '', d:'', k:c.k || [], s:[],
+    tp:c.tp||'', lv:c.lv||'', pv:c.pv||'',
     b:c.b || '', r:c.r || '', dg:c.d || '', fc:'', _src:c.src, _ty:true, _nl:c.nt || ''
   }));
   if(window.MEDIATION) window.MEDIATION.forEach(c => pool.push({
     id:'', t:c.t, c:c.c, ct:c.ct, no:c.no, d:c.d, k:c.k || [], s:[],
+    tp:c.tp||'', lv:c.lv||'', pv:c.pv||'',
     f:c.f || '', fc:'high', fs:'解纷要旨原文', r:c.u || '', _src:'多元解纷案例库', _med:true
   }));
   const terms = new Set();
@@ -1497,9 +1499,13 @@ function render(text){
         '<div class="case-h">'+esc(c.t||'')+'</div>' +
         '<div class="case-m">'+badges.join('')+'</div>' +
         bodyHtml +
-        (c.no || c._src ? '<div class="case-n">' +
+        (c.no || c._src || c.tp || c.lv || c.pv ? '<div class="case-n">' +
           (c.no ? (c._med ? '入库编号：' : (c._nl ? esc(c._nl) + '：' : '案号：')) + esc(c.no) : '') +
           (c._src ? (c.no ? '　' : '') + '来源：' + esc(c._src) : '') +
+          /* 案件类型 / 审级 / 省份：结构化标注，便于调解员判断该案与本辖区的可比性 */
+          ([c.tp, c.lv, c.pv].filter(Boolean).length
+            ? '　' + [c.tp, c.lv, c.pv].filter(Boolean).map(esc).join(' · ')
+            : '') +
         '</div>' : '') +
       '</div>';
     }).join('');
@@ -1641,7 +1647,7 @@ function initSamples(){
 }
 
 /* ============ 服务模式：Agent 追问闭环 ============ */
-let agentState = { text: '', answers: [], round: 0 };
+let agentState = { text: '', answers: [], round: 0, askedIds: [], askedTexts: [] };
 
 /* 测试账号（仅在服务端开启时需要） */
 function authHeaders(){
@@ -1739,20 +1745,22 @@ function renderFollowup(data){
 
 function renderAgentReport(data){
   let h = '';
-  (data.sections || []).forEach(sec => {
-    let body = '<div class="txt">' + esc(sec.body || '').replace(/\n/g, '<br>') + '</div>';
-    if(sec.key === 'law' && (sec.citations || []).length){
-      body += sec.citations.map(c => c.caseId ? '' :
+  /* 参数不能叫 sec：会遮蔽全局的段落构造函数 sec()，导致每次渲染都抛
+     「sec is not a function」，AI 报告全部回落到离线引擎。 */
+  (data.sections || []).forEach(s => {
+    let body = '<div class="txt">' + esc(s.body || '').replace(/\n/g, '<br>') + '</div>';
+    if(s.key === 'law' && (s.citations || []).length){
+      body += s.citations.map(c => c.caseId ? '' :
         '<div class="lawcard"><div class="lh"><b>' + esc(c.n) + ' ' + esc(c.a) + '</b>' +
         '<span class="eff">' + esc(c.eff || '') + '</span></div>' +
         '<div class="lt">' + esc(c.t) + '</div></div>').join('');
     }
-    if(sec.key === 'cases' && (sec.citations || []).length){
+    if(s.key === 'cases' && (s.citations || []).length){
       body += '<div class="cases-mini">' +
-        sec.citations.map(c => c.caseId ? '<span class="cm">' + esc(c.caseId) + '</span>' : '').join('') +
+        s.citations.map(c => c.caseId ? '<span class="cm">' + esc(c.caseId) + '</span>' : '').join('') +
         '</div>';
     }
-    h += sec(sec.key, body);
+    h += sec(s.key, body);
   });
   const issues = (data.issues || []).length;
   h += '<div class="ai-note">本报告由 AI 生成，须由调解员核实后使用。' +
@@ -1775,11 +1783,21 @@ async function runAgent(answers){
   try{
     const payload = { text: agentState.text, answers: answers, round: agentState.round || 0 };
     if(agentState.skipQuestions) payload.skipQuestions = true;
+    if(agentState.askedIds && agentState.askedIds.length) payload.asked = agentState.askedIds;
+    if(agentState.askedTexts && agentState.askedTexts.length) payload.askedTexts = agentState.askedTexts;
     const data = await agentCall(payload);
     agentState.skipQuestions = false;
     const pn = $('#pendingNote');
     if(pn){ pn.style.display = 'none'; }
     if(data.status === 'need_info'){
+      /* 记下已问过的，下一轮不再重复问同一件事 */
+      agentState.askedIds = agentState.askedIds || [];
+      agentState.askedTexts = agentState.askedTexts || [];
+      (data.questions || []).forEach(q => {
+        if(q.id && !agentState.askedIds.includes(q.id)) agentState.askedIds.push(q.id);
+        const t = String(q.question || '').trim();
+        if(t && !agentState.askedTexts.includes(t)) agentState.askedTexts.push(t);
+      });
       renderFollowup(data);
     }else if(data.status === 'done'){
       $('#followup').style.display = 'none';
@@ -1790,11 +1808,13 @@ async function runAgent(answers){
         $('#pendingText').textContent = '追问已达 ' + (data.maxRounds || 2) + ' 轮上限，报告按现有信息生成。以下内容仍待核实：' + data.pendingInfo.join('；');
         pn.style.display = 'flex';
       }
+      document.querySelector('.out').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }else if(data.status === 'fallback'){
       $('#followup').style.display = 'none';
       $('#out').innerHTML = data.html || '';
       lastDoc = data.text || '';
       toast(data.reason || '已改用离线引擎');
+      document.querySelector('.out').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }else{
       toast('本次分析未完成：' + (data.reason || '未知原因'));
     }
@@ -1802,10 +1822,12 @@ async function runAgent(answers){
     const why = (e && e.message) ? e.message : '未知原因';
     toast((e && e.network ? why : '分析未完成：' + why) + '，已改用离线引擎');
     render(agentState.text);
+    document.querySelector('.out').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }finally{
     clearInterval(tick);
     btn.disabled = false; btn.textContent = '开始分析';
-    document.querySelector('.out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    /* 只有出了报告才自动滚动到报告顶部。追问阶段由 renderFollowup 自己定位到
+       追问面板并居中，否则第一轮答完就跳到页面下方，第二轮的问题要往上找。 */
   }
 }
 
@@ -1815,7 +1837,7 @@ $('#run').onclick = function(){
   const btn = this;
   btn.disabled = true; btn.textContent = '分析中…';
   $('#out').innerHTML = '<div class="empty"><div class="big">正在检索法条与类案</div><div class="small">匹配纠纷类型 · 检索语料库 · 生成方案</div></div>';
-  if(SERVICE){ agentState = { text: v, answers: [], round: 0 }; runAgent([]); return; }
+  if(SERVICE){ agentState = { text: v, answers: [], round: 0, askedIds: [], askedTexts: [] }; runAgent([]); return; }
   setTimeout(()=>{
     render(v);
     btn.disabled = false; btn.textContent = '开始分析';

@@ -27,7 +27,7 @@ const SECTION_ORDER = [
 ];
 
 /* 第一阶段：理解案情，列出缺口 */
-export async function understand(text, answers) {
+export async function understand(text, answers, askedTexts) {
   const cfg = loadConfig();
   const rules = loadRules();
   const sys = [
@@ -36,7 +36,12 @@ export async function understand(text, answers) {
   ].join('\n');
   const user = [
     '当事人陈述：' + text,
-    answers && answers.length ? '当事人补充回答：' + answers.join('；') : ''
+    answers && answers.length ? '当事人补充回答：' + answers.join('；') : '',
+    /* 明确告诉模型哪些问题已经问过、当事人已经答过，否则它会把同一个缺口
+       再报一次，造成下一轮重复追问同一件事。 */
+    (askedTexts && askedTexts.length)
+      ? '已经追问过且当事人已作答的问题（不得重复追问，按已获得的信息处理）：\n- ' + askedTexts.join('\n- ')
+      : ''
   ].filter(Boolean).join('\n');
 
   const r = await chatJson([{ role: 'system', content: sys }, { role: 'user', content: user }],
@@ -186,8 +191,13 @@ export async function step(body) {
 
   try {
     const rules = loadRules();
-    const u = await understand(text, answers);
-    const questions = buildQuestions(u.missing, rules, cfg.maxFollowUpQuestions);
+    /* 前端累计已问过的问法与编号，服务端据此去重，避免两轮问同一件事 */
+    const askedIds = Array.isArray(body.asked) ? body.asked.map(String) : [];
+    const askedTexts = Array.isArray(body.askedTexts) ? body.askedTexts.map(String) : [];
+    const u = await understand(text, answers, askedTexts);
+    const questions = buildQuestions(u.missing, rules, cfg.maxFollowUpQuestions)
+      .filter(q => !askedIds.includes(String(q.id)))
+      .filter(q => !askedTexts.some(t => String(q.question).trim() === String(t).trim()));
 
     if (questions.length && !body.skipQuestions && roundsLeft) {
       return {

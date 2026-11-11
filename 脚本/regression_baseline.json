@@ -29,7 +29,7 @@
    "key": "labor",
    "conf": 0.6,
    "nCase": 4,
-   "ty": 2
+   "ty": 1
   },
   "网购退货": {
    "key": "consumer",
