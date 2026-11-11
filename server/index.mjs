@@ -1,0 +1,105 @@
+/* 本地服务：零第三方依赖，node server/index.mjs 一条命令跑起来。
+   - 静态托管 demo/（页面与资料库）
+   - /api/health    服务与语料状态
+   - /api/analyze   完整分析（复用页面同一套引擎）
+   - /api/search    纯检索，供后续 Agent 循环调用
+   默认只监听本机 127.0.0.1，不对外暴露。 */
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { health, analyze, search } from './engine.mjs';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const DEMO = path.join(ROOT, 'demo');
+const PORT = Number(process.env.PORT || 8787);
+const HOST = process.env.HOST || '127.0.0.1';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.md': 'text/markdown; charset=utf-8'
+};
+
+function send(res, code, obj, type = 'application/json; charset=utf-8') {
+  const body = type.startsWith('application/json') ? JSON.stringify(obj) : obj;
+  res.writeHead(code, {
+    'Content-Type': type,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.end(body);
+}
+
+function readBody(req, limit = 256 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', c => {
+      size += c.length;
+      if (size > limit) { reject(new Error('请求体过大')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function serveStatic(res, urlPath) {
+  const rel = urlPath === '/' ? 'index.html' : decodeURIComponent(urlPath).replace(/^\/+/, '');
+  const target = path.resolve(DEMO, rel);
+  if (!target.startsWith(path.resolve(DEMO))) { send(res, 403, { error: 'forbidden' }); return; }
+  if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
+    send(res, 404, { error: 'not found', path: rel });
+    return;
+  }
+  const type = MIME[path.extname(target).toLowerCase()] || 'application/octet-stream';
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  fs.createReadStream(target).pipe(res);
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
+  const p = url.pathname;
+
+  try {
+    if (p === '/api/health') {
+      send(res, 200, health());
+      return;
+    }
+    if (p === '/api/analyze' && req.method === 'POST') {
+      const body = JSON.parse((await readBody(req)) || '{}');
+      const out = analyze(body.text);
+      send(res, 200, out);
+      return;
+    }
+    if (p === '/api/search' && req.method === 'POST') {
+      const body = JSON.parse((await readBody(req)) || '{}');
+      send(res, 200, search(body.text, body.topK || 4));
+      return;
+    }
+    if (p.startsWith('/api/')) {
+      send(res, 404, { error: 'unknown endpoint' });
+      return;
+    }
+    serveStatic(res, p);
+  } catch (err) {
+    const code = err && err.code === 'TOO_SHORT' ? 400 : 500;
+    send(res, code, { error: String((err && err.message) || err) });
+  }
+});
+
+server.listen(PORT, HOST, () => {
+  const h = health();
+  console.log('和事佬本地服务已启动');
+  console.log('  地址：http://' + HOST + ':' + PORT + '/');
+  console.log('  版本：' + h.version + ' ｜ 类别 ' + h.categories + ' 类');
+  console.log('  语料：参考案例 ' + h.corpus.cases + ' ｜ 典型案例 ' + h.corpus.typical +
+    ' ｜ 调解案例 ' + h.corpus.mediation + ' ｜ 法条 ' + h.corpus.laws);
+  console.log('  停止：Ctrl+C');
+});

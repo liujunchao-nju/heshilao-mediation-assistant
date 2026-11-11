@@ -244,7 +244,7 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
 </div>
 
 <div class="foot">
-  <span><span class="dot"></span>本地运行，纠纷内容不出本机</span>
+  <span><span class="dot"></span><span id="modeText">本地运行，纠纷内容不出本机</span></span>
   <span>法条来源：国家法律法规数据库 / 中国人大网</span>
   <span>语料来源：人民法院案例库、最高人民法院典型案例、人民法院多元解纷案例库</span>
   <span class="sp"><span id="corpusStat"></span><span id="verTag" style="margin-left:14px;opacity:.75"></span></span>
@@ -283,6 +283,8 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
 <script>
 /* ============ 工具 ============ */
 const $ = s => document.querySelector(s);
+/* 运行模式：以 http(s) 打开时走本地服务（前后端分层），file:// 打开时走内置引擎 */
+const SERVICE = location.protocol.indexOf('http') === 0;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2200); }
 /* 类案正文收起/展开：默认全文，点击收成 6 行 */
@@ -293,7 +295,7 @@ function toggleMore(el){
 }
 
 /* ============ 版本与空态（单一来源） ============ */
-const APP_VERSION = 'v1.1.6';
+const APP_VERSION = 'v1.1.7';
 const BUILD_DATE = '2026-11-11';
 const EMPTY_HTML = '<div class="empty">' +
   '<div class="big">七段式调解参考</div>' +
@@ -1557,12 +1559,32 @@ function initSamples(){
   };
 }
 
+/* 服务模式：请求本地服务，失败则自动回落内置引擎 */
+async function runViaService(v, btn){
+  try{
+    const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text:v})});
+    if(!r.ok) throw new Error('服务返回 ' + r.status);
+    const d = await r.json();
+    $('#out').innerHTML = d.html || '';
+    lastDoc = d.text || '';
+    $('#aiNote').style.display = 'flex';
+    if(d.stamp) $('#stamp').textContent = d.stamp;
+  }catch(e){
+    toast('本地服务未响应，已改用离线引擎');
+    render(v);
+  }finally{
+    btn.disabled = false; btn.textContent = '开始分析';
+    document.querySelector('.out').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+}
+
 $('#run').onclick = function(){
   const v = $('#case').value.trim();
   if(v.length < 8){ toast('请先描述一下纠纷情况'); return; }
   const btn = this;
   btn.disabled = true; btn.textContent = '分析中…';
   $('#out').innerHTML = '<div class="empty"><div class="big">正在检索法条与类案</div><div class="small">匹配纠纷类型 · 检索语料库 · 生成方案</div></div>';
+  if(SERVICE){ runViaService(v, btn); return; }
   setTimeout(()=>{
     render(v);
     btn.disabled = false; btn.textContent = '开始分析';
@@ -1624,6 +1646,7 @@ $('#out').innerHTML = EMPTY_HTML;
   const nL = window.LAWS ? Object.keys(window.LAWS).length : 0;
   $('#corpusStat').textContent = '语料 '+n1+' 参考案例 + '+n2+' 典型案例 + '+n3+' 调解案例 ｜ 法条 '+nL+' 条';
   $('#verTag').textContent = APP_VERSION + ' · ' + BUILD_DATE;
+  if(SERVICE){ $('#modeText').textContent = '本地服务模式 · 前后端分层，纠纷内容不出本机'; }
   const issues = validateData();
   if(issues.length){
     console.warn('[数据自检未通过]', issues);

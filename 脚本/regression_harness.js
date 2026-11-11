@@ -48,6 +48,7 @@ const sandbox = {
   setTimeout, clearTimeout, setInterval, clearInterval,
   JSON, Math, Date, Object, Array, String, Number, Boolean, RegExp, Error, Promise, parseInt, parseFloat, isNaN,
   prompt: () => '',
+  location: { protocol: 'file:', href: 'file:///index.html' },
   navigator: { clipboard: { writeText: () => Promise.resolve() }, userAgent: 'node' },
   localStorage: { _d: {}, getItem(k) { return this._d[k] || null; }, setItem(k, v) { this._d[k] = String(v); }, removeItem(k) { delete this._d[k]; } }
 };
