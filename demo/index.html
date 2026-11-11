@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>和事佬 · 基层矛盾纠纷调解参考助手</title>
+<style>
+:root{
+  --ink:#1b2a38; --ink2:#3d5062; --ink3:#6b7c8c;
+  --line:#dfe4e8; --bg:#f6f4f0; --card:#ffffff;
+  --brand:#1c3d5a; --brand2:#2c5b80;
+  --red:#a5342b; --redbg:#fdf3f2;
+  --green:#2f6b4f; --greenbg:#f1f7f3;
+  --amber:#8a6314; --amberbg:#fdf8ec;
+  --shadow:0 1px 2px rgba(27,42,56,.06),0 8px 24px rgba(27,42,56,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei","PingFang SC","Source Han Sans SC",sans-serif;
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+textarea,input{font-family:inherit;font-size:inherit;color:inherit}
+
+/* 顶栏 */
+.top{
+  background:var(--brand); color:#fff; padding:0 28px; height:62px;
+  display:flex; align-items:center; gap:16px; position:sticky; top:0; z-index:50;
+  box-shadow:0 1px 0 rgba(0,0,0,.12);
+}
+.logo{display:flex;align-items:baseline;gap:10px}
+.logo b{font-size:19px;font-weight:700;letter-spacing:2px}
+.logo span{font-size:12px;opacity:.72;letter-spacing:.5px}
+.top-badges{display:flex;gap:8px;margin-left:6px}
+.tb{font-size:11px;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);letter-spacing:.3px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tbtn{font-size:12.5px;padding:6px 13px;border-radius:6px;border:1px solid rgba(255,255,255,.28);color:#fff;transition:.15s}
+.tbtn:hover{background:rgba(255,255,255,.12)}
+.tbtn.on{background:#fff;color:var(--brand);border-color:#fff;font-weight:600}
+
+/* 布局 */
+.wrap{display:grid;grid-template-columns:392px 1fr;gap:18px;padding:18px 22px 90px;max-width:1560px;margin:0 auto;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.panel-h{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.panel-h h2{font-size:14px;font-weight:700;letter-spacing:.5px}
+.panel-h .sub{font-size:11.5px;color:var(--ink3)}
+.step-no{width:20px;height:20px;border-radius:4px;background:var(--brand);color:#fff;font-size:11px;display:grid;place-items:center;font-weight:700}
+
+/* 输入区 */
+.entry{padding:16px 18px 18px;position:sticky;top:80px}
+label.fl{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin:14px 0 7px;letter-spacing:.3px}
+label.fl:first-of-type{margin-top:0}
+.hint{font-size:11.5px;color:var(--ink3);font-weight:400;margin-left:6px}
+textarea#case{
+  width:100%;min-height:150px;padding:12px 13px;border:1px solid var(--line);border-radius:8px;
+  background:#fcfcfa;resize:vertical;line-height:1.8;font-size:13.5px;transition:.15s;
+}
+textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-shadow:0 0 0 3px rgba(44,91,128,.08)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:12px;padding:5px 11px;border:1px solid var(--line);border-radius:16px;background:#fbfaf8;color:var(--ink2);transition:.15s}
+.chip:hover{border-color:var(--brand2);color:var(--brand);background:#f4f8fb}
+.upload{border:1px dashed var(--line);border-radius:8px;padding:14px;text-align:center;color:var(--ink3);font-size:12.5px;background:#fbfaf8;cursor:pointer;transition:.15s}
+.upload:hover{border-color:var(--brand2);color:var(--brand)}
+.run{
+  width:100%;margin-top:18px;padding:12px;border-radius:8px;background:var(--brand);color:#fff;
+  font-size:14.5px;font-weight:600;letter-spacing:1px;transition:.15s;
+}
+.run:hover{background:var(--brand2)}
+.run:disabled{background:#9aa8b4;cursor:not-allowed}
+.mini{display:flex;gap:8px;margin-top:9px}
+.mini button{flex:1;font-size:12.5px;padding:8px;border:1px solid var(--line);border-radius:7px;color:var(--ink2);background:#fbfaf8}
+.mini button:hover{border-color:var(--brand2);color:var(--brand)}
+
+/* 输出区 */
+.out{padding:0 0 8px;min-height:520px}
+.empty{padding:110px 30px;text-align:center;color:var(--ink3)}
+.empty .big{font-size:15px;color:var(--ink2);margin-bottom:8px;letter-spacing:1px}
+.empty .small{font-size:12.5px;line-height:2}
+
+.sec{border-bottom:1px solid var(--line);animation:fade .35s ease both}
+.sec:last-child{border-bottom:none}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sec-h{padding:15px 20px 11px;display:flex;align-items:center;gap:10px}
+.sec-h .n{font-size:11px;font-weight:700;color:var(--brand);background:#eaf0f5;border-radius:4px;padding:2px 7px;letter-spacing:.5px}
+.sec-h h3{font-size:14px;font-weight:700;letter-spacing:.5px}
+.sec-h .tag{margin-left:auto;font-size:11px;color:var(--ink3)}
+.sec-b{padding:0 20px 18px}
+
+/* 识别条 */
+.ident{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.kv{background:#fbfaf8;border:1px solid var(--line);border-radius:7px;padding:8px 12px;min-width:112px}
+.kv .k{font-size:11px;color:var(--ink3);letter-spacing:.3px}
+.kv .v{font-size:13.5px;font-weight:600;margin-top:2px}
+.conf{display:inline-flex;align-items:center;gap:6px}
+.bar{width:64px;height:5px;border-radius:3px;background:#e8ecef;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);border-radius:3px}
+
+/* 争点 */
+.issue{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed #eceff1;font-size:13.5px}
+.issue:last-child{border-bottom:none}
+.issue .idx{flex:0 0 20px;height:20px;border-radius:50%;background:#eef3f7;color:var(--brand);font-size:11px;display:grid;place-items:center;font-weight:700;margin-top:2px}
+.issue .mark{font-size:11px;color:var(--amber);background:var(--amberbg);border:1px solid #efe2c4;padding:1px 6px;border-radius:4px;margin-left:6px;white-space:nowrap}
+
+/* 法条卡 */
+.law{border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:0 7px 7px 0;padding:11px 14px;margin-bottom:10px;background:#fcfdfe}
+.law-h{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.law-h b{font-size:13px}
+.eff{font-size:11px;padding:1px 7px;border-radius:4px;background:var(--greenbg);color:var(--green);border:1px solid #cfe4d8}
+.eff.warn{background:var(--amberbg);color:var(--amber);border-color:#efe2c4}
+.law-t{font-size:12.8px;color:var(--ink2);margin-top:6px;line-height:1.85}
+.law-use{font-size:12.5px;color:var(--brand);margin-top:7px;padding-top:7px;border-top:1px dashed #e6ebef}
+
+/* 类案 */
+.case{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.case-h{font-size:13.2px;font-weight:600;line-height:1.6}
+.case-m{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.m{font-size:11px;padding:1px 7px;border-radius:4px;background:#f1f4f6;color:var(--ink3);border:1px solid #e7ebee}
+.m.hi{background:var(--amberbg);color:var(--amber);border-color:#efe2c4}
+.case-f{font-size:12.5px;color:var(--ink2);margin-top:8px;padding:9px 11px;background:#fbfaf8;border-radius:6px;border-left:2px solid #d8dfe4;line-height:1.85}
+.case-f .txt{display:block;white-space:normal}
+.case-n{font-size:11.5px;color:var(--ink3);margin-top:7px}
+
+/* 方案 */
+.plan{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.plan-h{padding:10px 14px;background:#f7f9fb;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600}
+.plan-h .lv{font-size:11px;padding:1px 7px;border-radius:4px;background:var(--brand);color:#fff}
+.plan-h .lv.b{background:var(--brand2)} .plan-h .lv.c{background:#7a8b99}
+.plan-b{padding:11px 14px;font-size:13px;color:var(--ink2);line-height:1.85}
+.plan-b .cond{font-size:12px;color:var(--amber);margin-top:7px}
+
+/* 话术 */
+.talk{background:var(--redbg);border:1px solid #f0d9d6;border-radius:8px;padding:13px 15px;margin-top:12px}
+.talk-h{font-size:12.5px;font-weight:700;color:var(--red);margin-bottom:9px;letter-spacing:.5px}
+.talk-i{font-size:13px;line-height:1.9;padding:7px 0;border-bottom:1px dashed #eccfca}
+.talk-i:last-child{border-bottom:none}
+.talk-i .who{font-weight:600;color:var(--red);margin-right:6px}
+
+/* 协议 */
+.agree{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 22px;font-size:13px;line-height:2.1}
+.agree h4{text-align:center;font-size:15px;font-weight:700;letter-spacing:3px;margin-bottom:14px}
+.agree p{margin-bottom:8px;text-indent:0}
+.agree .sign{margin-top:18px;padding-top:12px;border-top:1px dashed var(--line);color:var(--ink3);font-size:12.5px}
+.judconf{margin-top:16px;padding:12px 14px;background:#f4f8fb;border:1px solid #dbe7f0;border-radius:7px;line-height:1.85}
+.jc-h{font-size:12.5px;font-weight:700;color:var(--brand);letter-spacing:.5px;margin-bottom:7px}
+.jc-i{font-size:12.5px;color:var(--ink2);padding:2px 0}
+.jc-i b{color:var(--brand);margin-right:8px;font-weight:600}
+.jc-note{font-size:11.5px;color:var(--ink3);margin-top:7px;padding-top:6px;border-top:1px dashed #dbe7f0}
+
+/* 风险 */
+.risk{display:flex;gap:10px;padding:10px 13px;border-radius:7px;margin-bottom:9px;font-size:13px;line-height:1.8}
+.risk.high{background:#fdf1f0;border:1px solid #f0d3d0}
+.risk.mid{background:var(--amberbg);border:1px solid #efe2c4}
+.risk.low{background:#f4f7f9;border:1px solid #e2e9ee}
+.risk .ic{flex:0 0 auto;font-weight:700;font-size:12px}
+.risk.high .ic{color:var(--red)} .risk.mid .ic{color:var(--amber)} .risk.low .ic{color:var(--ink3)}
+
+/* 底栏 */
+.foot{
+  position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);padding:9px 24px;font-size:11.5px;color:var(--ink3);
+  display:flex;align-items:center;gap:16px;z-index:40;
+}
+.foot .dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px}
+.foot .sp{margin-left:auto;display:flex;gap:14px}
+
+/* 设置抽屉 */
+.drawer{position:fixed;top:0;right:-420px;width:400px;height:100%;background:#fff;border-left:1px solid var(--line);
+  box-shadow:-8px 0 30px rgba(27,42,56,.1);z-index:100;transition:right .25s ease;padding:22px 24px;overflow-y:auto}
+.drawer.open{right:0}
+.drawer h3{font-size:15px;margin-bottom:6px}
+.drawer p.d{font-size:12.5px;color:var(--ink3);line-height:1.8;margin-bottom:16px}
+.drawer label{display:block;font-size:12.5px;font-weight:600;margin:14px 0 6px;color:var(--ink2)}
+.drawer input,.drawer select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:7px;font-size:13px;background:#fcfcfa}
+.drawer input:focus,.drawer select:focus{outline:none;border-color:var(--brand2)}
+.drawer .close{position:absolute;top:16px;right:20px;font-size:20px;color:var(--ink3)}
+.mask{position:fixed;inset:0;background:rgba(27,42,56,.22);z-index:99;display:none}
+.mask.on{display:block}
+
+.toast{position:fixed;bottom:56px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);
+  color:#fff;padding:9px 18px;border-radius:8px;font-size:13px;opacity:0;transition:.25s;z-index:200;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+.ai-note{display:flex;gap:9px;padding:12px 14px;background:#f4f7f9;border:1px solid #e2e9ee;border-radius:7px;
+  font-size:12px;color:var(--ink3);line-height:1.75;margin:0 20px 16px}
+.ai-note b{color:var(--ink2)}
+
+@media print{
+  .top,.entry,.foot,.mini,.run,.chips,.upload{display:none!important}
+  .wrap{display:block;padding:0}
+  .card{box-shadow:none;border:none}
+  .sec{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="logo"><b>和事佬</b><span>基层矛盾纠纷调解参考助手</span></div>
+  <div class="top-badges">
+    <span class="tb">本地推理</span><span class="tb">法条可核查</span><span class="tb">离线可用</span>
+  </div>
+  <div class="top-right">
+    <button class="tbtn" id="btnCfg">接口说明</button>
+    <button class="tbtn" id="btnPrint">打印协议</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- 左：录入 -->
+  <div class="card entry">
+    <div class="panel-h" style="padding:0 0 12px;border-bottom:1px solid var(--line);margin-bottom:16px">
+      <span class="step-no">1</span><h2>纠纷录入</h2>
+      <span class="sub">口述即可，不必用法言法语</span>
+    </div>
+
+    <label class="fl">快捷示例<span class="hint">点一下自动填入</span></label>
+    <div class="chips" id="samples"></div>
+
+    <label class="fl">纠纷描述与诉求<span class="hint">已发生的事实、当事人、想解决的问题</span></label>
+    <textarea id="case" placeholder="例如：楼上住户卫生间漏水，我家客厅天花板渗水发霉，墙面起皮。找过楼上两次，对方说不是他家的问题。物业来看过一次，说是楼上防水没做好，但楼上不认。我想让他修好并赔我重新刷墙的钱。"></textarea>
+
+    <label class="fl">可选材料<span class="hint">演示版仅记录附件名，不上传内容</span></label>
+    <div class="upload" id="upload">＋ 添加材料名称（如：漏水照片、物业维修单、欠条）</div>
+
+    <button class="run" id="run">开始分析</button>
+    <div class="mini">
+      <button id="clear">清空</button>
+      <button id="copy">复制全文</button>
+    </div>
+  </div>
+
+  <!-- 右：输出 -->
+  <div class="card">
+    <div class="panel-h">
+      <span class="step-no">2</span><h2>调解参考</h2>
+      <span class="sub" id="engineTag">确定性引擎（本地）</span>
+      <span class="sub" style="margin-left:auto" id="stamp"></span>
+    </div>
+    <div class="out" id="out"></div>
+    <div class="ai-note" id="aiNote" style="display:none">
+      <b>AI 生成标注：</b><span>本页内容由智能体辅助生成，法条原文与案例编号来自本地知识库并标注出处，方案与话术部分为模型推理结果。正式使用前须经人民调解员审核，不构成法律意见。</span>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <span><span class="dot"></span>本地运行，纠纷内容不出本机</span>
+  <span>法条来源：国家法律法规数据库 / 中国人大网</span>
+  <span>语料来源：人民法院案例库、最高人民法院典型案例、人民法院多元解纷案例库</span>
+  <span class="sp"><span id="corpusStat"></span><span id="verTag" style="margin-left:14px;opacity:.75"></span></span>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="drawer" id="drawer">
+  <button class="close" id="btnClose">×</button>
+  <h3>大模型接口（预留）</h3>
+  <p class="d">当前版本为纯本地确定性引擎，不发起任何网络请求，不需要密钥，也不会产生调用费用。以下为预留配置位：受 file:// 协议的跨域限制，浏览器直连 OpenAI 兼容接口会被拦截，须部署为本地 http 服务后方可启用。密钥仅保存在本机浏览器，不会随文件发送给他人。</p>
+  <label>接口地址（OpenAI 兼容）</label>
+  <select id="preset">
+    <option value="https://api.deepseek.com/v1">DeepSeek（api.deepseek.com/v1）</option>
+    <option value="https://ark.cn-beijing.volces.com/api/v3">火山方舟 · 豆包（ark.cn-beijing.volces.com/api/v3）</option>
+    <option value="https://open.bigmodel.cn/api/paas/v4">智谱 GLM</option>
+    <option value="https://dashscope.aliyuncs.com/compatible-mode/v1">通义千问</option>
+    <option value="custom">自定义</option>
+  </select>
+  <label>Base URL</label>
+  <input id="base" placeholder="https://api.deepseek.com/v1">
+  <label>模型名称</label>
+  <input id="model" placeholder="deepseek-chat">
+  <label>API Key</label>
+  <input id="key" type="password" placeholder="sk-...">
+  <button class="run" id="btnSave" style="margin-top:20px">保存配置</button>
+  <p class="d" style="margin-top:14px;font-size:11.5px">说明：本版本未实现接口调用，以上仅为配置预留位。开启路径与限制见上方说明。</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data/laws.js"></script>
+<script src="data/cases.js"></script>
+<script src="data/typical.js"></script>
+<script src="data/mediation.js"></script>
+<script>
+/* ============ 工具 ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2200); }
+
+/* ============ 版本与空态（单一来源） ============ */
+const APP_VERSION = 'v1.1.0';
+const BUILD_DATE = '2026-11-11';
+const EMPTY_HTML = '<div class="empty">' +
+  '<div class="big">七段式调解参考</div>' +
+  '<div class="small">案件识别　·　争议焦点<br>' +
+  '法律底线（带效力状态）　·　同类纠纷处理倾向<br>' +
+  '调解方案三档与话术　·　调解协议草案（含司法确认提示）<br>' +
+  '风险提示与转介</div></div>';
+
+/* ============ 数据自检 ============ */
+const DATA_SPEC = [
+  {name:'LAWS',       type:'object', req:['n','a','t','eff'], label:'法条库'},
+  {name:'CASES',      type:'array',  req:['t','c'],           label:'参考案例'},
+  {name:'TYPICAL',    type:'array',  req:['t'],               label:'典型案例'},
+  {name:'MEDIATION',  type:'array',  req:['t','c','no'],      label:'调解案例'}
+];
+function validateData(){
+  const issues = [];
+  DATA_SPEC.forEach(function(spec){
+    const d = window[spec.name];
+    if(!d){ issues.push(spec.label + '：数据文件未加载'); return; }
+    const arr = spec.type === 'array' ? d : Object.values(d);
+    if(!arr.length){ issues.push(spec.label + '：数据为空'); return; }
+    let bad = 0;
+    arr.forEach(function(x){
+      if(spec.req.some(function(k){ return x == null || x[k] === '' || x[k] === undefined; })) bad++;
+    });
+    if(bad) issues.push(spec.label + '：' + bad + '/' + arr.length + ' 条缺必需字段');
+  });
+  return issues;
+}
+
+/* ============ 规则库 ============ */
+const RULES = {
+  water: {
+    name:'相邻关系 · 房屋漏水渗水',
+    strong:['漏水','渗水','渗漏','泡水','滴水','防水层','渗水','积水','天花板滴水'],
+    weak:['楼上','楼下','天花板','墙面','发霉','起皮','水管','管道','邻居','隔壁','卫生间','厨房','阳台','物业'],
+    laws:['M288','M296','M1165','M1167','M1184','P22'],
+    lawUse:{
+      M288:'确立处理相邻关系的基本原则，是调解的出发点，也是说服双方各退一步的规范依据。',
+      M296:'明确利用相邻不动产一方负有避免损害的注意义务，用于回应"我家的事与你无关"的抗辩。',
+      M1165:'确立过错责任，是要求楼上承担修复与赔偿的核心请求权基础。',
+      M1167:'支持请求停止侵害、排除妨碍，用于说明"先止水再谈钱"的正当性。',
+      M1184:'确定损失计算口径，防止双方在赔偿数额上漫天要价。',
+      P22:'明确调解员可以讲解法律法规并提出解决方案，是本次调解的程序依据。'
+    },
+    issues:[
+      '渗漏源头与成因是否已经查明：是楼上专有部分的防水、管线问题，还是公共管道、共用部位或建筑工程质量缺陷',
+      '楼上业主对专有部分是否尽到日常维护义务，有无过错',
+      '楼下损失范围如何确定：修复费用、财物损失、是否产生临时安置费用',
+      '修复义务与赔偿义务的顺位：先修复止水还是先赔钱',
+      '若成因指向公共部位，物业服务人是否应当承担相应责任'
+    ],
+    logic:[
+      '先定成因，再定责任。成因未查清就谈赔偿，双方只会互相推诿。这一步必须靠现场勘验，不能靠各自陈述。',
+      '成因指向楼上专有部分（如卫生间防水层失效、自有管线破裂），楼上业主作为所有权人和管理人，未尽合理维护义务即存在过错，应承担停止侵害、修复及赔偿损失的责任。',
+      '成因指向公共管道、屋面、外墙等共用部位，或房屋尚在质量保修期内，则责任主体可能转为物业服务人、建设单位，此时不宜直接要求楼上承担。',
+      '损失数额以损失发生时的市场价格或其他合理方式计算，实务中通常以维修报价单、实际支出票据为准。',
+      '本案属相邻关系，双方还要长期相处。调解的价值不在于分清百分百的对错，而在于让修复尽快发生、让关系不至于破裂。'
+    ],
+    plans:[
+      {lv:'A',name:'快速和解：先修复，后据实赔偿',
+       body:'由楼上业主在约定期限内自行委托维修或配合物业维修，完成闭水试验并请物业或双方共同验收；修复完成后，楼下凭维修票据、材料清单据实结算赔偿，一次性付清。物业出具书面情况说明，作为成因与修复过程的记录。',
+       cond:'适用于双方对成因无实质争议、损失金额不大且可凭票据核定的情形。'},
+      {lv:'B',name:'折中履行：限期修复＋定额赔偿＋分期',
+       body:'楼上业主限期完成防水修复并承担验收责任；赔偿金额由双方在维修报价区间内协商一个定额，分两期支付，首期在协议签订时支付，尾款在验收合格后支付；若修复后再次渗漏，楼上继续承担修复责任，不因已付款而免除。',
+       cond:'适用于双方对成因认可但对金额分歧较大、或一方一次性支付有困难的情形。'},
+      {lv:'C',name:'谈不成时的转介路径',
+       body:'告知双方可以就赔偿争议向人民法院起诉，或先申请司法确认；若担心证据灭失，可先行拍照录像、请物业或第三方机构出具勘验记录，必要时申请证据保全。同时告知楼下不得以私力方式断水、堵管。',
+       cond:'适用于一方明确拒绝调解（此时依法不得强制调解）或成因争议无法在调解层面解决的情形。'}
+    ],
+    talk:[
+      {who:'对楼上',t:'我们先把漏点找到，钱的事往后放。您这边要是拖着不修，损失每天都在扩大，扩大这部分按法律规定也是要算进去的。民法典第二百九十六条讲得很清楚，利用相邻不动产要尽量避免给对方造成损害。'},
+      {who:'对楼下',t:'修复和赔偿是两件事，可以分开谈。先让他把水止住，这是最要紧的。赔偿我们按维修票据来算，不会让您吃亏，也不会让您漫天要价。'},
+      {who:'对双方',t:'请物业的工程人员到场看一次，出一份书面情况说明，双方都签个字。这比我们各自说各自的管用，将来真要打官司，这份东西也是证据。'},
+      {who:'破冰用',t:'楼上楼下住着，往后还要见面。今天把这事了了，往后见面还能点个头。真闹到法院，判下来也是这些事，还多花时间多花钱。'}
+    ],
+    risk:[
+      {lv:'mid',t:'若渗漏涉及承重结构改动、私自改造燃气或供水管线，可能涉及行政违法，应同时告知向住建、城管部门反映，调解不能替代行政处理。'},
+      {lv:'low',t:'若损失金额较大或涉及多项财物，建议双方共同委托评估，避免事后就数额反悔。'}
+    ],
+    agreeHeads:['渗漏位置与成因认定','修复责任主体与完成期限','验收方式（建议闭水试验＋双方签字）','赔偿金额、支付方式与期限','复发时的处理','违约责任'],
+    cause:'相邻关系',
+    causeAliases:['相邻关系','排除妨害','财产损害赔偿','侵权责任','物权保护']
+  },
+
+  noise: {
+    name:'相邻关系 · 噪声扰民',
+    strong:['噪音','噪声','吵','扰民','装修声','电钻','广场舞','音响','振动'],
+    weak:['晚上','夜间','深夜','休息','睡觉','装修','施工','楼上','隔壁','空调外机','商铺','喇叭'],
+    laws:['M288','M294','M296','M1165','M1167','P22'],
+    lawUse:{
+      M288:'确立相邻关系处理原则，用于说明"方便生活"是双向的。',
+      M294:'直接禁止违反国家规定排放噪声等有害物质，是噪声纠纷最贴切的条文。',
+      M296:'明确产生噪声一方负有避免损害的注意义务。',
+      M1165:'噪声造成实际损害（如健康、睡眠影响）时可主张过错责任。',
+      M1167:'支持请求停止侵害、排除妨碍。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '噪声来源、时段、持续时长是否明确',
+      '是否属于当地规定的禁止施工时段或超标排放',
+      '是否造成可举证的实际损害',
+      '是否已有物业、社区或行政部门介入处理',
+      '整改的可行方案：调整时段、加装隔音、移位设备'
+    ],
+    logic:[
+      '噪声纠纷的核心不是"有没有声音"，而是"是否超出了合理容忍限度"。判断要看时段、时长、强度、频次和区域性质。',
+      '民法典相邻关系条款要求按照方便生活、公平合理的原则处理，同时明确利用相邻不动产应尽量避免损害。',
+      '若属夜间施工、经营场所音响、装修作业等，还可能适用《中华人民共和国噪声污染防治法》的专门规定，具体条号应以官方文本核实后再引用，避免引错。',
+      '调解的落点通常是行为约束而非赔偿：约定可施工时段、设备移位、加装隔音垫、夜间停止特定活动。'
+    ],
+    plans:[
+      {lv:'A',name:'行为约束型方案',
+       body:'由产生噪声一方书面承诺调整作业时段（如限定在上午九点至十二点、下午两点至六点），在法定休息日、节假日停止产生强噪声的作业；对固定设备加装减振垫或移位，费用由其自行承担。约定观察期，期满由社区回访。',
+       cond:'适用于噪声源明确、双方仍有协商意愿的情形，是基层最常用也最有效的方案。'},
+      {lv:'B',name:'补偿＋整改组合方案',
+       body:'在行为约束的基础上，对已经造成的实际影响给予一次性补偿（如承担对方更换隔音窗的部分费用），同时完成整改；补偿不影响后续再发生时继续主张。',
+       cond:'适用于噪声持续时间较长、已造成实际影响且双方情绪对立的情形。'},
+      {lv:'C',name:'行政与司法衔接',
+       body:'若噪声持续超标或属禁止时段作业，告知可向生态环境、公安、城管等部门投诉，由行政机关依法处理；调解不成的，告知可以提起民事诉讼请求停止侵害。',
+       cond:'适用于拒不整改，或噪声已涉及治安、公共秩序的情形。'}
+    ],
+    talk:[
+      {who:'对产生噪声方',t:'您在自己家里做事，这个我们理解。但楼上楼下挨着住，方便生活这四个字是双向的。我们不是不让您做，是想跟您商量个时间段，大家都过得去。'},
+      {who:'对受影响方',t:'您的感受是合理的，但咱们要的是解决问题，不是出气。把时间和方式定下来，比天天吵一次有用。'},
+      {who:'对双方',t:'我们把它写成几条具体的约定，几点到几点可以，几点以后不行，签字。以后有争议，拿出来看就行。'}
+    ],
+    risk:[
+      {lv:'mid',t:'若噪声涉及夜间连续施工、娱乐场所经营噪声，或已引发肢体冲突，应告知向公安机关或生态环境部门反映，调解不得替代行政处理。'},
+      {lv:'low',t:'噪声是否超标通常需要监测数据支撑，调解阶段不宜自行下"超标"结论，应表述为"如经监测超标"。'}
+    ],
+    agreeHeads:['噪声源与产生方式','允许作业的具体时段','整改措施与完成期限','观察期与回访安排','违约处理','补偿金额（如适用）'],
+    cause:'相邻关系',
+    causeAliases:['相邻关系','排除妨害','财产损害赔偿','侵权责任','物权保护']
+  },
+
+  property: {
+    name:'物业服务 · 物业费与公共收益',
+    strong:['物业费','物业','公共收益','电梯广告','停车费','停水','停电','催缴','业委会','公摊'],
+    weak:['小区','业主','服务','维修','保洁','安保','门禁','绿化','账目','公示','电梯','楼道','漏水'],
+    laws:['M944','M943','M282','M287','P22'],
+    lawUse:{
+      M944:'核心条文。明确业主缴费义务、物业催告与诉讼权利，并明文禁止以停水停电等方式催缴。',
+      M287:'确立业主对物业侵害自身权益行为的请求权，是业主主张整改的直接依据。',
+      M943:'确立物业服务人的定期公示与报告义务，是要求公开账目的依据。',
+      M282:'明确利用共有部分产生的收入在扣除合理成本后归业主共有。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '业主拒缴的具体理由：服务瑕疵、费用标准争议，还是对公共收益不公开的不满',
+      '物业服务是否确实存在可举证的瑕疵，瑕疵程度如何',
+      '物业的催缴方式是否合法，有无停水停电、限制门禁等情形',
+      '共有部分收益是否公示，收支是否可查',
+      '欠费金额与期间是否核对一致'
+    ],
+    logic:[
+      '这里有两件必须拆开的事：服务瑕疵和缴费义务。服务不到位，可以作为协商减免的理由，但不构成一分不付的当然依据；法律明确，物业服务人已按约定提供服务的，业主不得以未接受或无需接受服务为由拒付。',
+      '反过来，物业也不能用停水停电的方式催缴。民法典第九百四十四条第三款对此有明文禁止，这是物业一方最容易踩线的地方，调解时应当明确指出。',
+      '利用电梯广告、公共区域停车等共有部分产生的收入，扣除合理成本后属于业主共有，物业负有定期公示和报告的义务。业主对账目有疑问，可以要求公开。',
+      '因此调解的落点是把两条线分开结算：服务瑕疵按比例协商减免并限期整改，欠费部分在核对无误后支付，公共收益另行公示或按规定补充专项维修资金。'
+    ],
+    plans:[
+      {lv:'A',name:'双线结算方案',
+       body:'第一步核对欠费金额与期间，双方签字确认。第二步就已认定的服务瑕疵协商减免比例（如按月费的百分之十至三十），物业出具书面整改清单与完成期限。第三步业主在整改验收后支付剩余费用。三条同时写入协议，互为条件。',
+       cond:'适用于服务瑕疵可举证、欠费金额明确的情形，是这类纠纷最稳妥的处理结构。'},
+      {lv:'B',name:'分期支付＋整改承诺',
+       body:'业主认可欠费事实但一次性支付有困难，约定分期支付并明确逾期后果；物业同步承诺整改事项与公示公共收益账目，整改情况由业委会或社区监督。',
+       cond:'适用于业主认可欠费但对服务不满、且支付能力有限的情形。'},
+      {lv:'C',name:'程序性转介',
+       body:'若争议核心是收费标准调整、业委会决议效力或维修资金使用，超出调解可处理范围，告知通过业主大会、街道办或诉讼途径解决；物业采取停水停电等违法催缴方式的，告知业主可向住建部门投诉。',
+       cond:'适用于涉及业主共同决定事项或行政行为的情形。'}
+    ],
+    talk:[
+      {who:'对物业',t:'停水停电这一条，法律上是明确禁止的，民法典第九百四十四条第三款写得很清楚。这一条您这边站不住，我们先把它停下来。'},
+      {who:'对业主',t:'服务不到位，我们可以谈减免，这个我支持您。但一分不付也不行，法律上缴费义务是独立的。我们把两件事分开算，谁也不吃亏。'},
+      {who:'对双方',t:'电梯广告、地面停车的收入，扣掉合理成本是归全体业主的，物业有公示义务。这笔账摊开来看，很多误会就没了。'}
+    ],
+    risk:[
+      {lv:'high',t:'若物业已实施停水、停电、停用门禁等方式催缴，应当明确告知该行为违法，并在协议中要求立即恢复；造成损失的，业主可另行主张。'},
+      {lv:'mid',t:'涉及物业费标准调整、业委会决议效力、专项维修资金使用的，属于业主共同决定或行政监管事项，不宜由调解直接处分。'}
+    ],
+    agreeHeads:['欠费期间与金额核对','服务瑕疵认定与减免比例','整改事项与完成期限','付款时间与方式','公共收益公示安排','违约与争议解决'],
+    cause:'物业服务合同',
+    causeAliases:['物业服务合同','物业','服务合同','共有','业主']
+  },
+
+  family: {
+    name:'婚姻家庭 · 赡养与抚养',
+    strong:['赡养','赡养费','抚养费','不养','老人','父母','子女','生活费','医药费','探望'],
+    weak:['儿子','女儿','兄弟','姐妹','分家','财产','继承','不管','推诿','轮流','养老院','看病'],
+    laws:['M1067','M1085','E75','P22'],
+    lawUse:{
+      M1067:'赡养与抚养义务的直接法律依据，明确义务的法定性。',
+      M1085:'离婚后子女抚养费负担的规范依据。',
+      E75:'明确老年人可以就赡养纠纷申请人民调解，是这类纠纷进入调解的专门依据。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '赡养义务是否因未分得财产、放弃继承而被免除（法律上不成立）',
+      '赡养费的数额如何确定：老人实际需要、当地生活水平、子女负担能力',
+      '履行方式：金钱给付、生活照料、精神慰藉如何分配',
+      '医疗费用的大额支出如何分摊',
+      '多子女之间如何分工，是否需要轮流照料'
+    ],
+    logic:[
+      '赡养是法定义务，不因父母在分家析产时多分少分、也不因子女放弃继承而免除。这一点必须在调解开始时就讲清楚，否则后面的方案谈不下去。',
+      '赡养费数额没有统一标准，实务中综合三个因素：老人的实际需要（含医疗、护理）、当地生活水平、子女的负担能力。子女之间经济状况不同，分担比例可以不同，但义务本身不能免除。',
+      '赡养不只是给钱。生活照料和精神慰藉同样是内容，尤其对高龄、失能老人。协议里最好把探望频次、就医陪护、日常照料都写清楚。',
+      '老年人权益保障法明确，这类纠纷可以申请人民调解委员会调解，也可以直接起诉。调解不是前置程序，不能以此限制老人诉权。'
+    ],
+    plans:[
+      {lv:'A',name:'三维赡养方案',
+       body:'把赡养拆成三块写进协议：一是金钱供养，明确每人每月给付金额与支付日期；二是生活照料，明确日常照料责任人、就医陪护轮值；三是精神慰藉，明确探望频次与方式。三块都落到具体的人和具体的时间。',
+       cond:'适用于子女较多、分歧主要在分工而非是否赡养的情形，是这类纠纷最有效的结构。'},
+      {lv:'B',name:'按能力差异分担方案',
+       body:'根据各子女收入与居住距离，约定不同的金钱分担比例与照料分工；对经济困难但有时间的子女，可以以照料折抵部分金钱给付，但须老人同意并写入协议。医疗大额支出另设分摊规则（如按比例或均摊）。',
+       cond:'适用于子女经济状况差距明显、或部分子女不在本地居住的情形。'},
+      {lv:'C',name:'转介与诉权保障',
+       body:'若子女明确拒绝赡养，或存在遗弃、虐待情形，告知老人可以向人民法院起诉请求给付赡养费，经济困难的可申请法律援助；存在遗弃、虐待、家庭暴力的，不得以调解替代报案，应告知向公安机关报案或申请人身安全保护令。',
+       cond:'适用于拒不履行义务或存在违法情形，此时调解不能让位于和稀泥。'}
+    ],
+    talk:[
+      {who:'对子女',t:'分家产多分少分是一件事，赡养是另一件事。法律上这两件事不能互相抵。您对父母有意见可以提，但赡养义务是法定的，这个绕不过去。'},
+      {who:'对老人',t:'每个月要多少、谁来照顾、看病怎么分摊，我们一条条写清楚，您和子女都签个字。口头说好的事，过两年就变样了。'},
+      {who:'对多方',t:'钱不是全部。老人要的不只是生活费，还有人。探望一个月几次、住院谁陪，这些写进去，比多给两百块管用。'}
+    ],
+    risk:[
+      {lv:'high',t:'若存在殴打、遗弃、虐待、限制人身自由等情形，可能构成治安违法或刑事犯罪，依人民调解法第二十五条应当及时向公安机关报告，不得以调解方式掩盖。'},
+      {lv:'mid',t:'涉及不动产权属、遗产分割的，与赡养是两个法律关系，不宜在同一份协议中一并处分，应分别处理。'},
+      {lv:'low',t:'调解不得限制老人另行起诉的权利，协议中不应出现"放弃诉权"类表述。'}
+    ],
+    agreeHeads:['各子女每月给付金额与支付日期','生活照料责任人与轮值安排','医疗费用分摊规则','探望频次与方式','大额支出的协商机制','违约与变更机制'],
+    cause:'赡养',
+    causeAliases:['赡养','抚养','变更抚养关系','扶养','离婚','继承']
+  },
+
+  labor: {
+    name:'劳动报酬 · 欠薪与未签合同',
+    strong:['欠薪','拖欠工资','克扣工资','不给工资','不发工资','入职押金','二倍工资','没签合同','未签合同','讨薪','劳务费','工钱'],
+    weak:['老板','公司','打工','上班','离职','辞职','工地','包工头','社保','加班费','仲裁','劳动','干活','工友','结算','结账'],
+    laws:['L50','LC10','LC30','LC82','LC85','P22'],
+    lawUse:{
+      L50:'工资支付的基本规范，明确按月足额支付、不得克扣或无故拖欠。',
+      LC10:'确立订立书面劳动合同的义务与一个月期限。',
+      LC30:'明确及时足额支付劳动报酬，并规定可申请支付令。',
+      LC82:'未订立书面劳动合同满一个月不满一年的，应支付二倍工资。',
+      LC85:'劳动行政部门可责令限期支付，逾期加付赔偿金。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '劳动关系是否成立，有无工牌、考勤、转账记录等证据',
+      '欠薪的具体金额与期间是否核对一致',
+      '是否订立书面劳动合同，未订立的期间有多长',
+      '是否已超过仲裁时效',
+      '用人单位是否有支付能力，是否需要财产保全'
+    ],
+    logic:[
+      '工资应当以货币形式按月足额支付，不得克扣或无故拖欠，这是最基本的规范。',
+      '用人单位自用工之日起超过一个月不满一年未与劳动者订立书面劳动合同的，应当每月支付二倍工资。这一条很多劳动者不知道，调解时应当主动告知。',
+      '维权路径有三条，可以并行考虑：向劳动保障监察部门投诉举报；申请劳动仲裁；直接就劳动报酬向人民法院申请支付令。',
+      '仲裁时效为一年，自当事人知道或者应当知道其权利被侵害之日起计算。劳动关系存续期间因拖欠劳动报酬发生争议的，不受该限制；但劳动关系终止的，应当自终止之日起一年内提出。这一条要提醒劳动者，不要拖。',
+      '调解可以达成，但不得剥夺劳动者申请仲裁和诉讼的权利，这是人民调解法第三条的明确要求。'
+    ],
+    plans:[
+      {lv:'A',name:'确认＋欠条＋限期支付',
+       body:'当场核对欠薪金额与期间，由用人单位出具欠条或在协议中确认，约定明确的支付日期与账户；逾期未付的，约定加付一定比例的违约金，并明确劳动者保留申请仲裁与投诉的权利。',
+       cond:'适用于金额清楚、对方有支付意愿但需要时间的情形，是最快拿到钱的方案。'},
+      {lv:'B',name:'分期支付＋担保',
+       body:'金额较大一次性支付困难的，约定分两至三期支付，并要求实际控制人或第三方提供担保；同时约定任何一期逾期则全部到期。',
+       cond:'适用于用人单位资金紧张但仍有经营的情形，关键是设置加速到期条款。'},
+      {lv:'C',name:'行政投诉与仲裁衔接',
+       body:'告知劳动者可以向劳动保障监察部门投诉，由行政部门责令限期支付，逾期不支付的加付赔偿金；也可以申请劳动仲裁主张欠薪及二倍工资差额；符合条件的可申请法律援助。',
+       cond:'适用于对方拒不出面、拒不承认或已明显缺乏支付能力的情形。'}
+    ],
+    talk:[
+      {who:'对用人单位',t:'工资按月足额发，这是硬规定。另外提醒一句，超过一个月没签书面合同，法律上是要付二倍工资的，这个风险您要清楚。'},
+      {who:'对劳动者',t:'仲裁时效是一年，这个您得记住，不要一直拖着等。今天我们谈成了最好，谈不成也要尽快走程序。'},
+      {who:'对双方',t:'金额先对清楚，写个数、签个字。有欠条总比空口白话强，将来走哪条路都用得上。'}
+    ],
+    risk:[
+      {lv:'high',t:'仲裁时效为一年，须在调解时明确提示，避免劳动者因等待调解而丧失胜诉权。'},
+      {lv:'mid',t:'涉及工伤、社保、经济补偿金的，与欠薪是不同的请求，应分别主张，不宜在一份协议中笼统处理。'},
+      {lv:'low',t:'协议中不得出现劳动者放弃仲裁、诉讼权利的条款，该类条款无效。'}
+    ],
+    agreeHeads:['欠薪金额与对应期间','支付时间、方式与账户','逾期违约责任','二倍工资差额的处理（如主张）','劳动者保留的权利','双方签字与日期'],
+    cause:'劳动争议',
+    causeAliases:['劳动争议','劳动合同','劳务合同','劳务报酬','劳动报酬','追索劳动报酬','追索报酬']
+  },
+
+  consumer: {
+    name:'消费 · 退换货与欺诈',
+    strong:['退货','退款','换货','假货','欺诈','三倍赔偿','质量','坏了','不退','七天无理由','以次充好','短斤少两'],
+    weak:['买','商家','网购','店','商品','发票','客服','售后','维修','赠品','快递','订单','宣传'],
+    laws:['C24','C25','C55','P22'],
+    lawUse:{
+      C24:'质量不符合要求时的退货、更换、修理权利，及运费承担。',
+      C25:'网购等远程销售的七日无理由退货权及法定除外情形。',
+      C55:'欺诈行为的三倍赔偿，不足五百按五百计算。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '商品或服务是否存在质量问题，有无凭证',
+      '是否属于网络、电视、电话、邮购等远程销售（关系到七日无理由）',
+      '是否属于无理由退货的法定除外商品',
+      '经营者是否存在欺诈（虚假宣传、以假充真、隐瞒重大瑕疵）',
+      '诉求是退货退款、换货修理，还是三倍赔偿'
+    ],
+    logic:[
+      '先分清两条不同的权利路径。一条是质量不符：可以依国家规定或约定退货，也可以要求更换、修理；没有规定的，七日内可退货。另一条是远程销售的无理由退货：收到商品七日内可退，无需说明理由，但有四类法定除外。',
+      '无理由退货有四类除外：消费者定作的、鲜活易腐的、在线下载或拆封的音像制品和计算机软件等数字化商品、交付的报纸期刊。此外，根据商品性质并经消费者购买时确认不宜退货的，也不适用。',
+      '如果经营者存在欺诈行为，消费者可以主张价款三倍的惩罚性赔偿，增加赔偿金额不足五百元的按五百元计算。这是独立于退货的请求。',
+      '实务中调解的难点在"欺诈"的认定。虚假宣传、以假充真、隐瞒重大瑕疵通常可以主张；单纯的价格争议、体验不佳一般不够。调解时不宜轻易下欺诈结论，可以表述为"如能证明存在欺诈，可另行主张三倍赔偿"。'
+    ],
+    plans:[
+      {lv:'A',name:'退货退款方案',
+       body:'经营者接受退货并全额退款，退货运费依法由消费者承担（无理由退货）或由经营者承担（质量不符）；约定退款到账期限与方式，商品完好标准双方当场确认并拍照留证。',
+       cond:'适用于商品完好、在七日内、且不属于法定除外商品的情形。'},
+      {lv:'B',name:'换货或修理＋补偿',
+       body:'不宜退货或消费者愿意保留的，由经营者负责更换、修理，承担运输等必要费用；因质量问题造成消费者其他损失的，另行协商补偿。约定完成期限与再次故障的处理。',
+       cond:'适用于商品已使用、超出七日，或消费者更倾向保留商品的情形。'},
+      {lv:'C',name:'欺诈主张与转介',
+       body:'若消费者主张欺诈，告知需就虚假宣传、以假充真等事实举证；可以向市场监督管理部门投诉，也可以向人民法院起诉主张三倍赔偿。调解阶段可就退款部分先行达成一致，赔偿部分另循途径。',
+       cond:'适用于双方对是否构成欺诈争议较大、调解难以认定的情形。'}
+    ],
+    talk:[
+      {who:'对经营者',t:'质量问题该退该换，这个跑不掉。要是宣传和实物对不上，那就不只是退货的事了，三倍赔偿这一条您应该比我清楚。'},
+      {who:'对消费者',t:'七天无理由有例外，定制、鲜活、拆封的软件音像、报纸期刊这几类不在里面。咱们先看您买的属于哪一类，再谈怎么退。'},
+      {who:'对双方',t:'退款这一块我们先谈成，赔偿那块如果有争议，可以另外走投诉或者起诉，不用卡在这里。'}
+    ],
+    risk:[
+      {lv:'mid',t:'欺诈的认定需要证据支撑，调解阶段不宜直接下结论，应表述为"如能证明存在欺诈行为，可依法另行主张"。'},
+      {lv:'low',t:'预付卡、充值卡类纠纷涉及经营者履约能力，若对方已停业，应及时告知向市场监管部门投诉并考虑诉讼。'}
+    ],
+    agreeHeads:['商品名称、订单号与金额','退货或换货的具体方式','退款金额、方式与到账期限','运费承担','商品完好状态确认','争议解决方式'],
+    cause:'买卖合同',
+    causeAliases:['买卖合同','信息网络买卖','网络购物','服务合同','产品责任']
+  },
+
+  prepaid: {
+    name:'消费 · 预付卡与经营者停业',
+    strong:['预付卡','年卡','办卡','充值','跑路','退卡','退费','会员卡','课时','储值','倒闭','关门'],
+    weak:['健身房','美容','理发','培训','机构','门店','店','商家','余额','课程','教练','套餐','卡里'],
+    laws:['C53','C55','C24','P22'],
+    lawUse:{
+      C53:'核心条文。以预收款方式提供服务的，应当按约定提供；未按约定提供的，应当按消费者要求履行或退回预付款，并承担利息与合理费用。',
+      C55:'若经营者明知无法继续经营仍促销收钱，可能构成欺诈，可主张三倍赔偿。',
+      C24:'服务不符合质量要求的，可要求退还费用或继续履行。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '是否属于以预收款方式提供服务，合同或凭证如何约定',
+      '经营者是否停止经营、迁址或无法联系，停业时间点',
+      '卡内剩余金额与未消费课时如何核算',
+      '经营者是否存在明知将要停业仍继续促销收钱的情形（关系到能否主张欺诈）',
+      '是否已有其他消费者主张权利，能否联合处理'
+    ],
+    logic:[
+      '预付式消费的本质是消费者先把钱付了，履行却发生在未来。法律对此有专门约束：经营者收了预付款，就应当按约定提供服务；不按约定提供的，消费者可以要求继续履行，也可以要求退回预付款，并由经营者承担预付款的利息和消费者为此支出的合理费用。',
+      '如果经营者只是暂时停业、还能联系上，优先走协商退款或转店消费。如果已经人去楼空、电话不通，重点转为固定证据与确定被告：营业执照信息、收款账户、门店照片、聊天记录、卡内余额截图。',
+      '另一条可能更有力的路径是欺诈。若经营者明知租约将到期、明知资金链断裂，仍以长期优惠为诱饵吸收充值，可能构成欺诈，消费者可以主张服务费用的三倍赔偿，不足五百元的按五百元计算。',
+      '这类纠纷往往涉及多名消费者，标的虽小但人数多。调解时可以引导推选代表、统一核算口径，避免一人一议导致口径不一。'
+    ],
+    plans:[
+      {lv:'A',name:'退款方案',
+       body:'核对卡内余额与未消费课时，由经营者按未消费部分全额退款，约定退款期限与账户；已消费部分按实际发生结算，赠送课时不计入退款基数但应在协议中写明，避免二次争议。',
+       cond:'适用于经营者仍在经营、愿意协商的情形，是最直接的方案。'},
+      {lv:'B',name:'继续履行或转店消费',
+       body:'经营者无法退现但仍有履约能力的，约定继续提供服务，或将剩余课时转移至关联门店，书面确认转移后的服务内容、期限与价格不变；同时约定若受让门店拒绝履行，原经营者仍承担退款责任。',
+       cond:'适用于经营者资金紧张但仍有门店经营的情形，关键是把"转让不免责"写进协议。'},
+      {lv:'C',name:'投诉、联合维权与诉讼',
+       body:'告知可向市场监督管理部门投诉，也可向人民法院起诉；涉及人数较多的，可推选代表共同维权或申请支持起诉。经营者已注销或失联的，需先调取工商登记信息确定被告，必要时申请财产保全。',
+       cond:'适用于经营者跑路、失联或拒不退款的情形。'}
+    ],
+    talk:[
+      {who:'对经营者',t:'收了预付款就得按约定提供服务，这是法定的。做不到，消费者有权要求退钱，还得承担利息。如果明知要关门还继续收钱，那就不只是退款的事了。'},
+      {who:'对消费者',t:'先把证据固定住：卡里还剩多少、交钱记录、聊天记录、门店照片。这些比吵十次有用。'},
+      {who:'对多方',t:'这类事一般不止一个人。大家把口径统一，一起谈，比一个个来更有分量。'}
+    ],
+    risk:[
+      {lv:'high',t:'若经营者已注销、失联或明显资不抵债，调解难以达成可执行的方案，应及时告知诉讼途径并提示财产保全，避免当事人因等待调解而错过时机。'},
+      {lv:'mid',t:'涉及人数众多的预付卡纠纷可能引发群体性事件，依《人民调解法》第二十五条应当及时向有关部门报告。'},
+      {lv:'low',t:'欺诈的认定需要证据支撑，调解阶段宜表述为"如能证明经营者明知无法履约仍收款，可另行主张三倍赔偿"。'}
+    ],
+    agreeHeads:['卡号或合同编号与充值金额','已消费金额与剩余金额核算','退款金额、方式与期限','（如转店）受让门店与履约内容','原经营者责任不免除条款','违约与争议解决'],
+    cause:'服务合同',
+    causeAliases:['服务合同','教育培训','买卖','预付']
+  },
+  loan: {
+    name:'民间借贷 · 借款返还与利息',
+    strong:['借钱','借款','借条','欠条','还钱','本金','利息','高利贷','月息','年息','放贷','还款','借给','欠我钱'],
+    weak:['朋友','亲戚','转账','现金','微信','银行','手写','担保','保证人','到期','催','不还','借据','周转'],
+    laws:['M667','M675','M679','M680','M1132','P22'],
+    lawUse:{
+      M667:'界定借款合同关系，是判断本案属于借贷而非投资、赠与的起点。',
+      M675:'借款期限没有约定或约定不明时，借款人可以随时返还，贷款人可以催告在合理期限内返还。',
+      M679:'自然人之间的借款合同自贷款人提供借款时成立，因此仅有借条、没有实际交付的，需要进一步核实。',
+      M680:'核心条文。禁止高利放贷；没有约定利息的视为无息；自然人之间约定不明的也视为无息。',
+      M1132:'继承纠纷中债务人死亡的情形，可由人民调解委员会调解。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '借款是否实际交付：转账记录、收条还是仅有借条',
+      '本金数额如何确定，是否存在把利息预先计入本金的情形',
+      '双方是否约定利息，约定是否明确，利率是否超过司法保护上限',
+      '是否约定还款期限，催告是否已经发生',
+      '有无保证人、抵押，或债务人死亡后由继承人承担清偿的情形'
+    ],
+    logic:[
+      '民间借贷调解的第一步永远是核账，不是谈感情。自然人之间的借款合同自贷款人实际提供借款时才成立，所以一张借条不等于借款已经发生。转账记录、收条、微信聊天里的确认，比一句"他欠我钱"有用得多。',
+      '利息是最容易谈崩的地方。法律的态度很明确：借款合同对支付利息没有约定的，视为没有利息；自然人之间约定不明确的，同样视为没有利息。约定了利息的，也不得违反国家有关规定，司法保护上限为一年期贷款市场报价利率（LPR）的四倍。调解员应当先把这条底线摆出来，再谈具体金额。',
+      '还有一种常见情形是把利息预先从本金里扣掉。法律上应当按实际交付的数额返还借款并计算利息，不能按借条上的数字算。',
+      '还款期限没有约定的，法律允许贷款人催告后在合理期限内要求返还，也允许借款人随时返还。这给了分期方案很大的空间，调解的落点应当是"还多少、怎么还、什么时候还完"，而不是纠缠谁对谁错。'
+    ],
+    plans:[
+      {lv:'A',name:'核账后一次性了结',
+       body:'双方当场核对借款交付凭证与已还款记录，书面确认本金余额；无息或利息约定不明的，明确不再计息；约定过利息的，按不超过司法保护上限重新核算。确认金额后约定一次性支付日期与账户。',
+       cond:'适用于借款事实清楚、债务人有一次性履行能力的情形。'},
+      {lv:'B',name:'分期履行＋书面确认',
+       body:'债务人认可本金但短期无力清偿的，约定分期金额、每期日期与账户，写明逾期后剩余款项提前到期；同时把利息处理、借条原件保管、全部清偿后的收据出具一并写进协议，避免日后二次争议。',
+       cond:'适用于亲友之间、债务人有还款意愿但资金周转困难的情形。'},
+      {lv:'C',name:'转介与证据固定',
+       body:'对借款是否实际交付、是否为投资款或赌债、利率是否明显违法、是否涉嫌非法放贷存在实质争议的，告知通过诉讼解决；债务人死亡涉及遗产清偿的，可另行组织继承人与债权人调解。协议不成时，提示保存转账记录、聊天记录与催告证据。',
+       cond:'适用于事实争议大、涉及高额利息或可能触及刑事风险的情形。'}
+    ],
+    talk:[
+      {who:'对出借人',t:'先把账核清楚。借条是一回事，钱有没有实际给到是另一回事，法律上自然人之间的借款要钱实际交付了才算成立。转账记录拿出来，后面都好谈。'},
+      {who:'对借款人',t:'本金该还还是要还。但没约定利息的，法律上视为没有利息，这一条对您是有利的，我们把数额算准，别稀里糊涂多认。'},
+      {who:'对双方',t:'都是熟人，一次还不出就写分期，把每期日期和逾期后果写明白，比现在争一口气强。'}
+    ],
+    risk:[
+      {lv:'high',t:'涉嫌非法放贷、套路贷、赌债或暴力催收的，不属于人民调解范围，应当及时告知并引导报案；存在人身威胁的依《人民调解法》第二十五条报告公安机关。'},
+      {lv:'mid',t:'利率是否超过司法保护上限、借款是否实际交付属于法律判断，调解阶段宜表述为"按法律规定核算"，不宜由调解员直接认定合同无效。'},
+      {lv:'low',t:'债务人死亡后的清偿涉及遗产范围与继承人责任，需另案核实，不宜在本案协议中一并处分。'}
+    ],
+    agreeHeads:['借款交付方式与本金余额确认','利息处理方式与核算口径','还款金额、期次与日期','收款账户与收据出具','逾期责任','借条原件处理与争议解决'],
+    cause:'借款合同',
+    causeAliases:['借款合同','民间借贷','保证合同','追偿权','被继承人债务清偿','债务清偿']
+  },
+
+  betrothal: {
+    name:'婚姻家庭 · 彩礼返还',
+    strong:['彩礼','订婚','婚约','退婚','聘礼','三金','彩礼返还','彩礼钱'],
+    weak:['结婚','离婚','共同生活','嫁妆','分手','办酒','登记','父母','怀孕','生育','酒席'],
+    laws:['TS1','TS2','TS5','TS6','P22'],
+    lawUse:{
+      TS1:'明确适用范围：以婚姻为目的依据习俗给付彩礼后，因要求返还产生的纠纷适用本规定。',
+      TS2:'禁止借婚姻索取财物，一方以彩礼为名借婚姻索取财物的，另一方要求返还应予支持。',
+      TS5:'已办理结婚登记且共同生活的，离婚时原则上不予返还；但共同生活时间较短且彩礼数额过高的，可综合确定是否返还及比例。',
+      TS6:'未办理结婚登记但已共同生活的，应结合共同生活、孕育情况、双方过错与当地习俗确定返还比例。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '给付的财物是否属于彩礼：需区分节日礼金、日常消费支出与以结婚为目的的大额给付',
+      '彩礼数额、给付时间与方式，实际给付人与接收人（常涉及双方父母）',
+      '双方是否办理结婚登记，是否共同生活，共同生活时间长短',
+      '有无孕育情况、嫁妆情况、彩礼实际使用情况',
+      '双方对于婚约解除的过错与当地习俗'
+    ],
+    logic:[
+      '彩礼纠纷最容易一上来就争"该不该全退"，其实法律给的不是全退或不退的二选一，而是一个按情况确定比例的规则。',
+      '先分清哪些钱算彩礼。节日、生日给的价值不大的礼物礼金，为表达感情的日常消费支出，都不属于彩礼。真正进入返还计算的，是以结婚为目的、依习俗给付的大额财物。',
+      '再看两个关键事实。已办理结婚登记且共同生活的，离婚时原则上不予返还；但共同生活时间较短且彩礼数额过高的，仍可综合确定是否返还以及返还比例。未办理结婚登记但已共同生活的，则要结合共同生活、孕育情况、双方过错、彩礼实际使用与嫁妆情况、当地习俗来确定。',
+      '判断彩礼数额是否过高，还要看给付方所在地居民人均可支配收入、给付方家庭经济情况。所以调解员不能只听双方报价，要问清家庭经济状况。',
+      '另外父母往往是实际给付人和接收人，法律允许婚约一方及其父母作为共同原告或共同被告，调解时应当把双方父母请到桌前，否则协议容易事后不被认可。'
+    ],
+    plans:[
+      {lv:'A',name:'范围厘清＋按比例返还',
+       body:'先列出给付清单，逐项标注是否属于彩礼，把节日礼金与日常消费支出剔除。再结合登记、共同生活时间、孕育与嫁妆情况，协商一个返还比例与具体金额，约定支付期限。',
+       cond:'适用于双方都认可婚约解除、争议集中在返还数额的情形。'},
+      {lv:'B',name:'折算嫁妆＋互不再主张',
+       body:'彩礼与嫁妆、共同生活期间的支出一并折算，约定一方返还折后差额或互不返还，双方就婚约相关财物再无其他争议，并写明各自的物品归属。',
+       cond:'适用于双方互有给付、账目交织的情形，能一次性了结。'},
+      {lv:'C',name:'证据固定与转介',
+       body:'对是否属于彩礼、是否借婚姻索取财物、数额是否过高争议大的，告知通过诉讼解决；提示保存转账记录、媒人证言、彩礼清单、共同生活证据，并可由双方父母共同参与后续协商。',
+       cond:'适用于事实争议大、涉及借婚姻索取财物指控的情形。'}
+    ],
+    talk:[
+      {who:'对给付方',t:'法律没有"退婚就全退"这一说。已登记且共同生活的，原则上不退；时间短、数额过高的，也是按比例定。我们按实际情况算，比争一句全退有用。'},
+      {who:'对接收方',t:'节日送的礼物、平时花的钱不算彩礼，这部分可以先剔出去。但以结婚为目的给的大额款项，是要摆到桌面上谈的。'},
+      {who:'对双方父母',t:'钱多半是两位老人出的，也是两位老人收的。今天把双方父母请来一起签字，协议才不会有后患。'}
+    ],
+    risk:[
+      {lv:'high',t:'若存在借婚姻索取财物、胁迫、限制人身自由或暴力情形，不得以调解替代报案，应依《人民调解法》第二十五条及时报告。'},
+      {lv:'mid',t:'彩礼范围与返还比例的认定需要综合多项事实，调解员宜引导双方协商，不宜直接作出"应退百分之几"的法律认定。'},
+      {lv:'low',t:'当地习俗可作为考量因素，但不得与法律强制性规定冲突；不得以"风俗"为由排除一方合法权益。'}
+    ],
+    agreeHeads:['彩礼清单与不属于彩礼的财物剔除','返还金额或比例的确定依据','支付时间与方式','嫁妆与共同生活支出的折算','双方父母参与与签字','就婚约财物再无其他争议的约定'],
+    cause:'婚约财产',
+    causeAliases:['婚约财产','彩礼','离婚','婚约','同居关系']
+  },
+
+  inheritance: {
+    name:'婚姻家庭 · 遗产分割',
+    strong:['遗产','继承','遗嘱','分家产','抚恤金','遗产分割','法定继承'],
+    weak:['去世','过世','死亡','子女','兄弟姐妹','父母','房产','存款','份额','公证','丧葬','身后','老人'],
+    laws:['M1122','M1123','M1127','M1130','M1132','P22'],
+    lawUse:{
+      M1122:'界定遗产范围：自然人死亡时遗留的个人合法财产。',
+      M1123:'确定处理顺位：有遗赠扶养协议按协议，有遗嘱按遗嘱继承或遗赠，都没有才按法定继承。',
+      M1127:'法定继承人的顺序与范围，第一顺序为配偶、子女、父母。',
+      M1130:'同一顺序一般均等，但对生活困难又缺乏劳动能力的可照顾，尽主要扶养义务或共同生活的可多分，有能力的却不尽义务的不分或少分。',
+      M1132:'明确协商不成的可以由人民调解委员会调解，是本案进入调解的直接依据。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '被继承人死亡时间与遗产范围，是否区分夫妻共同财产中属于配偶的一半',
+      '有无遗嘱、遗赠扶养协议，形式与效力是否需要核实',
+      '第一顺序继承人有哪些，是否存在代位继承、丧失继承权情形',
+      '各继承人对被继承人的扶养情况、有无共同生活、有无生活困难',
+      '房产、存款等实物如何分割，是否涉及登记过户与债务清偿'
+    ],
+    logic:[
+      '民法典第一千一百三十二条写得清楚：继承人应当本着互谅互让、和睦团结的精神协商处理继承问题；协商不成的，可以由人民调解委员会调解，也可以向法院起诉。继承纠纷本来就是最适合调解的领域之一，因为当事人是亲人，判得再清楚，关系也难修复。',
+      '顺序不能乱。先看有没有遗赠扶养协议，再看有没有遗嘱，都没有才按法定继承。第一顺序是配偶、子女、父母，有第一顺序继承人时第二顺序不继承。这里的"子女"包括婚生、非婚生、养子女和有扶养关系的继子女，调解时常有人把这一点弄错。',
+      '份额不必机械均等。尽了主要扶养义务或者与被继承人共同生活的，可以多分；有扶养能力却不尽义务的，应当不分或少分；生活有特殊困难又缺乏劳动能力的，应当予以照顾。这条把赡养事实和分配结果连起来，是调解最有力的抓手。',
+      '还要提醒一句：夫妻共有的房产，先把属于生存配偶的一半分出来，剩下的才是遗产。这一步漏了，后面怎么分都是错的。'
+    ],
+    plans:[
+      {lv:'A',name:'确认份额＋折价补偿',
+       body:'先书面列明继承人范围与遗产清单，确认各自份额；房产由一方取得并按协商价格向其他继承人支付折价补偿，约定付款期限与配合过户义务，存款按份额分配。',
+       cond:'适用于继承人范围清楚、遗产主要是房产与存款的情形。'},
+      {lv:'B',name:'按扶养情况调整份额',
+       body:'对长期照料被继承人或与其共同生活的一方，经全体继承人同意适当多分；对生活困难又缺乏劳动能力的一方予以照顾；份额调整的理由与比例写进协议，由全体继承人签字。',
+       cond:'适用于子女之间对赡养投入差异明显、直接均等分配会引发不满的情形。'},
+      {lv:'C',name:'转介与前置事项',
+       body:'对遗嘱效力、继承人资格、遗产范围存在实质争议的，告知通过诉讼或公证途径解决；涉及不动产登记、税费、被继承人债务清偿的，转相关机构办理。调解仅就各方无争议的部分先行固定共识。',
+       cond:'适用于遗嘱真伪、权属登记等专业或行政事项构成前置障碍的情形。'}
+    ],
+    talk:[
+      {who:'对全体继承人',t:'法律鼓励一家人协商，民法典第一千一百三十二条专门写了协商不成可以由人民调解委员会调解。今天能谈拢，比将来对簿公堂强。'},
+      {who:'对长期照料的一方',t:'这些年主要是您在照顾老人，法律上这一条是可以考虑的，尽了主要扶养义务的可以多分。我们把事实摆清楚，让其他人也听明白。'},
+      {who:'对有分歧的双方',t:'房子是老人和配偶共有的，先把属于配偶的一半分出来，剩下的才是遗产。这一步先算对，后面才谈得下去。'}
+    ],
+    risk:[
+      {lv:'high',t:'遗嘱真伪、继承人资格、是否丧失继承权属法律认定事项，调解员不得代替认定；存在伪造遗嘱、隐匿遗产情形的应引导诉讼。'},
+      {lv:'mid',t:'不动产过户、税费、公证与遗产债务清偿涉及行政登记与第三人权益，超出调解可处分范围，应明确转介。'},
+      {lv:'low',t:'全体继承人应当到场或出具书面授权，遗漏继承人会导致协议效力瑕疵。'}
+    ],
+    agreeHeads:['被继承人死亡时间与遗产清单','继承人范围与各自份额','扶养情况与份额调整理由','房产归属与折价补偿金额、期限','配合过户与存款分配','全体继承人签字与争议解决'],
+    cause:'继承',
+    causeAliases:['继承','遗赠','遗产','法定继承','遗嘱继承','被继承人债务清偿']
+  },
+
+  injury: {
+    name:'侵权 · 人身损害与饲养动物',
+    strong:['咬伤','被狗咬','宠物咬','医疗费','误工费','摔伤','撞伤','高空抛物','坠物','砸伤','护理费'],
+    weak:['受伤','骨折','医院','住院','狗','猫','遛狗','车','楼上掉','报警','鉴定','赔偿','缝针','疫苗'],
+    laws:['M1179','M1245','M1246','M1170','M1254','P22'],
+    lawUse:{
+      M1179:'列明人身损害赔偿项目：医疗费、护理费、交通费、营养费、住院伙食补助费、误工减少的收入，构成残疾或死亡另有相应赔偿。',
+      M1245:'饲养动物致害由饲养人或管理人承担侵权责任，被侵权人故意或重大过失可减轻或免除。',
+      M1246:'未按规定对动物采取安全措施致害的，饲养人或管理人承担侵权责任，仅在被侵权人故意时可减轻。',
+      M1170:'二人以上实施危险行为不能确定具体侵权人的，承担连带责任。',
+      M1254:'高空抛物、坠物致害的责任规则，并明确公安等机关应依法及时调查、查清责任人。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '损害事实与就医情况，医疗票据、诊断证明是否齐全',
+      '侵权主体是否明确：动物饲养人、管理人，还是建筑物使用人',
+      '是否未牵绳、未采取安全措施，被侵权人有无故意或重大过失',
+      '赔偿项目与数额如何核定，是否涉及后续治疗、误工证明',
+      '是否属于高空抛物等应先由公安机关调查的情形'
+    ],
+    logic:[
+      '先救人、再固定证据、最后谈钱。人身损害纠纷里，伤情和票据是全部协商的基础，没有诊断证明和费用清单，谈多少都是空的。',
+      '赔偿范围法律已经列明：医疗费、护理费、交通费、营养费、住院伙食补助费等为治疗和康复支出的合理费用，以及因误工减少的收入；造成残疾或死亡的另有相应赔偿项目。调解员照着这个清单逐项核对，可以避免漏项，也能挡住不合理的主张。',
+      '饲养动物致害适用的是较为严格的责任：饲养人或管理人原则上承担侵权责任，只有能证明损害是因被侵权人故意或重大过失造成的，才可以不承担或减轻。如果还没按规定牵绳、采取安全措施，责任更重。',
+      '高空抛物要特别处理。法律明确公安等机关应当依法及时调查、查清责任人，物业未采取必要安全保障措施的也要承担相应责任。这类情形不能一上来就"邻里之间算了"，应当先报警固定事实。'
+    ],
+    plans:[
+      {lv:'A',name:'票据核清后一次赔付',
+       body:'按法定赔偿项目逐项核对票据与证明，确认合理数额；由饲养人或责任人一次性赔付，约定支付期限，并写明本次赔付后就该次损害不再另行主张。',
+       cond:'适用于伤情稳定、费用已确定、责任主体无争议的情形。'},
+      {lv:'B',name:'分期赔付＋后续治疗约定',
+       body:'费用尚未最终确定或责任人一次性支付有困难的，约定已发生费用的赔付与分期安排，并写明后续治疗费用的凭据审核方式与上限、复查时间。',
+       cond:'适用于仍需复诊、费用未闭口的情形。'},
+      {lv:'C',name:'先固定事实再谈赔偿',
+       body:'责任主体不明、存在多人共同危险行为、或属于高空抛物坠物的，先引导报警、调取监控、固定证人证言；涉及伤残等级或因果关系的，告知可申请鉴定，调解仅就无争议部分先行协商。',
+       cond:'适用于侵权人不明或需专业鉴定的情形。'}
+    ],
+    talk:[
+      {who:'对受害方',t:'先把票据收齐。法律列了哪几项能赔，我们一项一项对，既不会少算，也不主张没有依据的数目。'},
+      {who:'对饲养人',t:'狗没牵绳，这一条法律上对您不利。除非能证明对方是故意挑逗，否则责任基本在您这边，我们把赔偿谈实在。'},
+      {who:'对双方',t:'楼上掉东西砸到人，不能私下"算了"，法律要求公安依法调查。先把事实查清，再谈赔多少。'}
+    ],
+    risk:[
+      {lv:'high',t:'高空抛物、坠物致害的，依法应由公安等机关及时调查，不得以调解替代报案；可能构成犯罪的更应先行移送。'},
+      {lv:'mid',t:'伤残等级、后续治疗费、因果关系属于专业判断，调解员不宜自行认定金额，应引导鉴定或保留另行主张的权利。'},
+      {lv:'low',t:'协议中不宜使用"一次性了结全部损害"的绝对表述，除非伤情已经稳定并经双方确认。'}
+    ],
+    agreeHeads:['损害事实与就医凭证核对','赔偿项目与金额','支付时间与方式','后续治疗费用的处理','是否保留另行主张的权利','双方签字与争议解决'],
+    cause:'侵权责任',
+    causeAliases:['侵权责任','生命权','健康权','身体权','饲养动物','机动车交通事故','产品责任','高空抛物']
+  },
+
+  reputation: {
+    name:'人格权 · 名誉与隐私',
+    strong:['名誉','骂人','造谣','诽谤','侮辱','微信群','朋友圈','曝光','侵犯隐私','偷拍','说闲话'],
+    weak:['聊天记录','截图','传播','群里','转发','视频','道歉','精神损害','邻居','业主群','议论'],
+    laws:['M1024','M1165','P22'],
+    lawUse:{
+      M1024:'界定名誉权及禁止以侮辱、诽谤等方式侵害，名誉是对品德、声望、才能、信用等的社会评价。',
+      M1165:'过错侵权的一般条款，是主张停止侵害、赔礼道歉、赔偿损失的请求权基础。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '争议言论的具体内容、发布场合与传播范围（群人数、是否转发）',
+      '内容是否属实，是事实陈述还是侮辱性言辞',
+      '是否造成可举证的社会评价降低或实际损失',
+      '发布者是否已删除、澄清，受害人要求何种救济',
+      '是否涉及个人信息、肖像、私密空间等其他人格权益'
+    ],
+    logic:[
+      '这类纠纷标的往往不是钱，是一口气。调解的落点通常应当是停止传播、删除内容、公开说明与赔礼道歉，而不是先谈赔偿数字。',
+      '法律保护的是名誉，也就是对一个人品德、声望、才能、信用的社会评价。任何组织或个人不得以侮辱、诽谤等方式侵害。注意区分两件事：陈述的事实是否属实，以及有没有使用侮辱性言辞。即便事出有因，用侮辱性表述也可能构成侵权。',
+      '业主群、村民群这类半公开空间传播快、留存久，截图容易扩散。调解时应当把"删除原帖、在原范围内说明、避免再次转发"写进协议，比单纯一句道歉更有效。',
+      '如果同时涉及偷拍、公开他人个人信息或私密信息，就超出名誉一项，应一并提示隐私权与个人信息保护，必要时转介。'
+    ],
+    plans:[
+      {lv:'A',name:'删除＋同范围澄清',
+       body:'发布者删除争议内容，在同一群或同一范围发布经双方认可的说明或道歉，承诺不再转发、不再发表类似言论；受害人就不再追究达成一致。',
+       cond:'适用于传播范围有限、内容已删除、双方关系仍需维系的情形，是首选方案。'},
+      {lv:'B',name:'书面致歉＋适当补偿',
+       body:'造成一定影响的，除删除与澄清外，出具书面致歉；双方就合理的维权支出或精神损害抚慰协商一个象征性金额，避免把争议升级为数额之争。',
+       cond:'适用于传播较广、受害人有实际支出或明显困扰的情形。'},
+      {lv:'C',name:'证据固定与转介',
+       body:'言论是否属实、是否构成侮辱诽谤争议大的，告知可依法起诉；提示固定原始截图、群成员名单、传播记录；涉及偷拍、泄露个人信息或威胁恐吓的，引导向公安机关反映。',
+       cond:'适用于事实争议大或涉嫌违法的情形。'}
+    ],
+    talk:[
+      {who:'对发布者',t:'在群里说的话也算公开场合。事出有因是一回事，用侮辱性的词是另一回事，法律保护的是一个人的社会评价。先把内容删了，比争谁先开口有用。'},
+      {who:'对受害方',t:'您要的多半是个说法。让对方在原来的群里把话说明白、把内容删干净，通常比要一笔钱更解决问题。'},
+      {who:'对双方',t:'都是街坊邻居，抬头不见低头见。协议里写清"不再转发、不再提"，这件事才算真的过去。'}
+    ],
+    risk:[
+      {lv:'high',t:'涉及偷拍、散布私密信息、人身威胁或可能构成侮辱诽谤犯罪的，不得以调解替代报案，应依《人民调解法》第二十五条报告。'},
+      {lv:'mid',t:'言论是否属实、是否构成侵权属法律认定，调解员不宜在协议中作出"构成侵权"的定性表述。'},
+      {lv:'low',t:'澄清或道歉的范围应与侵权影响范围相当，过度扩散反而可能形成二次传播。'}
+    ],
+    agreeHeads:['争议内容与发布范围','删除内容与时间','澄清或道歉的方式与范围','不再传播的承诺','补偿金额（如适用）','违约与争议解决'],
+    cause:'名誉权',
+    causeAliases:['名誉权','隐私权','个人信息','肖像权','姓名权','人格权']
+  },
+
+  lease: {
+    name:'合同 · 房屋租赁与押金',
+    strong:['房租','租房','出租','承租','押金','房东','租客','租金','退租','续租','转租','欠租'],
+    weak:['合同','到期','水电','维修','搬家','钥匙','中介','房屋','退押金','交割','清单','入住'],
+    laws:['M703','M708','M712','M713','M722','M725','M731','M733','P22'],
+    lawUse:{
+      M703:'界定租赁合同关系与双方基本义务。',
+      M708:'出租人应按约定交付租赁物，并在租赁期内保持其符合约定用途。',
+      M712:'出租人负维修义务，当事人另有约定的除外。',
+      M713:'出租人不维修时承租人可自行维修，费用由出租人负担；影响使用的可相应减租或延长租期。',
+      M722:'承租人无正当理由欠租的，出租人应先催告，逾期不付才可解除。',
+      M725:'租赁期内房屋所有权变动不影响租赁合同效力，即"买卖不破租赁"。',
+      M731:'租赁物危及承租人安全或健康的，承租人可随时解除。',
+      M733:'租期届满承租人应返还租赁物，且应符合约定或按性质使用后的状态。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '租期、租金标准与支付方式，欠租金额与期间是否核对一致',
+      '押金数额、扣减理由是否有依据，有无物品交割清单',
+      '房屋维修责任归属，是否属于承租人过错造成',
+      '是否涉及提前解除、转租、房屋出售或所有权变动',
+      '房屋是否存在危及安全健康的瑕疵，如漏水、电路、甲醛'
+    ],
+    logic:[
+      '租赁纠纷八成落在两件事上：押金和维修。这两件事法律都有明确规则，不必各说各话。',
+      '维修原则上由出租人负责，合同另有约定的从约定。出租人迟迟不修的，承租人可以自行维修，费用由出租人负担；因维修影响使用的，还可以相应减少租金或延长租期。但如果是承租人自己使用不当造成的损坏，出租人不承担这一义务。所以调解时要问一句"怎么坏的"，而不是只谈"谁掏钱"。',
+      '押金不是违约金池。租期届满，承租人返还的房屋只要符合约定或按性质使用后的状态，出租人就应当按约退还押金；主张扣减的，应当说明对应的损失或欠费，并最好有入住时的交割清单支撑。',
+      '欠租也不能立刻赶人。法律要求出租人先在合理期限内催告，承租人逾期不支付的，才可以解除合同。另一方如果房屋存在危及安全或健康的瑕疵，例如严重漏电、甲醛超标，承租人可以随时解除。',
+      '还有一种常见误解：房东把房卖了租客就得搬。租赁期内所有权变动不影响租赁合同效力，这一点应当直接讲清。'
+    ],
+    plans:[
+      {lv:'A',name:'交割清单对照结算',
+       body:'以入住与退租两份清单逐项核对，确认欠租、水电费与物品损坏；押金在扣除双方认可的项目后按期退还，房屋钥匙与物品同步交接。',
+       cond:'适用于租期届满、争议集中在押金数额的情形。'},
+      {lv:'B',name:'维修与减租打包处理',
+       body:'出租人承担或补偿已发生的合理维修费用，约定完成期限；维修影响居住的期间相应减租或顺延租期；承租人按调整后的金额支付租金，双方继续履行。',
+       cond:'适用于房屋有瑕疵但承租人愿意继续居住的情形。'},
+      {lv:'C',name:'催告、解除与转介',
+       body:'欠租经书面催告后在合理期限内仍不支付的，协商解除与腾退时间；对房屋权属、群租整治、装饰装修添附补偿争议大的，告知通过诉讼或行政途径解决。',
+       cond:'适用于需要解除合同或涉及行政监管事项的情形。'}
+    ],
+    talk:[
+      {who:'对出租人',t:'押金不是想扣多少扣多少。要扣，得说清楚对应哪笔欠费、哪处损坏，最好拿入住时的清单对。'},
+      {who:'对承租人',t:'房子该修是房东的义务，您先书面催一下；他不修，您可以自己修，留好票据，费用该他出，影响住的还能谈减租。'},
+      {who:'对双方',t:'房东卖房不影响租约，这条法律写得很明白。先把租期和交割算清楚，不用急着搬。'}
+    ],
+    risk:[
+      {lv:'high',t:'存在断水断电、换锁、强行清退等行为的，应当明确告知其违法性并要求立即停止；引发人身冲突的依《人民调解法》第二十五条报告。'},
+      {lv:'mid',t:'涉及群租整治、房屋权属争议、装饰装修添附补偿的，超出调解可处分范围，应转行政或诉讼途径。'},
+      {lv:'low',t:'押金扣减需以实际损失或欠费为依据，调解阶段不宜认定"押金全部不退"。'}
+    ],
+    agreeHeads:['租期与租金、欠费核对','押金扣减项目与退还金额','维修责任与完成期限','减租或顺延安排（如适用）','腾退与钥匙、物品交接','违约与争议解决'],
+    cause:'租赁合同',
+    causeAliases:['租赁合同','房屋租赁','租赁','房屋租赁合同']
+  },
+
+  renovation: {
+    name:'合同 · 装饰装修与承揽',
+    strong:['装修','装潢','施工队','装修公司','贴瓷砖','水电改造','尾款','工期','返工','增项','验收'],
+    weak:['报价','合同','墙面','地板','油漆','监理','拖延','师傅','材料','图纸','工程','保修'],
+    laws:['M770','M780','M781','M782','P22'],
+    lawUse:{
+      M770:'界定承揽合同关系，装饰装修施工通常按承揽规则处理。',
+      M780:'承揽人交付工作成果时应提交必要技术资料与质量证明，定作人应当验收。',
+      M781:'核心条文。工作成果不符合质量要求的，定作人可合理选择修理、重作、减少报酬、赔偿损失。',
+      M782:'定作人应按约定期限支付报酬，期限不明的在交付工作成果时支付。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '合同或报价单对施工范围、材料品牌、工期、价款、验收标准如何约定',
+      '质量瑕疵具体是什么，有无照片、验收记录或第三方意见',
+      '增项是否经双方书面确认，价款如何计算',
+      '尾款未付的原因是质量争议还是资金问题',
+      '是否涉及拆改承重结构、防水、管线等需要专业判断或行政报批的事项'
+    ],
+    logic:[
+      '装修纠纷多数按承揽合同处理。承揽人按要求完成工作、交付成果，定作人支付报酬，这条关系理清了，双方的权利义务就清楚了。',
+      '质量不合格时，法律给的救济不是只有"退钱"：定作人可以合理选择请求修理、重作、减少报酬、赔偿损失。调解时把这四个选项摆出来，比反复争论"要不要全拆"更容易找到落点。',
+      '反过来，定作人也不能以一点瑕疵为由拒付全部尾款。报酬应当按约定期限支付；没有约定或约定不明的，在交付工作成果时支付，部分交付的相应支付。所以常见结构是"限期修好、验收通过、再付尾款"。',
+      '增项是最容易扯皮的部分。没有书面确认的增项，事后很难主张。调解员应当引导双方把已确认增项、争议增项分开列，只就无争议部分先结算。',
+      '如果涉及拆改承重结构、破坏防水导致楼下渗漏，还牵涉行政监管与第三人权益，不能仅靠双方协议了结，需要另行提示。'
+    ],
+    plans:[
+      {lv:'A',name:'限期整改＋验收付款',
+       body:'列明瑕疵清单与整改标准，约定完成期限与复验方式；承揽人整改并经双方验收后，定作人按约定支付尾款，写明保修范围与期限。',
+       cond:'适用于瑕疵可修复、双方愿意继续履行的情形，是首选方案。'},
+      {lv:'B',name:'减价折让＋互不再主张',
+       body:'对不影响基本使用、修复成本高于争议的瑕疵，协商减少报酬或由承揽人补偿一笔费用，定作人自行处理；双方确认工程视为了结并约定保修责任保留。',
+       cond:'适用于小瑕疵反复返工不经济的情形。'},
+      {lv:'C',name:'专业核验与转介',
+       body:'对质量是否合格、增项是否成立、拆改是否影响结构安全存在实质争议的，引导委托专业机构查验或向住建部门反映；调解仅就无争议款项与已完成工程量先行固定。',
+       cond:'适用于需要专业鉴定或涉及行政监管的情形。'}
+    ],
+    talk:[
+      {who:'对业主',t:'质量不合格，法律给的是修理、重作、减价、赔偿几个选项，不是只能全拆退款。您把瑕疵一条条列出来，我们按条谈。'},
+      {who:'对施工方',t:'活没做完或者有明显瑕疵，尾款确实不好收。但反过来，做完验收了业主也不能一直拖着，我们把整改和付款写成互为条件。'},
+      {who:'对双方',t:'增项没签字的最容易吵。今天先把签过字的和没签字的分开，只算没争议的那部分。'}
+    ],
+    risk:[
+      {lv:'high',t:'涉及拆改承重结构、破坏防水层影响楼下住户、违规管线改造的，可能危及公共安全或第三人权益，应提示向住建部门报告，不得以双方协议排除。'},
+      {lv:'mid',t:'质量是否合格、工程量与造价属专业判断，调解员不宜自行认定，应引导验收或鉴定。'},
+      {lv:'low',t:'保修责任不宜在调解协议中被笼统免除，涉及法定义务的约定可能无效。'}
+    ],
+    agreeHeads:['施工范围与合同约定核对','瑕疵清单与整改标准','整改期限与复验方式','尾款金额与支付条件','增项处理与保修责任','违约与争议解决'],
+    cause:'承揽合同',
+    causeAliases:['承揽合同','装饰装修','装修工程','建设工程','装饰装修合同']
+  },
+
+  land: {
+    name:'农村 · 土地承包与流转',
+    strong:['承包地','承包田','土地流转','流转费','承包合同','耕地','青苗','土地确权','承包期'],
+    weak:['村里','村委会','集体','农田','种地','租地','合同','补贴','收回','调整','地界','互换'],
+    laws:['M330','M331','M332','M339','P22'],
+    lawUse:{
+      M330:'确立农村土地家庭承包经营制度与适用范围。',
+      M331:'土地承包经营权人对承包地享有占有、使用、收益的权利，有权从事农业生产。',
+      M332:'明确承包期：耕地三十年、草地三十至五十年、林地三十至七十年，期满依法继续承包。',
+      M339:'土地承包经营权人可以自主决定依法出租、入股或以其他方式流转土地经营权。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '承包方与发包方是谁，承包合同、经营权证记载的四至与面积',
+      '争议是地界、流转费、代耕代种，还是发包方调整或收回承包地',
+      '流转是否有书面约定，期限、费用与用途是否明确',
+      '是否改变土地农业用途、是否涉及征收补偿或青苗补偿',
+      '村集体决议、成员资格认定等是否构成前置问题'
+    ],
+    logic:[
+      '农村土地纠纷要先分清楚争的是什么：是经营权人之间的地界和流转费，还是对集体发包、调整、收回行为不服。前者可以调解，后者往往涉及成员资格与行政确认，不宜由调解直接处分。',
+      '土地承包经营权人对承包经营的耕地、林地、草地享有占有、使用和收益的权利，有权从事种植业、林业、畜牧业等农业生产。耕地的承包期为三十年，草地三十至五十年，林地三十至七十年，期满依法继续承包。承包期内发包人原则上不得随意调整或收回承包地。',
+      '土地经营权可以依法出租、入股或以其他方式流转，但流转不改变土地的农业用途。调解时应当核对书面流转约定与四至，避免口头约定引发二次争议。',
+      '如果争议指向承包资格、确权登记、征地补偿分配，那属于农村土地承包仲裁或行政处理的事项，应当明确告知转介，不能靠一份调解协议解决。'
+    ],
+    plans:[
+      {lv:'A',name:'四至核对＋书面确认',
+       body:'由村委会或熟悉情况的人员参与，对照承包合同与经营权证现场核实四至，双方书面确认边界与面积，约定不得再越界耕作，必要时设置界桩。',
+       cond:'适用于地界、通行、代耕范围等事实性争议。'},
+      {lv:'B',name:'流转费结算＋补充约定',
+       body:'核对流转期限、已付与欠付费用，约定补付金额与期限；对尚未书面约定的，补签流转条款，明确用途、期限与到期返还条件。',
+       cond:'适用于流转费或口头流转约定不清的情形。'},
+      {lv:'C',name:'转介仲裁与行政途径',
+       body:'涉及承包资格、成员身份、确权登记、调整收回决定、征地补偿分配的，告知可向农村土地承包仲裁委员会申请仲裁，或向乡镇人民政府、自然资源部门反映；调解仅固定双方无争议的事实。',
+       cond:'适用于权属确认与行政处理构成前置障碍的情形。'}
+    ],
+    talk:[
+      {who:'对双方',t:'先拿承包合同和经营权证对四至，别凭记忆说界在哪。白纸黑字加现场看一趟，比吵半天有用。'},
+      {who:'对发包方',t:'承包期内原则上不能随意调整、收回承包地，耕地承包期是三十年。这一条要先讲清楚。'},
+      {who:'对村民',t:'如果争的是承包资格、确权或者征地补偿怎么分，那不是调解能定的，得走仲裁或者找乡镇政府。'}
+    ],
+    risk:[
+      {lv:'high',t:'承包资格、成员身份、确权登记、征地补偿分配属于行政确认或仲裁事项，超出人民调解可处分范围，不得以协议代替法定程序。'},
+      {lv:'mid',t:'涉及改变土地农业用途、占用永久基本农田的，应提示向自然资源部门报告，协议不得约定违法用途。'},
+      {lv:'low',t:'地界确认宜由村委会或相邻权利人参与见证，避免遗漏利害关系人。'}
+    ],
+    agreeHeads:['承包合同与经营权证核对','争议地块四至与面积','流转期限、费用与补付安排','土地用途与到期返还','村委会见证与签字','争议解决与转介事项'],
+    cause:'土地承包经营权',
+    causeAliases:['土地承包','土地承包经营权','农村土地','土地经营权','流转','土地承包经营权合同']
+  },
+
+  homestead: {
+    name:'农村 · 宅基地与建房相邻',
+    strong:['宅基地','一户一宅','批地','宅基地证','旧房翻建','住宅用地','翻建','占地'],
+    weak:['村委会','乡镇','审批','村里','邻居','围墙','界线','房屋','采光','排水','建房','登记'],
+    laws:['M362','M363','M364','T62','M291','P22'],
+    lawUse:{
+      M362:'宅基地使用权人依法对集体所有土地享有占有和使用权利，有权建造住宅及附属设施。',
+      M363:'宅基地使用权的取得、行使和转让适用土地管理的法律和国家有关规定。',
+      M364:'宅基地因自然灾害等原因灭失的，使用权消灭，对失去宅基地的村民应依法重新分配。',
+      T62:'核心条文。一户一宅、面积标准、符合规划、不得占用永久基本农田、住宅用地由乡镇政府审核批准、出卖出租赠与后再申请不予批准。',
+      M291:'相邻通行便利，用于处理翻建、围墙引发的通行争议。',
+      P22:'调解员讲解法律、提出方案的依据。'
+    },
+    issues:[
+      '争议的宅基地是否已依法取得、是否登记，有无权属凭证',
+      '是否涉及新建、翻建审批，是否占用永久基本农田或不符合村庄规划',
+      '是否为一户多宅，是否曾有出卖、出租、赠与住宅的情形',
+      '相邻通行、排水、采光是否因围墙或翻建受到影响',
+      '村集体或乡镇是否已有处理意见，是否属于行政处理前置事项'
+    ],
+    logic:[
+      '宅基地问题的边界必须一开始就讲明：调解能处理的是相邻关系里的通行、排水、采光和施工影响，处理不了的是宅基地资格认定、审批和确权登记。后者由乡镇人民政府和自然资源部门依法办理，民法典第三百六十三条把这一点写得很清楚。',
+      '法律确立"一户一宅"，面积不得超过省级标准；建住宅应当符合乡镇土地利用总体规划和村庄规划，不得占用永久基本农田，尽量使用原有宅基地和村内空闲地；住宅用地由乡镇人民政府审核批准。农村村民出卖、出租、赠与住宅后，再申请宅基地的不予批准。',
+      '所以遇到翻建或围墙争议，调解员先问三件事：有没有批、是不是占了好地、有没有影响邻居通行排水。前两件涉及审批，第三件才是调解的主场。',
+      '民法典第二百九十一条关于相邻通行的规定在这里很好用：因通行等必须利用相邻土地的，应当提供必要便利。把它和宅基地审批分开讲，既守住边界，又能解决群众最急的现实问题。'
+    ],
+    plans:[
+      {lv:'A',name:'相邻影响先行化解',
+       body:'就围墙、翻建造成的通行受阻、排水改道、采光遮挡，约定退让距离、留通道宽度或排水走向，明确施工时段与完成后恢复义务，由村委会见证。',
+       cond:'适用于权属与审批无争议、仅涉相邻影响的情形。'},
+      {lv:'B',name:'施工承诺＋无害化处理',
+       body:'在建一方书面承诺不越界、不改变排水、不占用共用通道，约定施工期限、垃圾清运与损坏修复；相邻方同意在不影响权益的前提下配合施工。',
+       cond:'适用于已获批在建、相邻方担心受损的情形。'},
+      {lv:'C',name:'转介审批与确权',
+       body:'涉及一户多宅、未批先建、占用基本农田、宅基地资格与确权登记的，明确告知由乡镇人民政府审核批准、自然资源部门依法处理；调解仅就双方无争议的相邻便利事项作记录。',
+       cond:'适用于行政处理构成前置障碍的情形。'}
+    ],
+    talk:[
+      {who:'对双方',t:'先分清楚：宅基地批没批、能不能建，是乡镇政府和自然资源部门管；邻居之间通行排水受影响，才是我们今天能谈的。'},
+      {who:'对建房方',t:'一户一宅、不占永久基本农田、要符合村庄规划，住宅用地得乡镇政府审核批准。手续没齐就动工，后面麻烦更大。'},
+      {who:'对相邻方',t:'人家手续齐全要翻建，您这边能主张的是通行、排水、采光别受影响。把这些具体写进协议，比笼统反对有用。'}
+    ],
+    risk:[
+      {lv:'high',t:'宅基地资格认定、审批、确权登记与违法占地查处属于行政职权，不得以调解协议代替；发现占用永久基本农田或违法建设的应提示向乡镇政府、自然资源部门报告。'},
+      {lv:'mid',t:'一户多宅、出卖出租赠与住宅后再申请等情形涉及法定不予批准规则，调解员不宜作出"可以补办"的承诺。'},
+      {lv:'low',t:'相邻便利事项的约定宜由村委会参与见证，避免遗漏其他相邻权利人。'}
+    ],
+    agreeHeads:['宅基地权属凭证与审批情况核对','相邻通行、排水、采光的具体影响','退让距离或通道宽度','施工期限与恢复义务','村委会见证与签字','行政事项转介说明'],
+    cause:'宅基地',
+    causeAliases:['宅基地','一户一宅','宅基地使用权','建房','住宅用地']
+  }
+};
+
+/* 兜底类别 */
+const FALLBACK = {
+  name:'未能确定纠纷类型',
+  issues:['纠纷的核心争点是什么','双方各自的主张与依据','是否属于人民调解可以受理的民间纠纷范围'],
+  logic:['当前描述未能匹配到本知识库中的纠纷类型，为避免给出错误的法律意见，系统不生成具体方案。'],
+  laws:['P2','P17','P22'],
+  lawUse:{P2:'界定人民调解的适用范围。',P17:'明确调解的启动方式与自愿原则。',P22:'调解员可以讲解法律并提出方案。'},
+  plans:[{lv:'C',name:'转人工处理',body:'建议由人民调解员进一步了解事实后再作判断，或引导当事人到法律援助机构、司法所咨询。',cond:'本情形超出系统可处理范围。'}],
+  talk:[{who:'提示',t:'这个情况我需要再了解一些细节，才能给您准确的说法。'}],
+  risk:[{lv:'mid',t:'系统未能识别纠纷类型，已停止生成具体法律方案，避免给出错误意见。'}],
+  agreeHeads:[],
+  cause:''
+};
+
+/* ============ 分析引擎 ============ */
+function classify(text){
+  const t = text.replace(/\s/g,'');
+  const scores = {};
+  for(const k in RULES){
+    const r = RULES[k];
+    let s = 0;
+    r.strong.forEach(w => { if(t.includes(w)) s += 3; });
+    r.weak.forEach(w => { if(t.includes(w)) s += 1; });
+    scores[k] = s;
+  }
+  const sorted = Object.keys(scores).sort((a,b)=>scores[b]-scores[a]);
+  const top = sorted[0], second = sorted[1];
+  const ts = scores[top] || 0;
+  const margin = ts - (scores[second] || 0);
+  if(ts < 3) return {key:null, conf:0, scores};
+  const conf = Math.min(0.96, 0.42 + Math.min(ts,14)*0.032 + Math.min(margin,6)*0.018);
+  return {key:top, conf, scores};
+}
+
+function extract(text){
+  const amount = [];
+  const re = /(\d+(?:\.\d+)?)\s*(万元|万|元)/g;
+  let m;
+  while((m = re.exec(text))){
+    let v = parseFloat(m[1]);
+    if(m[2] !== '元') v = v * 10000;
+    amount.push(v);
+  }
+  const period = [];
+  const re2 = /(\d+)\s*(个月|月|天|日|年|周)/g;
+  while((m = re2.exec(text))) period.push(m[1] + m[2]);
+  const parties = [];
+  [['楼上','楼上住户'],['楼下','楼下住户'],['物业','物业服务人'],['业主','业主'],['子女','子女'],
+   ['老人','老人'],['父母','父母'],['老板','用人单位'],['公司','用人单位'],['商家','经营者'],
+   ['消费者','消费者'],['租客','承租人'],['房东','出租人']].forEach(([k,v])=>{
+     if(text.includes(k) && !parties.includes(v)) parties.push(v);
+  });
+  return {amount:[...new Set(amount)], period:[...new Set(period)], parties};
+}
+
+const HIGH_RISK = [
+  {kw:['打人','殴打','动手','家暴','家庭暴力','威胁','恐吓','限制人身','关起来','不让走'], txt:'描述中出现人身暴力或人身自由受限的表述。依人民调解法第二十五条，可能引起治安案件、刑事案件的纠纷应当及时向公安机关报告，不得以调解替代报案。'},
+  {kw:['遗弃','不给饭吃','赶出家门','虐待'], txt:'描述中出现遗弃、虐待的表述。此类情形可能构成违法甚至犯罪，应先保障当事人人身安全，及时报告公安机关或民政部门。'},
+  {kw:['未成年人','小孩被打','孩子被打','辍学'], txt:'涉及未成年人权益。调解时应坚持最有利于未成年人的原则，涉及监护侵害的应当报告。'},
+  {kw:['自杀','轻生','不想活'], txt:'描述中出现自伤倾向的表述。应优先进行危机干预，联系家属与专业机构，调解程序暂缓。'},
+  {kw:['十几个人','一群人','堵门','拉横幅','上访','聚众'], txt:'涉及群体性事件苗头。应及时向街道、社区及有关部门报告，避免矛盾升级。'}
+];
+
+function detectRisk(text){
+  const out = [];
+  HIGH_RISK.forEach(h => {
+    if(h.kw.some(k => text.includes(k))) out.push({lv:'high', t:h.txt});
+  });
+  return out;
+}
+
+/* 类案检索 */
+function searchCases(cat, text){
+  const pool = [];
+  if(window.CASES) window.CASES.forEach(c => pool.push(c));
+  if(window.TYPICAL) window.TYPICAL.forEach(c => pool.push({
+    id:'', t:c.t, c:'典型案例', ct:'最高人民法院', no:c.no, d:'', k:[], s:[],
+    f:c.f || c.b || '', fc:'', fs:'', r:c.r || '', _src:c.src
+  }));
+  if(window.MEDIATION) window.MEDIATION.forEach(c => pool.push({
+    id:'', t:c.t, c:c.c, ct:c.ct, no:c.no, d:c.d, k:[], s:[],
+    f:c.f || '', fc:'high', fs:'解纷要旨原文', r:c.u || '', _src:'多元解纷案例库', _med:true
+  }));
+  const terms = new Set();
+  const aliases = cat.causeAliases || (cat.cause ? [cat.cause] : []);
+  aliases.forEach(a => terms.add(a));
+  const bag = (cat.strong || []).concat(cat.weak || []);
+  bag.forEach(w => { if(text.includes(w)) terms.add(w); });
+  const scored = [];
+  for(const c of pool){
+    let s = 0;
+    const hay = (c.t||'') + (c.c||'') + (c.k||[]).join('') + (c.f||'');
+    if(aliases.some(a => (c.c||'').includes(a))) s += 6;
+    terms.forEach(t => { if(t && hay.includes(t)) s += 2; });
+    (c.k||[]).forEach(k => { if(text.includes(k)) s += 3; });
+    if(s >= 6) scored.push({c, s});
+  }
+  scored.sort((a,b)=>b.s - a.s);
+  const seen = new Set();
+  const res = [];
+  for(const x of scored){
+    const key = x.c.t;
+    if(seen.has(key)) continue;
+    seen.add(key);
+    res.push(x.c);
+    if(res.length >= 4) break;
+  }
+  return res;
+}
+
+/* ============ 渲染 ============ */
+let lastDoc = '';
+
+function render(text){
+  const cls = classify(text);
+  const cat = cls.key ? RULES[cls.key] : FALLBACK;
+  const el = extract(text);
+  const cf = searchCases(cat, text);
+  const risks = detectRisk(text).concat(cat.risk || []);
+  const conf = cls.key ? cls.conf : 0.2;
+
+  const dateStr = new Date().toLocaleString('zh-CN', {hour12:false});
+
+  let h = '';
+  __secNo = 0;
+
+  /* 0 识别 */
+  h += section('案件识别','结构化抽取结果',
+    '<div class="ident">' +
+      kv('纠纷类型', esc(cat.name)) +
+      kv('置信度', '<span class="conf"><span class="bar"><i style="width:'+Math.round(conf*100)+'%"></i></span>'+Math.round(conf*100)+'%</span>') +
+      (el.parties.length ? kv('当事人角色', esc(el.parties.join('、'))) : '') +
+      (el.amount.length ? kv('涉及金额', esc(el.amount.map(x=>x.toLocaleString()+'元').join(' / '))) : '') +
+      (el.period.length ? kv('涉及期间', esc(el.period.join('、'))) : '') +
+    '</div>' +
+    '<div style="font-size:12.5px;color:var(--ink3);line-height:1.85">抽取结果仅供核对，不作事实认定。当事人陈述与有证据支持的事实应当分开记录，这一点直接影响后续责任判断。</div>'
+  );
+
+  /* 1 争点 */
+  h += section('争议焦点识别','待核实项以标记标出',
+    cat.issues.map((x,i)=>
+      '<div class="issue"><span class="idx">'+(i+1)+'</span><div>'+esc(x)+
+      (i===0?'<span class="mark">需现场核实</span>':'')+'</div></div>'
+    ).join('') +
+    '<div style="margin-top:12px;font-size:12.5px;color:var(--ink3);line-height:1.85">' +
+      '识别思路：'+esc(cat.logic[0]||'') +
+    '</div>'
+  );
+
+  /* 2 法律底线 */
+  const lawHtml = cat.laws.map(id=>{
+    const L = window.LAWS[id];
+    if(!L) return '';
+    return '<div class="law">' +
+      '<div class="law-h"><b>《'+esc(L.n)+'》'+esc(L.a)+'</b>' +
+      '<span class="eff">'+esc(L.eff)+'</span>' +
+      '<span class="m">'+esc(L.cat)+'</span></div>' +
+      '<div class="law-t">'+esc(L.t)+'</div>' +
+      (cat.lawUse && cat.lawUse[id] ? '<div class="law-use">适用要点：'+esc(cat.lawUse[id])+'</div>' : '') +
+    '</div>';
+  }).join('');
+  h += section('法律底线','逐条标注效力状态与来源',
+    lawHtml +
+    '<div style="font-size:12px;color:var(--ink3);margin-top:6px;line-height:1.8">' +
+      '条文文本取自国家法律法规数据库与中国人大网公开文本，均为现行有效版本。调解方案不得突破上述规范设定的边界。' +
+    '</div>'
+  );
+
+  /* 3 类案 */
+  let caseHtml = '';
+  if(cf.length){
+    caseHtml = cf.map(c=>{
+      const badges = [];
+      badges.push('<span class="m">'+esc(c.c||'')+'</span>');
+      if(c.ct) badges.push('<span class="m">'+esc(c.ct)+'</span>');
+      if(c.d) badges.push('<span class="m">'+esc(c.d)+'</span>');
+      if(c._med) badges.push('<span class="m hi">调解案例</span>');
+      if(c.fc && !c._med) badges.push('<span class="m hi">焦点置信度 '+esc(c.fc)+'</span>');
+      return '<div class="case">' +
+        '<div class="case-h">'+esc(c.t||'')+'</div>' +
+        '<div class="case-m">'+badges.join('')+'</div>' +
+        (c.f ? '<div class="case-f"><span class="txt">'+(c._med?'解纷要旨：':'争议焦点：')+esc(c.f)+'</span></div>' : '') +
+        (c.no ? '<div class="case-n">'+(c._med?'入库编号：':'案号：')+esc(c.no)+(c._src?'　来源：'+esc(c._src):'')+'</div>' : '') +
+      '</div>';
+    }).join('');
+    caseHtml += '<div style="font-size:12px;color:var(--ink3);line-height:1.8">' +
+      '以上为本地语料库中与本案争点相近的案例，供把握处理倾向。案例仅供参考，不构成对本案的裁判预测；引用前应核对原文。' +
+    '</div>';
+  }else{
+    caseHtml = '<div class="risk low"><span class="ic">无命中</span><span>当前语料库中未检索到与本案争点直接相近的案例。系统如实标注，不以模型推测代替类案支撑。可补充关键词后重试，或由调解员凭经验处理。</span></div>';
+  }
+  const corpusTotal = (window.CASES?window.CASES.length:0)+(window.TYPICAL?window.TYPICAL.length:0)+(window.MEDIATION?window.MEDIATION.length:0);
+  h += section('同类纠纷处理倾向',corpusTotal+' 条语料中命中 '+cf.length+' 条', caseHtml);
+
+  /* 4 方案与话术 */
+  let planHtml = cat.plans.map(p=>
+    '<div class="plan">' +
+      '<div class="plan-h"><span class="lv '+(p.lv==='B'?'b':p.lv==='C'?'c':'')+'">方案'+esc(p.lv)+'</span>'+esc(p.name)+'</div>' +
+      '<div class="plan-b">'+esc(p.body)+(p.cond?'<div class="cond">适用情形：'+esc(p.cond)+'</div>':'')+'</div>' +
+    '</div>'
+  ).join('');
+  planHtml += '<div class="talk"><div class="talk-h">调解话术参考</div>' +
+    cat.talk.map(x=>'<div class="talk-i"><span class="who">'+esc(x.who)+'</span>'+esc(x.t)+'</div>').join('') +
+  '</div>';
+  h += section('调解方案与话术','三档方案，按对抗程度递进', planHtml);
+
+  /* 5 协议 */
+  const heads = cat.agreeHeads || [];
+  const agreeHtml = heads.length ? (
+    '<div class="agree">' +
+      '<h4>人民调解协议书</h4>' +
+      '<p><b>当事人：</b>甲方（　　　　　　，身份证号：　　　　　　）；乙方（　　　　　　，身份证号：　　　　　　）。</p>' +
+      '<p><b>纠纷简要情况：</b>（由调解员据实填写，写明时间、地点、经过与争议事项）</p>' +
+      '<p><b>争议事项与各方责任：</b>经调解，双方确认本案争议事项为：<br>' +
+        (cat.issues||[]).slice(0,3).map((x,i)=>'（'+(i+1)+'）'+esc(x)+'<br>').join('') + '</p>' +
+      '<p><b>各方责任：</b>（由调解员根据查明的事实填写，写清各方过错与责任承担）</p>' +
+      '<p><b>经调解，双方自愿达成如下协议：</b></p>' +
+      heads.map((x,i)=>'<p style="margin-left:14px">'+(i+1)+'. '+esc(x)+'：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿</p>').join('') +
+      '<p style="margin-top:12px">本协议自各方当事人签名、盖章或者按指印，人民调解员签名并加盖人民调解委员会印章之日起生效。协议一式三份，当事人各执一份，人民调解委员会留存一份。</p>' +
+      (heads.length ? '<div class="judconf"><div class="jc-h">司法确认提示</div>' +
+        '<div class="jc-i"><b>时限</b>自调解协议生效之日起三十日内提出，逾期不再受理，只能另行起诉。</div>' +
+        '<div class="jc-i"><b>方式</b>由双方当事人共同向人民法院提出，单方申请不予受理。</div>' +
+        '<div class="jc-i"><b>效力</b>人民法院确认协议有效后，一方拒绝履行或者未全部履行的，对方可以直接申请强制执行。</div>' +
+        '<div class="jc-i"><b>不予确认</b>协议被确认无效的，当事人可以通过调解变更原协议、重新达成协议，也可以向人民法院起诉。</div>' +
+        '<div class="jc-i"><b>建议</b>涉及金钱给付且金额较大、或对方履行能力存疑的，建议在三十日内申请确认；即时履行完毕的小额纠纷可不申请。</div>' +
+        '<div class="jc-note">依据：《人民调解法》第三十三条</div></div>' : '') +
+      '<div class="sign">甲方（签名/指印）：＿＿＿＿＿＿　　乙方（签名/指印）：＿＿＿＿＿＿<br>' +
+      '人民调解员（签名）：＿＿＿＿＿＿　　人民调解委员会（盖章）：＿＿＿＿＿＿<br>' +
+      '签订日期：　　　年　　月　　日</div>' +
+    '</div>' +
+    '<div style="font-size:12px;color:var(--ink3);margin-top:10px;line-height:1.8">' +
+      '格式依据：《人民调解法》第二十九条。协议条款为框架草案，须由调解员根据双方实际合意填写，不得预先替当事人作出意思表示。' +
+    '</div>'
+  ) : '<div class="risk low"><span class="ic">不生成</span><span>当前情形不适于生成协议草案，请先明确纠纷类型。</span></div>';
+  h += section('调解协议草案','可打印，条款待填', agreeHtml);
+
+  /* 6 风险 */
+  const riskHtml = risks.map(r=>{
+    const lvl = r.lv === 'high' ? 'high' : r.lv === 'mid' ? 'mid' : 'low';
+    const label = r.lv === 'high' ? '必须处理' : r.lv === 'mid' ? '注意' : '提示';
+    return '<div class="risk '+lvl+'"><span class="ic">'+label+'</span><span>'+esc(r.t)+'</span></div>';
+  }).join('') +
+  '<div class="risk low"><span class="ic">边界</span><span>本系统仅处理人民调解范围内的民间纠纷。涉及不动产登记、公司股权、行政处罚、刑事责任的，应转介执业律师或相应机关处理。</span></div>';
+
+  h += section('风险提示与转介','合规优先于效率', riskHtml);
+
+  $('#out').innerHTML = h;
+  $('#aiNote').style.display = 'flex';
+  $('#stamp').textContent = '生成时间 ' + dateStr;
+
+  lastDoc = buildText(cat, el, cf, risks, conf, dateStr);
+}
+
+let __secNo = 0;
+function section(title, tag, body){
+  __secNo++;
+  return '<div class="sec"><div class="sec-h">' +
+    '<span class="n">'+__secNo+'</span><h3>'+esc(title)+'</h3>' +
+    '<span class="tag">'+esc(tag)+'</span></div>' +
+    '<div class="sec-b">'+body+'</div></div>';
+}
+function kv(k,v){
+  return '<div class="kv"><div class="k">'+esc(k)+'</div><div class="v">'+v+'</div></div>';
+}
+
+function buildText(cat, el, cf, risks, conf, dateStr){
+  let s = '和事佬 · 基层矛盾纠纷调解参考\n';
+  s += '生成时间：'+dateStr+'\n';
+  s += '纠纷类型：'+cat.name+'（置信度 '+Math.round(conf*100)+'%）\n\n';
+  s += '一、争议焦点\n';
+  (cat.issues||[]).forEach((x,i)=> s += (i+1)+'. '+x+'\n');
+  s += '\n二、法律底线\n';
+  (cat.laws||[]).forEach(id=>{
+    const L = window.LAWS[id];
+    if(L) s += '《'+L.n+'》'+L.a+'（'+L.eff+'）：'+L.t+'\n';
+  });
+  s += '\n三、同类纠纷\n';
+  if(cf.length) cf.forEach(c=> s += '- '+c.t+(c.no?'（'+c.no+'）':'')+'\n');
+  else s += '未检索到直接相近案例。\n';
+  s += '\n四、调解方案\n';
+  (cat.plans||[]).forEach(p=> s += '方案'+p.lv+'　'+p.name+'\n'+p.body+'\n');
+  s += '\n五、风险提示\n';
+  risks.forEach(r=> s += '- '+r.t+'\n');
+  s += '\n本内容由智能体辅助生成，法条与案例来自本地知识库，方案部分为模型推理结果，须经人民调解员审核，不构成法律意见。\n';
+  return s;
+}
+
+/* ============ 交互 ============ */
+const SAMPLES = [
+  {n:'楼上漏水', t:'楼上住户卫生间漏水，我家客厅天花板渗水发霉，墙面起皮。找过楼上两次，对方说不是他家的问题。物业来看过一次，说是楼上防水没做好，但楼上不认。我想让他修好，并赔我重新刷墙的钱，大概两千块。'},
+  {n:'物业费与停水', t:'小区物业费我欠了一年多，因为楼道灯坏了大半年没人修，绿化也没人管。前几天物业把我家水停了，说要交清才给开。我想跟他们谈，物业费可以给，但他们这么停水不对吧。物业费一个月两百多。'},
+  {n:'老人赡养', t:'我父亲八十岁，三个子女。老大说当年分家产给他少了，一直不管老人。现在老人住院要花钱，老大一分不出。我们想让三个子女一起分担赡养费和医药费。'},
+  {n:'工地欠薪', t:'我在工地干了四个月，包工头一直拖着工资，只给了一部分，还差三万二。没签劳动合同，也没交社保。现在人找不到，电话不接。'},
+  {n:'网购退货', t:'网上买了个手机壳，收到发现跟宣传的材质不一样，明显是假的。商家只肯退一半钱。我要求退货全额退款，能不能要求三倍赔偿？花了三百八十块。'},
+  {n:'预付卡跑路', t:'去年在小区门口的健身房办了两年的会员卡，交了三千六，才去了三个月，上个月突然关门，电话也打不通。卡里还剩两千多，想退钱找不到人。'},
+  {n:'民间借贷', t:'去年借给同村老王三万块，写了借条，说好今年开春还，现在一直拖着不给。当时没说利息，他说要算利息，我只想把本金要回来。'},
+  {n:'彩礼返还', t:'订婚时给了女方十八万彩礼和三金，后来退婚了，一直没登记也没一起住。我想把彩礼要回来，对方说最多退一半。'},
+  {n:'遗产分割', t:'我父亲上个月去世，留下一套房子和存款，没写遗嘱。我们兄妹三个为继承的事争执，哥哥一直跟老人同住，说房子该多分给他。'},
+  {n:'宠物咬伤', t:'楼下遛狗没牵绳，把我家小孩咬伤了，打疫苗加缝针花了两千多医疗费，对方只肯出一半。'},
+  {n:'业主群造谣', t:'邻居在业主群里造谣说我偷东西，还发了截图到处转发，害得我名誉受损。我要他删掉并公开道歉。'},
+  {n:'租房押金', t:'租的房子到期了，房东说墙面有划痕要扣掉全部押金两千，可入住时根本没做交割清单。房租我一直按时交的。'},
+  {n:'装修返工', t:'装修公司贴的瓷砖空鼓，说好的工期拖了一个月，尾款我没付，他们就要停工。'},
+  {n:'承包地流转', t:'村里把我家承包地的一块划给了邻居，说是流转，可我从来没签过流转合同，也没拿到流转费。'},
+  {n:'宅基地翻建', t:'我家翻建老房，邻居说占了共用通道不让施工，还说要找乡镇里评理。宅基地证上是写清楚界线的。'}
+];
+
+function initSamples(){
+  $('#samples').innerHTML = SAMPLES.map((s,i)=>'<button class="chip" data-i="'+i+'">'+esc(s.n)+'</button>').join('');
+  $('#samples').onclick = e => {
+    const b = e.target.closest('.chip');
+    if(!b) return;
+    $('#case').value = SAMPLES[+b.dataset.i].t;
+    $('#case').focus();
+  };
+}
+
+$('#run').onclick = function(){
+  const v = $('#case').value.trim();
+  if(v.length < 8){ toast('请先描述一下纠纷情况'); return; }
+  const btn = this;
+  btn.disabled = true; btn.textContent = '分析中…';
+  $('#out').innerHTML = '<div class="empty"><div class="big">正在检索法条与类案</div><div class="small">匹配纠纷类型 · 检索语料库 · 生成方案</div></div>';
+  setTimeout(()=>{
+    render(v);
+    btn.disabled = false; btn.textContent = '开始分析';
+    document.querySelector('.out').scrollIntoView({behavior:'smooth', block:'start'});
+  }, 420);
+};
+
+$('#clear').onclick = ()=>{ $('#case').value=''; $('#out').innerHTML=EMPTY_HTML; $('#aiNote').style.display='none'; $('#stamp').textContent=''; };
+
+$('#copy').onclick = ()=>{
+  if(!lastDoc){ toast('还没有可复制的内容'); return; }
+  navigator.clipboard.writeText(lastDoc).then(()=>toast('已复制到剪贴板')).catch(()=>toast('复制失败，可手动选择文本'));
+};
+
+$('#btnPrint').onclick = ()=>window.print();
+
+$('#upload').onclick = ()=>{
+  const n = prompt('请输入材料名称（演示版仅记录名称，不上传内容）');
+  if(n && n.trim()){ toast('已记录：'+n.trim()); $('#upload').textContent = '＋ 已记录：'+n.trim(); }
+};
+
+/* 设置抽屉 */
+$('#btnCfg').onclick = ()=>{ $('#drawer').classList.add('open'); $('#mask').classList.add('on'); };
+$('#btnClose').onclick = closeDrawer;
+$('#mask').onclick = closeDrawer;
+function closeDrawer(){ $('#drawer').classList.remove('open'); $('#mask').classList.remove('on'); }
+
+const PRESETS = {
+  'https://api.deepseek.com/v1':'deepseek-chat',
+  'https://ark.cn-beijing.volces.com/api/v3':'doubao-pro-32k',
+  'https://open.bigmodel.cn/api/paas/v4':'glm-4-plus',
+  'https://dashscope.aliyuncs.com/compatible-mode/v1':'qwen-plus'
+};
+$('#preset').onchange = function(){
+  const v = this.value;
+  if(v === 'custom') return;
+  $('#base').value = v;
+  $('#model').value = PRESETS[v] || '';
+};
+$('#btnSave').onclick = ()=>{
+  const cfg = {base:$('#base').value.trim(), model:$('#model').value.trim(), key:$('#key').value.trim()};
+  localStorage.setItem('hsl_cfg', JSON.stringify(cfg));
+  toast(cfg.key ? '配置已保存。当前版本仍使用本地引擎，接口未启用' : '已清除配置，使用本地引擎');
+  closeDrawer();
+  $('#engineTag').textContent = '确定性引擎（本地）';
+};
+(function loadCfg(){
+  try{
+    const c = JSON.parse(localStorage.getItem('hsl_cfg')||'{}');
+    if(c.base) $('#base').value = c.base;
+    if(c.model) $('#model').value = c.model;
+    if(c.key){ $('#key').value = c.key; }
+  }catch(e){}
+})();
+
+/* 初始化 */
+initSamples();
+$('#preset').onchange();
+$('#out').innerHTML = EMPTY_HTML;
+(function boot(){
+  const n1 = window.CASES ? window.CASES.length : 0;
+  const n2 = window.TYPICAL ? window.TYPICAL.length : 0;
+  const n3 = window.MEDIATION ? window.MEDIATION.length : 0;
+  const nL = window.LAWS ? Object.keys(window.LAWS).length : 0;
+  $('#corpusStat').textContent = '语料 '+n1+' 参考案例 + '+n2+' 典型案例 + '+n3+' 调解案例 ｜ 法条 '+nL+' 条';
+  $('#verTag').textContent = APP_VERSION + ' · ' + BUILD_DATE;
+  const issues = validateData();
+  if(issues.length){
+    console.warn('[数据自检未通过]', issues);
+    $('#verTag').textContent = APP_VERSION + ' · 数据异常';
+    $('#verTag').style.color = '#a5342b';
+    $('#verTag').title = issues.join('；');
+    toast('数据自检未通过，请按 F12 查看控制台');
+  } else {
+    console.info('[数据自检通过] 法条 '+nL+' 条，案例 '+(n1+n2+n3)+' 条');
+  }
+})();
+</script>
+</body>
+</html>
