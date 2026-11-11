@@ -141,7 +141,9 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
 .case-f{font-size:12.5px;color:var(--ink2);margin-top:8px;padding:9px 11px;background:#fbfaf8;border-radius:6px;border-left:2px solid #d8dfe4;line-height:1.85}
 .case-f .txt{display:block;white-space:normal}
 .case-f .lb{display:block;font-weight:600;color:var(--ink);margin-bottom:2px;font-size:12px;letter-spacing:.02em}
-.case-f.clip .txt{max-height:6.4em;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 68%,rgba(0,0,0,.15));mask-image:linear-gradient(180deg,#000 68%,rgba(0,0,0,.15))}
+.case-f.clip .txt{max-height:6em;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 70%,rgba(0,0,0,.18));mask-image:linear-gradient(180deg,#000 70%,rgba(0,0,0,.18))}
+.case-f .cfp{margin:0 0 7px}
+.case-f .cfp:last-child{margin-bottom:0}
 .case-f .more{display:inline-block;margin-top:4px;font-size:12px;color:#2a6ea6;cursor:pointer;border-bottom:1px dashed #9dbdd6}
 .case-f .more:hover{color:#1d557f}
 .case-n{font-size:11.5px;color:var(--ink3);margin-top:7px}
@@ -1522,6 +1524,31 @@ function kv(k,v){
   return '<div class="kv"><div class="k">'+esc(k)+'</div><div class="v">'+v+'</div></div>';
 }
 
+/* 把成段的案情/要旨拆开，便于扫读：
+   先按原有换行分段，再在【小节标记】、「来源：」「案号：」处断开；
+   若整篇仍是一整段，则按句号/分号每三句并作一段，避免一屏全是字。 */
+function splitCaseText(s){
+  let t = String(s || '').replace(/\r/g, '').trim();
+  if(!t) return [];
+  let segs = t.split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean);
+  segs = segs.flatMap(function(x){
+    return x.split(/(?=【[^】]{2,14}】)|(?=来源：)|(?=案号：)|(?=审理法院：)/)
+      .map(function(y){ return y.trim(); }).filter(Boolean);
+  });
+  if(segs.length === 1 && segs[0].length > 220){
+    const parts = segs[0].match(/[^。；]*[。；]/g) || [];
+    if(parts.length >= 4){
+      const merged = [];
+      for(let i = 0; i < parts.length; i += 3){
+        const seg = parts.slice(i, i + 3).join('').trim();
+        if(seg) merged.push(seg);
+      }
+      segs = merged;
+    }
+  }
+  return segs;
+}
+
 /* ---------- 类案卡片 ----------
    离线渲染与 AI 渲染共用同一套卡片。AI 模式下若只给编号小标签，调解员拿不到
    案由、基本案情与裁判要旨，有类案等于没类案。 */
@@ -1552,10 +1579,15 @@ function caseCardsHtml(list){
       if(c.r) rows.push(['裁判要旨', c.r]);
     }
     const bodyHtml = rows.map(function(row){
-      const long = (row[1] || '').length > 320;
-      return '<div class="case-f"><span class="lb">'+esc(row[0])+'</span>' +
-        '<span class="txt">'+esc(row[1])+'</span>' +
-        (long ? '<a class="more" onclick="toggleMore(this)">收起</a>' : '') +
+      const raw = String(row[1] || '');
+      /* 长文默认收起：约 5 行（220 字）以上就不铺开，避免一屏全是一大坨文字。
+         想看的人点「展开全文」即可，收起状态保留前几行作为预览。 */
+      const long = raw.length > 220;
+      const segs = splitCaseText(raw);
+      const inner = segs.map(function(seg){ return '<p class="cfp">'+esc(seg)+'</p>'; }).join('');
+      return '<div class="case-f'+(long?' clip':'')+'"><span class="lb">'+esc(row[0])+'</span>' +
+        '<div class="txt">'+inner+'</div>' +
+        (long ? '<a class="more" onclick="toggleMore(this)">展开全文</a>' : '') +
       '</div>';
     }).join('');
     return '<div class="case">' +
