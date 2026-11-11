@@ -71,6 +71,12 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
 .mini button:hover{border-color:var(--brand2);color:var(--brand)}
 
 /* 输出区 */
+.authbox{border:1px solid #e3d9c6;background:#fdfaf3;border-radius:8px;padding:12px 13px;margin-bottom:14px}
+.authbox .ab-h{font-size:12.5px;font-weight:700;color:#8a6d3b;margin-bottom:9px}
+.authbox .ab-row{display:flex;gap:8px;flex-wrap:wrap}
+.authbox input{flex:1;min-width:110px;border:1px solid #e3d9c6;border-radius:7px;padding:8px 10px;font-size:13px;font-family:inherit}
+.authbox button{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:7px;padding:8px 18px;font-size:13px;cursor:pointer;font-family:inherit}
+.authbox .ab-note{font-size:11.5px;color:var(--ink3);margin-top:8px}
 .followup{border:1px solid #e3d9c6;background:#fdfaf3;border-radius:10px;padding:16px 18px;margin:14px 0}
 .followup .fu-h{font-size:13.5px;font-weight:700;color:#8a6d3b;margin-bottom:10px;letter-spacing:.3px}
 .followup .fu-q{font-size:13.5px;line-height:1.9;color:#3d5062;margin:0 0 8px;padding-left:16px}
@@ -204,8 +210,31 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
   font-size:12px;color:var(--ink3);line-height:1.75;margin:0 20px 16px}
 .ai-note b{color:var(--ink2)}
 
+.hero{max-width:1180px;margin:26px auto 0;padding:34px 40px;display:grid;grid-template-columns:1.45fr .95fr;gap:34px;
+  background:linear-gradient(135deg,#1c3d5a 0%,#27537a 58%,#31608c 100%);color:#eaf0f6;border-radius:14px;
+  box-shadow:0 10px 30px rgba(28,61,90,.16)}
+.hero-eyebrow{font-size:12.5px;letter-spacing:2px;color:#9fc0dd;margin-bottom:10px}
+.hero h1{font-size:27px;line-height:1.45;font-weight:700;color:#fff;margin:0 0 12px;letter-spacing:.5px}
+.hero-main p{font-size:13.8px;line-height:1.95;color:#d5e2ee;margin:0 0 16px;max-width:560px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.hero-tags span{font-size:12px;padding:4px 11px;border-radius:20px;background:rgba(255,255,255,.13);color:#e6eef6}
+.hero-act{display:flex;gap:12px;flex-wrap:wrap}
+.hbtn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:10px 20px;
+  font-size:13.5px;cursor:pointer;font-family:inherit;transition:.15s}
+.hbtn.primary{background:#fff;color:#1c3d5a;border-color:#fff;font-weight:600}
+.hbtn:hover{transform:translateY(-1px)}
+.hbtn.ghost:hover{background:rgba(255,255,255,.12)}
+.hero-side{display:flex;flex-direction:column;gap:11px;justify-content:center}
+.hs-item{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:13px 15px}
+.hs-item b{display:block;font-size:13px;color:#fff;margin-bottom:5px;letter-spacing:.5px}
+.hs-item span{font-size:12.6px;line-height:1.8;color:#d9e5ef}
+.hs-item.warn{background:rgba(255,255,255,.05);border-color:rgba(255,214,170,.35)}
+.hs-item.warn b{color:#ffd9a8}
+.hs-item.warn span{color:#e9d9c4}
+@media (max-width:900px){.hero{grid-template-columns:1fr;padding:26px 22px}}
+
 @media print{
-  .top,.entry,.foot,.mini,.run,.chips{display:none!important}
+  .top,.entry,.foot,.mini,.run,.chips,.hero,#followup{display:none!important}
   .wrap{display:block;padding:0}
   .card{box-shadow:none;border:none}
   .sec{page-break-inside:avoid}
@@ -225,9 +254,38 @@ textarea#case:focus{outline:none;border-color:var(--brand2);background:#fff;box-
   </div>
 </div>
 
+<section class="hero" id="hero">
+  <div class="hero-main">
+    <div class="hero-eyebrow">基层人民调解员的参考助手</div>
+    <h1>把当事人的原话，整理成能落地的调解参考</h1>
+    <p>输入当事人怎么说、想解决什么。系统识别纠纷类型、指出还缺哪些关键信息、列出法律依据与同类案例处理倾向，并给出三档调解方案、协议草案与风险提示。</p>
+    <div class="hero-tags">
+      <span>16 类常见纠纷</span><span>79 条法条逐字可查</span><span>2231 条案例</span><span>最多两问补齐信息</span>
+    </div>
+    <div class="hero-act">
+      <button class="hbtn primary" id="heroStart">开始处理纠纷</button>
+      <button class="hbtn ghost" id="heroSample">先看一个示例</button>
+    </div>
+  </div>
+  <div class="hero-side">
+    <div class="hs-item"><b>你提供</b><span>当事人说法、诉求、手里已有的材料</span></div>
+    <div class="hs-item"><b>系统产出</b><span>争议焦点、法律底线、同类案例倾向、三档方案与话术、协议草案、风险与转介</span></div>
+    <div class="hs-item warn"><b>系统不做</b><span>不替你查明事实，不替你作决定；超出人民调解范围的会明确提示转介</span></div>
+  </div>
+</section>
+
 <div class="wrap">
   <!-- 左：录入 -->
   <div class="card entry">
+    <div class="authbox" id="authBox" style="display:none">
+      <div class="ab-h">本机演示需要测试账号</div>
+      <div class="ab-row">
+        <input id="abUser" placeholder="账号" autocomplete="off">
+        <input id="abPass" type="password" placeholder="密码" autocomplete="off">
+        <button id="abGo">进入</button>
+      </div>
+      <div class="ab-note">账号由组织方提供；演示用途，请勿存放真实案情。</div>
+    </div>
     <div class="panel-h" style="padding:0 0 12px;border-bottom:1px solid var(--line);margin-bottom:16px">
       <span class="step-no">1</span><h2>纠纷录入</h2>
       <span class="sub">口述即可，不必用法言法语</span>
@@ -313,7 +371,7 @@ function toggleMore(el){
 }
 
 /* ============ 版本与空态（单一来源） ============ */
-const APP_VERSION = 'v1.1.8';
+const APP_VERSION = 'v1.1.9';
 const BUILD_DATE = '2026-11-11';
 const EMPTY_HTML = '<div class="empty">' +
   '<div class="big">七段式调解参考</div>' +
@@ -1580,14 +1638,50 @@ function initSamples(){
 /* ============ 服务模式：Agent 追问闭环 ============ */
 let agentState = { text: '', answers: [] };
 
+/* 测试账号（仅在服务端开启时需要） */
+function authHeaders(){
+  const h = { 'Content-Type': 'application/json' };
+  try{
+    const u = sessionStorage.getItem('hs_account');
+    const p = sessionStorage.getItem('hs_passwd');
+    if(u) h['x-account'] = u;
+    if(p) h['x-passwd'] = p;
+  }catch(e){}
+  return h;
+}
+
 async function agentCall(payload){
   const r = await fetch('/api/agent/step', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload)
   });
+  if(r.status === 401){
+    showAuthBox();
+    throw new Error('需要测试账号');
+  }
   if(!r.ok) throw new Error('服务返回 ' + r.status);
   return r.json();
+}
+
+function showAuthBox(){
+  const box = document.getElementById('authBox');
+  if(box) box.style.display = 'block';
+}
+
+function initAuth(){
+  const btn = document.getElementById('abGo');
+  if(btn) btn.onclick = function(){
+    const u = document.getElementById('abUser').value.trim();
+    const p = document.getElementById('abPass').value;
+    if(!u){ toast('请输入账号'); return; }
+    try{ sessionStorage.setItem('hs_account', u); sessionStorage.setItem('hs_passwd', p); }catch(e){}
+    toast('已记录账号，正在重试');
+    document.getElementById('authBox').style.display = 'none';
+  };
+  fetch('/api/health').then(r => r.json()).then(h => {
+    if(h.needAuth) showAuthBox();
+  }).catch(()=>{});
 }
 
 function renderFollowup(data){
@@ -1736,7 +1830,25 @@ $('#out').innerHTML = EMPTY_HTML;
   const nL = window.LAWS ? Object.keys(window.LAWS).length : 0;
   $('#corpusStat').textContent = '语料 '+n1+' 参考案例 + '+n2+' 典型案例 + '+n3+' 调解案例 ｜ 法条 '+nL+' 条';
   $('#verTag').textContent = APP_VERSION + ' · ' + BUILD_DATE;
-  /* 演示模式：?demo=1 自动填示例并开始分析；?demo=2 自动补答案跑完，用于录屏与截图 */
+  /* 首屏交互 */
+document.addEventListener('DOMContentLoaded', function(){
+  const hs = document.getElementById('heroStart');
+  const hsm = document.getElementById('heroSample');
+  if(hs) hs.onclick = function(){
+    const el = document.querySelector('.entry');
+    if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    const ta = document.getElementById('case');
+    if(ta) setTimeout(()=>ta.focus(), 400);
+  };
+  if(hsm) hsm.onclick = function(){
+    const chip = document.querySelector('#samples .chip');
+    if(chip) chip.click();
+    const el = document.querySelector('.entry');
+    if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  };
+});
+
+/* 演示模式：?demo=1 自动填示例并开始分析；?demo=2 自动补答案跑完，用于录屏与截图 */
   try{
     const demoMode = new URLSearchParams(location.search).get('demo');
     if(demoMode){
@@ -1757,6 +1869,7 @@ $('#out').innerHTML = EMPTY_HTML;
       }, 400);
     }
   }catch(e){}
+  if(SERVICE) initAuth();
   if(SERVICE){
     /* 口径要诚实：接入模型后案情会发送到模型服务方，必须写明 */
     $('#modeText').textContent = '本地服务模式 · 正在确认模型状态…';

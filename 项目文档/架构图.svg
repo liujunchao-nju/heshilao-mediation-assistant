@@ -8,7 +8,7 @@
   <rect width="1240" height="800" fill="#f6f4f0"/>
 
   <text x="56" y="52" font-size="24" font-weight="700" fill="#1c3d5a">和事佬 · 系统架构</text>
-  <text x="56" y="78" font-size="13" fill="#6b7c8c">v1.8 单页零依赖　主程序 1764 行　6 个数据文件　2231 条案例　79 条法条</text>
+  <text x="56" y="78" font-size="13" fill="#6b7c8c">v1.9 单页零依赖　主程序 1898 行　6 个数据文件　2231 条案例　79 条法条</text>
 
   <g font-size="12" fill="#1c3d5a">
     <rect x="880" y="34" width="104" height="26" rx="13" fill="#eaf0f5" stroke="#c9d8e4"/>
