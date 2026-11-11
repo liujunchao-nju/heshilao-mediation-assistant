@@ -117,6 +117,25 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+/* 启动日志落盘：出问题时看这个文件，不用猜 */
+const LOG = path.join(ROOT, 'server', 'server.log');
+function logLine(msg) {
+  try {
+    fs.appendFileSync(LOG, '[' + new Date().toISOString() + '] ' + msg + '\n', 'utf8');
+  } catch (e) { /* 日志失败不影响服务 */ }
+}
+logLine('启动尝试 pid=' + process.pid + ' cwd=' + process.cwd() + ' node=' + process.version);
+process.on('uncaughtException', (e) => { logLine('未捕获异常: ' + (e && e.stack || e)); });
+process.on('unhandledRejection', (e) => { logLine('未处理的 Promise 拒绝: ' + e); });
+
+server.on('error', (err) => {
+  logLine('服务错误: ' + (err && err.code) + ' ' + (err && err.message));
+  console.error('服务无法监听 ' + HOST + ':' + PORT + ' —— ' + (err && err.message));
+  console.error('若提示 EADDRINUSE，说明已有一个服务在跑，直接打开 http://' + HOST + ':' + PORT + '/ 即可。');
+  logLine('若为 EADDRINUSE，说明已有服务在运行，可直接访问页面。');
+  process.exit(1);
+});
+
 server.listen(PORT, HOST, () => {
   const h = health();
   console.log('和事佬本地服务已启动');
@@ -125,4 +144,5 @@ server.listen(PORT, HOST, () => {
   console.log('  语料：参考案例 ' + h.corpus.cases + ' ｜ 典型案例 ' + h.corpus.typical +
     ' ｜ 调解案例 ' + h.corpus.mediation + ' ｜ 法条 ' + h.corpus.laws);
   console.log('  停止：Ctrl+C');
+  logLine('服务已就绪 http://' + HOST + ':' + PORT + ' pid=' + process.pid);
 });
