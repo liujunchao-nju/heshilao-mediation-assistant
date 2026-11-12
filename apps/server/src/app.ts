@@ -248,13 +248,27 @@ export function buildApp(deps: AppDeps): AppHandle {
       try {
         const questionsOfRound = task.pending.questions;
         const round = task.round + 1;
+        const prevAnswersLen = task.answers.length;
+        const prevRound = task.round;
+        const prevPending = task.pending;
         for (const a of normalized) {
           task.answers.push({ round, questionId: a.questionId, answer: a.answer });
         }
         task.round = round;
         task.pending = undefined;
 
-        const result = await advance(task, agentDeps);
+        let result: AdvanceResult;
+        try {
+          result = await advance(task, agentDeps);
+        } catch (err) {
+          // R1：成功前就改状态，模型失败后再改会损坏可重试状态。
+          // 失败时回滚本轮改动，保留同一 clarificationId 供重试；
+          // 已发生的模型/工具预算（task.budget）不回滚、继续累计。
+          task.answers.length = prevAnswersLen;
+          task.round = prevRound;
+          task.pending = prevPending;
+          throw err;
+        }
         // B7：补问轮的引用审计同样落点，只带原因码与计数
         observability.emit(auditToEvent(
           task.lastAudit ?? { rejected: [], corrected: [], registeredBasis: [] },
