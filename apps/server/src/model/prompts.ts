@@ -139,12 +139,12 @@ export function buildDecisionPrompt(
 
   const answers = input.answers.length
     ? input.answers
-        .map((a) => `- 第${a.round}轮 ${a.questionId}：${a.answer === null ? '（当事人表示不知道）' : a.answer}`)
+        .map((a) => `- 第${a.round}轮 问题「${a.questionText}」当事人回答：${a.answer === null ? '（当事人表示不知道）' : a.answer}`)
         .join('\n')
     : '- （暂无补答）';
 
   const asked = input.answers.length
-    ? `已经问过的问题编号：${input.answers.map((a) => a.questionId).join('、')}。不要重复问这些问题。`
+    ? `已经问过的问题：${input.answers.map((a) => a.questionText).join('、')}。不要重复问这些问题。`
     : '尚未问过任何问题。';
 
   const user = [

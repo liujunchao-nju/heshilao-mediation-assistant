@@ -9,8 +9,8 @@ import type { ModelDecision } from './types/api.js';
 
 export interface DecideInput {
   narrative: string;
-  /** 本轮之前的全部补答，按提交顺序 */
-  answers: { round: number; questionId: string; answer: string | null }[];
+  /** 本轮之前的全部补答，按提交顺序（含问题原文，供模型理解 yes/no 含义） */
+  answers: { round: number; questionId: string; answer: string | null; questionText: string }[];
   round: number;
   maxQuestions: number;
   maxRounds: number;

@@ -121,7 +121,7 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
 
     const input: DecideInput = {
       narrative: task.narrative,
-      answers: task.answers.map((a) => ({ round: a.round, questionId: a.questionId, answer: a.answer })),
+      answers: task.answers.map((a) => ({ round: a.round, questionId: a.questionId, answer: a.answer, questionText: a.questionText })),
       round: task.round,
       maxQuestions: deps.config.maxQuestionsPerRound,
       maxRounds: deps.config.maxClarificationRounds,

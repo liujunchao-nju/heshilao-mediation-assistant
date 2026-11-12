@@ -252,7 +252,13 @@ export function buildApp(deps: AppDeps): AppHandle {
         const prevRound = task.round;
         const prevPending = task.pending;
         for (const a of normalized) {
-          task.answers.push({ round, questionId: a.questionId, answer: a.answer });
+          const q = questionsOfRound.find((x) => x.id === a.questionId);
+          task.answers.push({
+            round,
+            questionId: a.questionId,
+            answer: a.answer,
+            questionText: q?.text ?? a.questionId,
+          });
         }
         task.round = round;
         task.pending = undefined;

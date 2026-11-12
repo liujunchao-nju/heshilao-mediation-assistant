@@ -25,6 +25,8 @@ export interface StoredAnswer {
   round: number;
   questionId: string;
   answer: string | null;
+  /** R2：持久保存该问题原文，使「是/否/不知道」等补答在后续模型调用中有事实含义 */
+  questionText: string;
 }
 
 export interface Task {
