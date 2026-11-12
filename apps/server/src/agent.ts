@@ -308,8 +308,10 @@ function finishReport(
     status = outcome.status;
     if (outcome.clearOptions) report.options = [];
     if (outcome.clearAgreement) report.agreementDraft = null;
-    if (status === 'risk_priority' && !report.notices.some((n) => n.level === 'urgent')) {
-      for (const n of outcome.notices) {
+    // R8：规则的 instruction（limit / urgent / stop）必须进入报告 notices，
+    // 即使模型未在 report.notices 中自带该规则提示也强制注入（按文案去重）。
+    for (const n of outcome.notices) {
+      if (!report.notices.some((x) => x.text === n.text)) {
         report.notices.push({
           level: n.level,
           text: n.text,
