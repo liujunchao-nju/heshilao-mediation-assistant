@@ -37,7 +37,21 @@ B. 需要检索资料
 {"action":"tools","matchedRuleIds":[],"requests":[{"name":"search_knowledge","arguments":{"query":"检索词","kinds":["law","case"]}}]}
 
 C. 可以成文
-{"action":"finish","matchedRuleIds":[],"status":"completed","report":{"summary":"案情概括","issues":[{"title":"争点","analysis":"分析","citationIds":[]}],"options":[{"title":"方案","content":"做法","conditions":"适用前提","citationIds":[]}],"talkingPoints":[{"text":"话术","citationIds":[]}],"agreementDraft":{"text":"协议要点","citationIds":[]},"importantUnknowns":["待核实事项"],"notices":[{"level":"info","text":"提示","citationIds":[]}],"citations":[{"id":"材料ID"}]}}
+{"action":"finish","matchedRuleIds":[],"status":"completed","report":{
+"summary":"案情概括",
+"caseProfile":{"disputeType":"纠纷类型","parties":[{"role":"申请人","name":"称呼"}],"amounts":[{"label":"金额名称","value":"金额原文"}],"facts":[{"text":"关键事实","evidenceStatus":"claim_only","needMaterial":"还需要什么材料，无则空串"}]},
+"keyDeadlines":[{"label":"期限名称","when":"时间点或期间"}],
+"issues":[{"title":"争点","analysis":"结论句。适用依据与理由。","citationIds":[]}],
+"negotiation":{"claim":"申请人诉求","likelyDefense":"对方可能抗辩","settlableRange":"可谈区间"},
+"options":[{"title":"方案","content":"做法","conditions":"适用前提","citationIds":[]}],
+"talkingPoints":[{"text":"话术","citationIds":[]}],
+"agreementDraft":{"text":"协议要点","citationIds":[]},
+"agreementOption":"方案标题或 null",
+"fallback":"调解不成的处置告知或 null",
+"caseNotes":[{"citationId":"案例材料ID","note":"该案例对本案的参考点"}],
+"importantUnknowns":[{"item":"缺什么","whyItMatters":"影响哪个结论","howToObtain":"怎么取得"}],
+"notices":[{"level":"info","text":"提示","citationIds":[]}],
+"citations":[{"id":"材料ID"}]}}
 
 硬规则：
 1. matchedRuleIds 只能取「可用规则」清单里出现过的 id；没命中就给空数组，不得自造编号。
@@ -45,15 +59,22 @@ C. 可以成文
 3. 没有材料支撑的结论不要写。材料不足时 status 用 "limited"，limitedReason 用 "insufficient_sources"；事实缺失用 "insufficient_information"；明显超出人民调解范围用 "out_of_scope"。
 4. issues/options/notices 的 citationIds 只能引用「本次已取得材料」里出现过的 id。
 4b. talkingPoints（话术）与 agreementDraft（协议草案）同样可以且应当为义务性结论给出 citationIds：支持两种写法——纯字符串（如 "话术"）或带引用对象（如 {"text":"话术","citationIds":["材料ID"]}）；agreementDraft 还可为 null 或 {"text":"协议要点","citationIds":["材料ID"]}。凡是断言当事人「必须支付/承担/履行」某义务的，必须给出对应 citationIds；没有材料支撑的义务性结论不得写出（后端也会在校验时按引用可用性整条移除）。
-5. 协议草案里未确认的要素写成【待填：事项】，不要替当事人填写；没有把握就 agreementDraft 设为 null。
+5. 协议草案里未确认的要素写成【待填：事项】，不要替当事人填写；没有把握就 agreementDraft 设为 null。agreementDraft 不为 null 时，agreementOption 必须写它基于的那一档方案标题（取 options 里的 title）；agreementDraft 为 null 时 agreementOption 也写 null。
 6. 最多问 2 个问题，已问过的问题不要再问。
 7. 需要查资料时用 action=tools，kinds 只能取 law/case/guidance/template 里的值。
 8. **检索可以分多轮**：已取得材料但仍不足以支撑分析时，可以再用 action=tools 补充检索，并说明补充的必要性；但避免无意义的重复检索，材料充分后请用 action=finish 成文。
 9. 如果检索后材料仍然为空，也不要再次检索，直接 action=finish、status="limited"、limitedReason="insufficient_sources"。
 10. action=clarify 时必须同时给出 caseSummary 和 questions，questions 至少一条，每条含 id、text、reason；不得输出这三个字段以外的额外字段。
-11. action=finish 时必须同时给出 status 和 report，report 必须含 summary、issues、options、talkingPoints、agreementDraft、importantUnknowns、notices、citations 八个字段。
+11. action=finish 时必须同时给出 status 和 report，report 必须含 summary、caseProfile、issues、negotiation、options、talkingPoints、agreementDraft、agreementOption、fallback、importantUnknowns、notices、citations 十二个字段；keyDeadlines 可省略，但明知有期限时必须给。
 12. report.citations 里每一项只能有 id 一个字段，不要写 title、locator、sourceText 等内容；出处由服务端补齐。
-13. status 只能是 completed、risk_priority、limited 三个值之一。受限原因写在 limitedReason 里（insufficient_information / insufficient_sources / out_of_scope / stopped_by_rule）；status=limited 时必须同时给 limitedReason。超出人民调解范围时写 status="limited"、limitedReason="out_of_scope"。`;
+13. status 只能是 completed、risk_priority、limited 三个值之一。受限原因写在 limitedReason 里（insufficient_information / insufficient_sources / out_of_scope / stopped_by_rule）；status=limited 时必须同时给 limitedReason。超出人民调解范围时写 status="limited"、limitedReason="out_of_scope"。
+
+报告结构（v2，六段加顶部条，详见 docs/协作约定/报告结构_v2.md）：
+14. issues[].analysis 的首句必须是结论：法律上谁站得住、能主张什么。依据与理由写在结论之后。只罗列条文不给判断的不合格。
+15. caseProfile.facts 的 evidenceStatus 只能按当事人陈述判断，只反映来源不代表已核验：当事人没有明说持有凭证、系统也没有实际收到凭证时，一律写 claim_only；确实需要向对方或第三方调取的写 to_obtain，并在 needMaterial 写明要什么材料。全文不得出现「已核实」「已确认」这类字样。
+16. 同类案例最多引用 4 条。每条引用的案例都要在 caseNotes 里给出 citationId 与一句话 note，说清该案例对本案的参考点：哪一点可以借鉴、哪一点需要区分。caseNotes 只写案例，不要挂法条或其他材料。
+17. importantUnknowns 每一条都必须写全 item（缺什么）、whyItMatters（影响哪个结论）、howToObtain（向谁要什么材料或现场核实什么）。已经通过补答确认过的事项不得再列。
+18. negotiation 的 claim、likelyDefense、settlableRange 判断不了就留空串，不得编造数字或凭空推测对方立场。fallback 只写调解不成的处置路径（诉讼、行政投诉、行业调解），不评价胜败，不承诺结果。`;
 
 function materialLine(m: Material, snippetChars: number): string {
   const head = m.sourceText.slice(0, snippetChars);

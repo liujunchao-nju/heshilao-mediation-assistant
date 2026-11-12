@@ -97,7 +97,9 @@ function baseReport(over: Partial<ModelReport> = {}): ModelReport {
     options: [{ title: '快速和解', content: '限期维修', conditions: '责任清楚', citationIds: ['B3-CASE-1'] }],
     talkingPoints: ['先核实发现时间'],
     agreementDraft: '【开发模拟】协议草案',
-    importantUnknowns: ['渗漏成因是否核实'],
+    importantUnknowns: [
+      { item: '渗漏成因', whyItMatters: '决定责任归属', howToObtain: '现场勘验并出具书面结论' },
+    ],
     notices: [{ level: 'info', text: '【开发模拟】一般提示', citationIds: [] }],
     citations: [{ id: 'B3-LAW-1' }, { id: 'B3-CASE-1' }],
     ...over,

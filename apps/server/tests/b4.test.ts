@@ -57,7 +57,9 @@ function report(over: Partial<ModelReport> = {}): ModelReport {
     options: [{ title: '快速和解', content: '限期维修', conditions: '责任清楚', citationIds: ['B4-CASE-1'] }],
     talkingPoints: ['先核实事实'],
     agreementDraft: '【开发模拟】协议草案',
-    importantUnknowns: ['成因是否核实'],
+    importantUnknowns: [
+      { item: '成因', whyItMatters: '决定责任归属', howToObtain: '现场勘验并出具书面结论' },
+    ],
     notices: [{ level: 'info', text: '【开发模拟】提示', citationIds: [] }],
     citations: [{ id: 'B4-LAW-1' }],
     ...over,
@@ -505,6 +507,10 @@ const rules: RuleSummary[] = [{
   appliesWhen: '虚构条件', whenUnknown: '未知即记未知', exceptions: '无', basisIds: ['B4-LAW-1'],
 }];
 
+/* 预算常量说明（2026-11-12 报告结构 v2）：系统提示词增加 v2 字段样例与 14-18 条规则后，
+   固定部分约 3.8k 字符。原先 4000 的总预算已装不下一条材料块（会被整体丢弃），
+   被测语义是「裁剪时保留尾句与适用前提」，不是「预算刚好 4000 时怎么办」，
+   因此把总预算提到 6000，保持被断言的语义不变。生产默认上限仍为 12000。 */
 test('送模上下文：材料条数与片段长度受控，但尾句与适用前提不丢', () => {
   const long = '甲'.repeat(5000) + '尾句必须保留没有标点';
   const materials: Material[] = [{
@@ -515,7 +521,7 @@ test('送模上下文：材料条数与片段长度受控，但尾句与适用�
   const built = buildDecisionPrompt(
     { narrative: '案情', answers: [], round: 0, maxQuestions: 2, maxRounds: 2, materials },
     rules,
-    { maxMaterials: 4, maxSnippetChars: 200, maxContextChars: 4000 },
+    { maxMaterials: 4, maxSnippetChars: 200, maxContextChars: 6000 },
   );
   assert.ok(built.system.includes('尾句必须保留没有标点'), '截断不得丢掉原文结尾');
   assert.ok(built.system.includes('限本院受理的相邻关系纠纷'), '适用前提必须保留');
@@ -532,7 +538,7 @@ test('送模上下文：超出条数上限的材料被排除，并如实计数',
   const built = buildDecisionPrompt(
     { narrative: '案情', answers: [], round: 0, maxQuestions: 2, maxRounds: 2, materials },
     [],
-    { maxMaterials: 4, maxSnippetChars: 200, maxContextChars: 4000 },
+    { maxMaterials: 4, maxSnippetChars: 200, maxContextChars: 6000 },
   );
   assert.equal(built.droppedMaterials, 5);
   assert.ok(built.system.includes('B4-LAW-3'));

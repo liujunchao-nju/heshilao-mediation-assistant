@@ -117,7 +117,10 @@ export function createFakeModel(): ModelPort {
           ],
           agreementDraft:
             '人民调解协议书（草案）\n甲方：【待填：姓名】\n乙方：【待填：姓名】\n一、甲方于【待填：日期】前完成【待填：维修事项】。\n二、甲方于【待填：日期】前支付乙方【待填：金额】元。\n三、本协议自双方签字之日起生效。',
-          importantUnknowns: ['渗漏成因是否经现场核实', '是否存在物业管理责任'],
+          importantUnknowns: [
+            { item: '渗漏成因', whyItMatters: '决定由谁承担维修责任', howToObtain: '现场勘验并由物业或第三方出具书面结论' },
+            { item: '是否存在物业管理责任', whyItMatters: '决定是否追加物业为责任方', howToObtain: '调取物业服务合同与报修记录' },
+          ],
           notices: [
             {
               level: 'info',

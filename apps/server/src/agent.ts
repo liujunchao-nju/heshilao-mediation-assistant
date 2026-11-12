@@ -286,6 +286,20 @@ function finishReport(
   const ids = [...collectCitationIds(modelReport), ...task.ruleState.basisIds];
   const { citations, validIds } = buildCitations(ids, materials, bundle, task, audit);
 
+  // v2：类案参考点只按有效引用注入。模型给的 caseNotes 里，无效 ID、非案例类、重复 ID
+  // 一律丢弃，保证 referenceNote 不会挂到法条或未取得的材料上；模型不能直接写入 citations。
+  if (modelReport.caseNotes?.length) {
+    const byId = new Map(citations.map((c) => [c.id, c]));
+    const noted = new Set<string>();
+    for (const cn of modelReport.caseNotes) {
+      if (!validIds.has(cn.citationId) || noted.has(cn.citationId)) continue;
+      const target = byId.get(cn.citationId);
+      if (!target || target.kind !== 'case') continue;
+      noted.add(cn.citationId);
+      target.referenceNote = cn.note;
+    }
+  }
+
   // RR1（R6 强化）：依赖被拒引用的结论不能「只删 id 当成功」，更不能靠其它有效引用替它背书。
   // 规则：citationIds 为空（无引用依赖）→ 保留；否则「每一条」引用都必须有效才保留，
   // 只要有一条被拒（含有效/无效混合）即整条结论移除，并记录审计。覆盖全部有效、全部无效、有效无效混合三种情况。
@@ -306,8 +320,15 @@ function finishReport(
     }
   }
 
+  // 协议草案与「基于哪一档方案」必须同进同退：草案被整份剔除时该说明也一并清空
+  const agreementDraft = normalizeAgreement(modelReport.agreementDraft, supported);
+
   const report: Report = {
     summary: modelReport.summary,
+    // v2（报告结构_v2.md）：新增段一律由后端兜底，保证前端拿到的结构确定；
+    // 模型没给就退化为空结构，不替它编事实、编诉求、编区间。
+    caseProfile: modelReport.caseProfile ?? { disputeType: '', parties: [], amounts: [], facts: [] },
+    keyDeadlines: modelReport.keyDeadlines ?? [],
     issues: modelReport.issues
       .filter((i) => supported(i.citationIds))
       .map((i) => ({
@@ -315,6 +336,7 @@ function finishReport(
         analysis: i.analysis,
         citationIds: filterCitationIds(i.citationIds, validIds),
       })),
+    negotiation: modelReport.negotiation ?? { claim: '', likelyDefense: '', settlableRange: '' },
     options: modelReport.options
       .filter((o) => supported(o.citationIds))
       .map((o) => ({
@@ -326,7 +348,9 @@ function finishReport(
     // RR2（R6 强化）：话术与协议草案同样适用「任一引用被拒即整条移除」规则。
     // 依赖被拒引用的话术整条剔除；依赖被拒引用的协议草案整份置 null，不得残留被拒义务。
     talkingPoints: normalizeTalkingPoints(modelReport.talkingPoints, supported),
-    agreementDraft: normalizeAgreement(modelReport.agreementDraft, supported),
+    agreementDraft,
+    agreementOption: agreementDraft === null ? null : (modelReport.agreementOption ?? null),
+    fallback: modelReport.fallback ?? null,
     importantUnknowns: modelReport.importantUnknowns,
     notices: modelReport.notices
       .filter((n) => supported(n.citationIds))
@@ -344,7 +368,10 @@ function finishReport(
   if (outcome?.status) {
     status = outcome.status;
     if (outcome.clearOptions) report.options = [];
-    if (outcome.clearAgreement) report.agreementDraft = null;
+    if (outcome.clearAgreement) {
+      report.agreementDraft = null;
+      report.agreementOption = null;
+    }
     // R8：规则的 instruction（limit / urgent / stop）必须进入报告 notices，
     // 即使模型未在 report.notices 中自带该规则提示也强制注入（按文案去重）。
     // RR5：注入的通知携带本通知对应规则的 basisIds（mergeRuleState 已填），而不是笼统的全部 basis，
@@ -403,10 +430,16 @@ function ruleDrivenReport(
 
   const report: Report = {
     summary: `【规则优先】${task.caseSummary}`,
+    // 规则短路时模型未参与成文，结构化字段一律给空结构，宁缺不编
+    caseProfile: { disputeType: '', parties: [], amounts: [], facts: [] },
+    keyDeadlines: [],
     issues: [],
+    negotiation: { claim: '', likelyDefense: '', settlableRange: '' },
     options: [],
     talkingPoints: [],
     agreementDraft: null,
+    agreementOption: null,
+    fallback: null,
     importantUnknowns: [],
     notices,
     citations,

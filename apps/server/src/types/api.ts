@@ -156,6 +156,36 @@ export type Response =
       mode: 'development' | 'production';
     };
 /**
+ * 顶部条关键时限。只写名称与时间点，不写依据，依据由 citations 承担。无时限时为空数组。
+ */
+export type KeyDeadlines = {
+  /**
+   * 期限名称，如「司法确认申请」。
+   */
+  label: string;
+  /**
+   * 时间点或期间，如「协议生效后三十日内」。
+   */
+  when: string;
+}[];
+/**
+ * 仍然缺、且会影响结论的信息。三要素分开写；已经通过补答确认的不得列入。
+ */
+export type ImportantUnknowns = {
+  /**
+   * 仍然缺的具体事项。
+   */
+  item: string;
+  /**
+   * 为什么影响结论，具体影响哪一个结论。
+   */
+  whyItMatters: string;
+  /**
+   * 怎么取得：向谁要什么材料，或需要现场核实什么。
+   */
+  howToObtain: string;
+}[];
+/**
  * 一条依据。由后端从本任务实际取得的材料补齐，模型只提供编号。
  */
 export type Citation = {
@@ -183,6 +213,10 @@ export type Citation = {
    * 报告里展示的短引用片段，可裁剪。
    */
   excerpt: string;
+  /**
+   * 该依据对本案的参考点，目前只用于案例类：说明哪一点可以借鉴、哪一点需要区分。由后端从模型给出的 caseNotes 中按有效引用过滤后注入，模型不能直接写入任意 ID。
+   */
+  referenceNote?: string;
   /**
    * 完整可展示正文，供「查看原文」展开；不得被摘要覆盖，也不得丢尾句。
    */
@@ -2539,6 +2573,8 @@ export interface Report {
    * 一句话案情摘要，给用户确认系统理解得对不对。
    */
   summary: string;
+  caseProfile: CaseProfile;
+  keyDeadlines?: KeyDeadlines;
   /**
    * 争议焦点列表，每项含标题、分析和引用的依据。
    */
@@ -2548,7 +2584,7 @@ export interface Report {
      */
     title: string;
     /**
-     * 对该争点的分析：适用哪条依据、结论是什么。
+     * 对该争点的分析。首句必须是结论（法律上谁站得住、能主张什么），再写适用依据。禁止只罗列条文不给判断。
      */
     analysis: string;
     /**
@@ -2556,6 +2592,7 @@ export interface Report {
      */
     citationIds: string[];
   }[];
+  negotiation: Negotiation;
   /**
    * 调解方案列表，通常一到三档；不强行凑满三档。
    */
@@ -2586,9 +2623,14 @@ export interface Report {
    */
   agreementDraft: string | null;
   /**
-   * 仍然缺、且会影响结论的信息，提醒调解员先核实。
+   * 第 5 段：协议草案基于哪一档方案生成，取 options 里的 title；未成文时为 null。
    */
-  importantUnknowns: string[];
+  agreementOption: string | null;
+  /**
+   * 第 4 段：调解不成的处置告知（诉讼、行政投诉、行业调解）。只写处置路径，不评价胜败，不承诺结果；不适用时为 null。
+   */
+  fallback: string | null;
+  importantUnknowns: ImportantUnknowns;
   /**
    * 提示与风险，按 level 区分严重程度。
    */
@@ -2612,13 +2654,84 @@ export interface Report {
   citations: Citation[];
 }
 /**
- * 结构化报告。前端只负责排版，不在浏览器重新检索或补充法律意见。
+ * 第 1 段案情与事实：纠纷类型、当事人、金额与证据状态。
+ */
+export interface CaseProfile {
+  /**
+   * 纠纷类型，如「预付式消费服务合同」。判断不了就留空串，不得编造。
+   */
+  disputeType: string;
+  /**
+   * 当事人及角色。陈述中未区分当事人时为空数组。
+   */
+  parties: {
+    /**
+     * 当事人角色，如「消费者」「经营者」。
+     */
+    role: string;
+    /**
+     * 当事人称呼，陈述中未提及时留空串。
+     */
+    name: string;
+  }[];
+  /**
+   * 涉及金额，一律文本形式，避免单位与口径歧义。未提及时为空数组。
+   */
+  amounts: {
+    /**
+     * 金额名称，如「卡内余额」「已付总额」。
+     */
+    label: string;
+    /**
+     * 金额按原文写法，含单位，不做数值解析。
+     */
+    value: string;
+  }[];
+  /**
+   * 关键事实与证据状态。当事人单方陈述与有凭证支撑的事实必须分开记录。
+   */
+  facts: {
+    /**
+     * 关键事实，一句话。
+     */
+    text: string;
+    /**
+     * 证据状态，只反映来源，不代表已核验：claim_only 仅当事人陈述 / proof_available 当事人表示持有凭证 / to_obtain 需向对方或第三方调取。当事人未明说持有凭证时一律 claim_only。
+     */
+    evidenceStatus: 'claim_only' | 'proof_available' | 'to_obtain';
+    /**
+     * 确认该事实还需要什么材料，无则留空串。
+     */
+    needMaterial: string;
+  }[];
+}
+/**
+ * 第 4 段方案锚点：诉求、可能抗辩、可谈区间。三项均允许空串，宁缺不编。
+ */
+export interface Negotiation {
+  /**
+   * 申请人诉求。判断不了留空串，不得编造。
+   */
+  claim: string;
+  /**
+   * 对方可能提出的抗辩。判断不了留空串。
+   */
+  likelyDefense: string;
+  /**
+   * 可谈区间。只能基于当事人陈述与已取得材料推算，判断不了留空串，不得编造数字。
+   */
+  settlableRange: string;
+}
+/**
+ * 结构化报告（v2：六段加顶部条，见 docs/协作约定/报告结构_v2.md）。前端只负责排版，不在浏览器重新检索或补充法律意见。
  */
 export interface Report1 {
   /**
    * 一句话案情摘要，给用户确认系统理解得对不对。
    */
   summary: string;
+  caseProfile: CaseProfile;
+  keyDeadlines?: KeyDeadlines;
   /**
    * 争议焦点列表，每项含标题、分析和引用的依据。
    */
@@ -2628,7 +2741,7 @@ export interface Report1 {
      */
     title: string;
     /**
-     * 对该争点的分析：适用哪条依据、结论是什么。
+     * 对该争点的分析。首句必须是结论（法律上谁站得住、能主张什么），再写适用依据。禁止只罗列条文不给判断。
      */
     analysis: string;
     /**
@@ -2636,6 +2749,7 @@ export interface Report1 {
      */
     citationIds: string[];
   }[];
+  negotiation: Negotiation;
   /**
    * 调解方案列表，通常一到三档；不强行凑满三档。
    */
@@ -2666,9 +2780,14 @@ export interface Report1 {
    */
   agreementDraft: string | null;
   /**
-   * 仍然缺、且会影响结论的信息，提醒调解员先核实。
+   * 第 5 段：协议草案基于哪一档方案生成，取 options 里的 title；未成文时为 null。
    */
-  importantUnknowns: string[];
+  agreementOption: string | null;
+  /**
+   * 第 4 段：调解不成的处置告知（诉讼、行政投诉、行业调解）。只写处置路径，不评价胜败，不承诺结果；不适用时为 null。
+   */
+  fallback: string | null;
+  importantUnknowns: ImportantUnknowns;
   /**
    * 提示与风险，按 level 区分严重程度。
    */
@@ -2692,13 +2811,15 @@ export interface Report1 {
   citations: Citation[];
 }
 /**
- * 结构化报告。前端只负责排版，不在浏览器重新检索或补充法律意见。
+ * 结构化报告（v2：六段加顶部条，见 docs/协作约定/报告结构_v2.md）。前端只负责排版，不在浏览器重新检索或补充法律意见。
  */
 export interface Report2 {
   /**
    * 一句话案情摘要，给用户确认系统理解得对不对。
    */
   summary: string;
+  caseProfile: CaseProfile;
+  keyDeadlines?: KeyDeadlines;
   /**
    * 争议焦点列表，每项含标题、分析和引用的依据。
    */
@@ -2708,7 +2829,7 @@ export interface Report2 {
      */
     title: string;
     /**
-     * 对该争点的分析：适用哪条依据、结论是什么。
+     * 对该争点的分析。首句必须是结论（法律上谁站得住、能主张什么），再写适用依据。禁止只罗列条文不给判断。
      */
     analysis: string;
     /**
@@ -2716,6 +2837,7 @@ export interface Report2 {
      */
     citationIds: string[];
   }[];
+  negotiation: Negotiation;
   /**
    * 调解方案列表，通常一到三档；不强行凑满三档。
    */
@@ -2746,9 +2868,14 @@ export interface Report2 {
    */
   agreementDraft: string | null;
   /**
-   * 仍然缺、且会影响结论的信息，提醒调解员先核实。
+   * 第 5 段：协议草案基于哪一档方案生成，取 options 里的 title；未成文时为 null。
    */
-  importantUnknowns: string[];
+  agreementOption: string | null;
+  /**
+   * 第 4 段：调解不成的处置告知（诉讼、行政投诉、行业调解）。只写处置路径，不评价胜败，不承诺结果；不适用时为 null。
+   */
+  fallback: string | null;
+  importantUnknowns: ImportantUnknowns;
   /**
    * 提示与风险，按 level 区分严重程度。
    */
@@ -2810,6 +2937,9 @@ export interface WebQuery {
  */
 export interface ModelReport {
   summary: string;
+  caseProfile?: CaseProfile;
+  keyDeadlines?: KeyDeadlines;
+  negotiation?: Negotiation;
   issues: {
     title: string;
     analysis: string;
@@ -2823,7 +2953,22 @@ export interface ModelReport {
   }[];
   talkingPoints: TalkingPoint[];
   agreementDraft: string | null | AgreementDraftObj;
-  importantUnknowns: string[];
+  agreementOption?: string | null;
+  fallback?: string | null;
+  /**
+   * 类案参考点。后端只把有效引用 ID 的 note 写入 citation.referenceNote，无效 ID 丢弃。
+   */
+  caseNotes?: {
+    /**
+     * 案例依据编号，必须来自本次已取得材料。
+     */
+    citationId: string;
+    /**
+     * 该案例对本案的参考点，一句话。写清哪一点可以借鉴或需要区分。
+     */
+    note: string;
+  }[];
+  importantUnknowns: ImportantUnknowns;
   notices: {
     level: 'info' | 'important' | 'urgent';
     text: string;
@@ -2842,6 +2987,9 @@ export interface AgreementDraftObj {
  */
 export interface ModelReport1 {
   summary: string;
+  caseProfile?: CaseProfile;
+  keyDeadlines?: KeyDeadlines;
+  negotiation?: Negotiation;
   issues: {
     title: string;
     analysis: string;
@@ -2855,7 +3003,22 @@ export interface ModelReport1 {
   }[];
   talkingPoints: TalkingPoint[];
   agreementDraft: string | null | AgreementDraftObj;
-  importantUnknowns: string[];
+  agreementOption?: string | null;
+  fallback?: string | null;
+  /**
+   * 类案参考点。后端只把有效引用 ID 的 note 写入 citation.referenceNote，无效 ID 丢弃。
+   */
+  caseNotes?: {
+    /**
+     * 案例依据编号，必须来自本次已取得材料。
+     */
+    citationId: string;
+    /**
+     * 该案例对本案的参考点，一句话。写清哪一点可以借鉴或需要区分。
+     */
+    note: string;
+  }[];
+  importantUnknowns: ImportantUnknowns;
   notices: {
     level: 'info' | 'important' | 'urgent';
     text: string;
