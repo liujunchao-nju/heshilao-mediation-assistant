@@ -328,7 +328,9 @@ function finishReport(
 
   return {
     kind: 'report',
-    caseSummary: task.caseSummary,
+    // R9：终态 caseSummary 必须采用最终已核验的报告摘要（可能含补答带来的新事实），
+    // 而非早前 clarify 阶段的概括。
+    caseSummary: report.summary,
     status,
     report,
     ...(status === 'limited' && limitedReason ? { limitedReason } : {}),
@@ -372,7 +374,8 @@ function ruleDrivenReport(
   const status = outcome.status ?? 'limited';
   return {
     kind: 'report',
-    caseSummary: task.caseSummary,
+    // R9：终态 caseSummary 采用最终报告摘要（规则优先前缀版本），而非早前 clarify 概括。
+    caseSummary: report.summary,
     status,
     report,
     ...(status === 'limited'
