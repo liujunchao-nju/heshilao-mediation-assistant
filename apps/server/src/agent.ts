@@ -12,7 +12,8 @@
 import type { Config } from './config.js';
 import type { Task } from './store.js';
 import { AppError } from './errors.js';
-import type { ModelPort, ToolPort, Material, DecideInput } from './ports.js';
+import { getValidators } from './validation.js';
+import type { ModelPort, ToolPort, Material, DecideInput, ToolRequest } from './ports.js';
 import type { ModelDecision, Report } from './types/api.js';
 import type { ReleaseBundle } from './content/release.js';
 import type { RuleState } from './rules.js';
@@ -30,6 +31,8 @@ export interface AgentDeps {
   tools: ToolPort;
   config: Config;
   release: ReleaseBundle;
+  /** 时钟；与任务存储保持一致，测试可用假时钟推进 */
+  now?: () => number;
 }
 
 export type AdvanceResult =
@@ -44,15 +47,72 @@ export type AdvanceResult =
 
 const MAX_TOOL_HOPS = 3;
 
+/** 模型侧错误的已知码；其他异常一律按内部错误处理，不把上游原文透给前端 */
+const MODEL_ERROR_CODES = new Set([
+  'NO_MODEL', 'MODEL_TIMEOUT', 'MODEL_HTTP', 'MODEL_NETWORK',
+  'BAD_JSON', 'EMPTY_CONTENT', 'BAD_DECISION',
+]);
+
+function toAppError(err: unknown): AppError {
+  const e = err as { code?: unknown; message?: unknown; retryable?: unknown };
+  if (e && typeof e.code === 'string' && MODEL_ERROR_CODES.has(e.code) && typeof e.message === 'string') {
+    // 预算已耗尽时不可重试；其余按模型调用是否可恢复决定
+    const retryable = e.retryable !== false;
+    return new AppError('MODEL_UNAVAILABLE', e.message, retryable);
+  }
+  return new AppError('MODEL_UNAVAILABLE', '模型调用失败，本次分析未完成。', true);
+}
+
+/** 白名单外的工具名与越界参数一律拒绝，不「尽力执行」 */
+function validateToolRequest(req: { name: string; arguments: unknown }): void {
+  const v = getValidators();
+  const name = String(req.name);
+  const args = req.arguments as Record<string, unknown>;
+  if (name === 'search_knowledge') {
+    if (!v.knowledgeQuery(args)) {
+      throw new AppError(
+        'MODEL_UNAVAILABLE',
+        `模型请求的检索参数不符合契约：${v.describe(v.knowledgeQuery)}`,
+        false,
+      );
+    }
+    return;
+  }
+  if (name === 'search_official_sources') {
+    if (!v.webQuery(args)) {
+      throw new AppError(
+        'MODEL_UNAVAILABLE',
+        `模型请求的联网参数不符合契约：${v.describe(v.webQuery)}`,
+        false,
+      );
+    }
+    return;
+  }
+  throw new AppError('MODEL_UNAVAILABLE', `模型请求了白名单之外的工具：${name}`, false);
+}
+
 export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResult> {
+  const now = deps.now ?? (() => Date.now());
   // 材料与规则状态都挂在 Task 上：补问后的下一轮仍能引用上一轮取得的依据，
   // 且上一轮命中的风险不会因为后续模型漏报而消失。
   const materials = task.materials;
   const audit: CitationAudit = makeAudit();
+  /** 有界修正：模型输出不合契约时，最多带修正提示重试一次 */
+  let repairHint: string | undefined;
+  /** 已有材料后仍要求检索，最多提示一次 */
+  let composeReminderSent = false;
 
   for (let hop = 0; hop <= MAX_TOOL_HOPS; hop += 1) {
     if (task.budget.modelCalls >= deps.config.maxModelCallsPerTask) {
-      throw new AppError('MODEL_UNAVAILABLE', '本次任务的分析次数已达上限，请稍后重试或新建任务。', true);
+      // 整任务预算耗尽：不可重试，用户继续补答也只会再次耗尽
+      throw new AppError(
+        'MODEL_UNAVAILABLE',
+        '本次任务的模型调用预算已用尽，请新建任务重新开始。',
+        false,
+      );
+    }
+    if (task.deadlineAt <= now()) {
+      throw new AppError('MODEL_UNAVAILABLE', '本次任务已超出技术时限，请新建任务重新开始。', false);
     }
     task.budget.modelCalls += 1;
 
@@ -63,9 +123,27 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
       maxQuestions: deps.config.maxQuestionsPerRound,
       maxRounds: deps.config.maxClarificationRounds,
       materials,
+      ...(repairHint ? { repairHint } : {}),
     };
 
-    const decision: ModelDecision = await deps.model.decide(input);
+    let decision: ModelDecision;
+    try {
+      decision = await deps.model.decide(input);
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (!repairHint && (code === 'BAD_JSON' || code === 'BAD_DECISION')) {
+        // 一次有界重试：带上契约错误说明，重试照样计入预算
+        repairHint = `上一次输出不符合约定：${(err as { message?: string }).message ?? ''}。请只输出符合约定的一个 JSON 对象。`;
+        continue;
+      }
+      throw toAppError(err);
+    }
+    repairHint = undefined;
+    // 迟到结果隔离：模型调用耗时把任务推过截止时间后到达的结果不再采用，
+    // 但已发生的调用照样计入预算。
+    if (task.deadlineAt <= now()) {
+      throw new AppError('MODEL_UNAVAILABLE', '本次任务已超出技术时限，请新建任务重新开始。', false);
+    }
 
     // 规则在任何动作之前解析并执行；未知 ID 抛错，草稿/停用不进入 active
     const resolution = resolveMatchedRules(decision.matchedRuleIds ?? [], deps.release);
@@ -78,7 +156,24 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
     }
 
     if (decision.action === 'tools') {
+      if (materials.length > 0) {
+        // 已有材料还要求检索：提示一次直接成文；再犯就是模型没有收敛
+        if (composeReminderSent) {
+          throw new AppError(
+            'MODEL_UNAVAILABLE',
+            '模型在已取得材料的情况下仍反复要求检索，本次分析未完成。',
+            false,
+          );
+        }
+        composeReminderSent = true;
+        repairHint = '你已经取得材料，请直接用 action=finish 成文，不要再请求工具。';
+        continue;
+      }
+      if (decision.requests.length > deps.config.maxToolRequestsPerCall) {
+        throw new AppError('MODEL_UNAVAILABLE', '模型单次请求的工具条数超过上限。', false);
+      }
       for (const req of decision.requests) {
+        validateToolRequest(req);
         if (task.budget.toolCalls >= deps.config.maxToolCallsPerTask) {
           throw new AppError('SERVICE_UNAVAILABLE', '本次任务的检索次数已达上限。', true);
         }

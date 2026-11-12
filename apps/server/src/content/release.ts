@@ -20,6 +20,8 @@ import { AppError } from '../errors.js';
 import type { RunMode } from '../config.js';
 import type { Release } from './devRelease.js';
 import { DEV_RULES } from './devRules.js';
+import { isPublishable } from './catalog.js';
+import type { ContentRecord } from './types.js';
 
 const require = createRequire(import.meta.url);
 const AjvCtor = require('ajv') as typeof import('ajv').default;
@@ -56,6 +58,12 @@ export interface ReleasedKnowledge {
   url?: string;
   metadata?: Record<string, unknown>;
   releaseId: string;
+  /** 检索用关键词；发布包可选带上，用于提高召回 */
+  keywords?: string[];
+  /** 结构化分段内容，仅参与索引，不进引用，也不冒充原文 */
+  structured?: { facts?: string; issues?: string; outcome?: string };
+  /** 旧资料层标识，保留便于追溯与缺项统计 */
+  layer?: 'law' | 'reference' | 'typical' | 'mediation' | 'guide' | 'template';
 }
 
 export interface ReleaseBundle {
@@ -261,6 +269,51 @@ function toRule(raw: RawRule): ReleaseRule {
     ...(typeof raw.appliesWhen === 'string' ? { appliesWhen: raw.appliesWhen } : {}),
     ...(typeof raw.whenUnknown === 'string' ? { whenUnknown: raw.whenUnknown } : {}),
     ...(typeof raw.exceptions === 'string' ? { exceptions: raw.exceptions } : {}),
+  };
+}
+
+/**
+ * 由迁移资料构造**开发用**发布包。
+ *
+ * 只用于开发态与真实验收脚本：条目一律 draft 语义的开发资料，
+ * developmentOnly=true、reviewed=false，生产模式不会认它。
+ * 正式发布包必须经 B6 的受控审核流程生成，不得用本函数冒充。
+ */
+export function buildDevelopmentRelease(
+  records: ContentRecord[],
+  releaseId = 'dev-release-b4-001',
+): ReleaseBundle {
+  // 缺完整原文或缺必填元数据的记录不能成为可引用依据（B1 的 isPublishable 口径），
+  // 这里直接剔除并登记条数，不让整包作废，也不把它们塞进可引用集合。
+  const publishable = records.filter((r) => isPublishable(r));
+  const dropped = records.length - publishable.length;
+  const knowledge: ReleasedKnowledge[] = publishable.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    title: r.title,
+    locator: r.locator,
+    excerpt: r.excerpt,
+    sourceText: r.sourceText,
+    releaseId,
+    ...(r.keywords.length ? { keywords: r.keywords } : {}),
+    ...(r.structured.facts || r.structured.issues || r.structured.outcome
+      ? { structured: { ...r.structured } }
+      : {}),
+    ...(r.layer ? { layer: r.layer } : {}),
+    metadata: { ...r.metadata },
+  }));
+  return {
+    releaseId,
+    reviewed: false,
+    developmentOnly: true,
+    knowledge,
+    rules: DEV_RULES,
+    readiness: [
+      '开发用发布包：资料来自本机迁移语料，未经法学院队友业务审核',
+      `另有 ${dropped} 条记录因缺独立完整原文或必填元数据被剔除，不可作为引用依据`,
+      'developmentOnly=true，生产模式一律 503',
+      '正式发布包须经 B6 的受控审核流程生成',
+    ],
   };
 }
 

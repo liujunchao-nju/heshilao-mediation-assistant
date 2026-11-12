@@ -1,8 +1,8 @@
 # v1 后端（apps/server）
 
-状态：**B0/B1/B2/B3 已完成；服务默认仍是假模型 + 从发布包取数的开发工具，资料与规则都是开发模拟包。**
-本目录不产生任何真实法律意见，`mode` 恒为 `development`，页面上必须持续显示开发提示。
-B1 的 `createKnowledgeTools().asToolPort()` 已备好，但按任务卡范围**仍未接进默认依赖**，新版检索工具接线属 B4。
+状态：**B0/B1/B2/B3/B4 已完成；B4 起可接真实 DeepSeek，资料与规则仍是开发模拟包，正式发布包属 B6。**
+本目录不产生任何真实法律意见。本地开发态 `mode` 恒为 `development`，页面上必须持续显示开发提示。
+B1 的 `createKnowledgeTools().asToolPort()` 已备好；**B4 已把发布包接到 B1 的检索目录上**（`src/content/releaseSearch.ts`），检索只在同一 release 内进行。
 
 ## 现在能做什么
 
@@ -12,10 +12,10 @@ B1 的 `createKnowledgeTools().asToolPort()` 已备好，但按任务卡范围**
 |---|---|---|
 | POST | `/api/analysis` | 创建临时任务，返回补问或报告 |
 | POST | `/api/analysis/{taskId}/answers` | 按问题 ID 提交本轮回答 |
-| GET | `/api/health` | 运行模式、资料版本、任务数（自加排查接口，契约里没有） |
+| GET | `/api/health` | 运行模式、资料版本、模型类型、任务数（自加排查接口，契约里没有） |
 
 响应按 `status` 分四种：`needs_clarification` / `completed` / `risk_priority` / `limited`。
-`risk_priority` 由 B3 的 urgent 规则驱动；`limited` / `stopped_by_rule` 由 stop 规则驱动。
+`risk_priority` 由 urgent 规则驱动；`limited` / `stopped_by_rule` 由 stop 规则驱动。
 
 ## 启动
 
@@ -40,20 +40,41 @@ node apps/server/dist/index.js
 |---|---|---|
 | `PORT` | 8788 | 避开旧服务的 8787 |
 | `HOST` | 127.0.0.1 | 只绑定本机 |
-| `HESHILAO_MODE` | development | 设为 production 时必须存在已审核发布包，否则一律 503 |
+| `HESHILAO_MODE` | development | 设为 production 时必须存在已审核发布包**且**已接入真实模型，否则一律 503 |
 | `HESHILAO_TASK_TTL_MS` | 1800000 | 任务存活 30 分钟，到期 410 |
+| `HESHILAO_TASK_DEADLINE_MS` | 120000 | 单任务技术截止时间；超时按技术失败处理，不是业务受限 |
 | `HESHILAO_MAX_BODY_BYTES` | 65536 | 超出返回 413 |
-| `HESHILAO_MAX_MODEL_CALLS` | 8 | 单任务模型调用预算 |
+| `HESHILAO_MAX_MODEL_CALLS` | 8 | 单任务模型调用预算（重试也计入） |
 | `HESHILAO_MAX_TOOL_CALLS` | 8 | 单任务工具调用预算 |
 | `HESHILAO_MAX_QUESTIONS` | 2 | 每轮最多几问（业务上限待队友确认） |
 | `HESHILAO_MAX_ROUNDS` | 2 | 最多追问几轮 |
+| `HESHILAO_LLM_BASE_URL` | 百炼 compatible-mode | OpenAI 兼容接口地址 |
+| `HESHILAO_LLM_MODEL` | 空 | 模型标识；为空视为未配置模型，用假模型 |
+| `HESHILAO_LLM_KEY` | 空 | 密钥；只从环境变量读，不落盘、不入库、不进日志 |
+| `HESHILAO_LLM_TIMEOUT_MS` | 20000 | 单次模型调用超时（补问阶段） |
+| `HESHILAO_LLM_COMPOSE_TIMEOUT_MS` | 90000 | 成文阶段超时 |
+| `HESHILAO_LLM_MAX_TOKENS` | 2000 | 单次输出上限 |
+| `HESHILAO_LLM_TEMPERATURE` | 0.2 | 采样温度 |
+| `HESHILAO_MAX_MATERIALS` | 8 | 单次送模材料条数上限 |
+| `HESHILAO_MAX_SNIPPET_CHARS` | 600 | 送模片段字符上限；完整原文留在服务端 |
+| `HESHILAO_MAX_CONTEXT_CHARS` | 12000 | 单次送模总字符上限 |
+| `HESHILAO_MAX_TOOL_REQUESTS` | 3 | 单次决策允许的工具请求条数上限 |
 
 ## 测试
 
 ```powershell
-npm --workspace @heshilao/server run test        # 51 项验收（B0/B1/B2 30 + B3 21）
+npm --workspace @heshilao/server run test        # 68 项验收（B0/B1/B2/B3 51 + B4 17）
 npm --workspace @heshilao/server run typecheck   # 含测试与脚本的类型检查
-python -B -X utf8 tools/contracts/check.py      # 仓库根执行，168 项契约/样例/链接检查
+python -B -X utf8 tools/contracts/check.py      # 仓库根执行，174 项契约/样例/链接检查
+```
+
+B4 的确定性验收用桩替身拦截网络，**不消耗模型额度**。
+
+真实验收单独启动，必须显式 `--real`，否则退出码 2 并打印「未运行」：
+
+```powershell
+HESHILAO_LLM_MODEL=deepseek-v4.1-flash-1017 npm exec tsx apps/server/scripts/b4_real.ts -- --real --data-dir "<本机语料目录>"
+# 完整语料只在本机参赛包 demo/data；--out 指定记录文件，默认 docs/协作约定/真实验收记录_B4.md
 ```
 
 B1 的资料迁移体检与检索探针（仓库根目录执行，完整私有语料只在本机、不入库）：
@@ -61,7 +82,6 @@ B1 的资料迁移体检与检索探针（仓库根目录执行，完整私有�
 ```powershell
 npm exec tsx apps/server/scripts/b1_gaps.ts -- --data-dir demo/data --label "仓库占位语料" --out docs/协作约定/资料缺项_B1.md
 npm exec tsx apps/server/scripts/b1_probe.ts -- --data-dir demo/data
-# 对完整语料：把 --data-dir 指向参赛包 demo/data；只打印内部 ID 与覆盖率，不打印案例正文
 ```
 
 ## 资料层（B1）
@@ -97,7 +117,28 @@ npm exec tsx apps/server/scripts/b1_probe.ts -- --data-dir demo/data
 - 同一任务锁定 `releaseId`，中途换版返回 503，不静默切版本。
 - **正式发布包仍不存在**：受控审核记录指纹属 B6，`loadReleaseDocument()` 载入的发布包 `reviewed` 恒为 `false`，生产模式一律 503。开发测试不得把模拟规则改成已审核。
 
-交接与待办：[交接_B3](../../docs/协作约定/交接_B3.md)、[业务规则待审核清单_B3](../../docs/协作约定/业务规则待审核清单_B3.md)。
+交接与待办：[交接_B4](../../docs/协作约定/交接_B4.md)、[真实验收记录_B4](../../docs/协作约定/真实验收记录_B4.md)、[交接_B3](../../docs/协作约定/交接_B3.md)、[业务规则待审核清单_B3](../../docs/协作约定/业务规则待审核清单_B3.md)。
+
+## 真实模型（B4）
+
+| 文件 | 作用 |
+|---|---|
+| `src/model/openaiClient.ts` | OpenAI 兼容客户端：超时、禁用思维链、强制 JSON；错误脱敏，不回传上游响应体 |
+| `src/model/prompts.ts` | 系统提示词与送模上下文：规则完整给出，材料按条数／片段长度／总量三重限制，片段与原文分开 |
+| `src/model/deepseekModel.ts` | `ModelPort` 真实实现：按 action 分支精确校验决策；`citations` 只留 id；非法 `status` 在 `limitedReason` 合法时归一为 `limited` |
+| `src/content/releaseSearch.ts` | 把发布包投影成 B1 的 `ContentRecord`，用 `Catalog` 在同一 release 内检索 |
+| `scripts/b4_real.ts` | 真实验收：必须显式 `--real`，缺密钥时写「未运行」并退出码 2，只记录模型标识／耗时／调用数／资料版本 |
+| `tests/b4.test.ts` | 17 项确定性验收，桩替身拦截网络，不消耗额度 |
+
+硬约束：
+
+- 模型只给规则 ID 与引用 ID；`effect` 由后台按当前发布包解析，出处由后台从本任务实际取得的材料补齐。
+- 白名单外的工具名、越界的检索参数、单次超限的工具条数，一律拒绝，不「尽力执行」。
+- 决策不合契约时允许**一次**带修正提示的重试，重试计入任务预算；再犯即模型失败。
+- 已有材料还反复要求检索，提示一次直接成文，再犯即报错。
+- 预算耗尽与超时一律 `retryable=false`；技术失败不伪装成业务受限（`limitedReason`）。
+- 送模片段有上限，但**原文结尾、适用前提与来源定位必须保留**，不靠截断蒙混过关。
+- **正式发布包仍不存在**：受控审核记录指纹属 B6，`ReleaseBundle.reviewed` 恒为 `false`；生产模式同时要求「已审核发布包」与「已接入真实模型」，否则一律 503。
 
 ## 字段从哪来
 
@@ -112,11 +153,11 @@ npm exec tsx apps/server/scripts/b1_probe.ts -- --data-dir demo/data
 
 | 没做 | 原因 |
 |---|---|
-| 接真实 DeepSeek | B4。`src/ports.ts` 的 `ModelPort` 就是为换实现留的接口 |
-| 把 B1 检索接进默认依赖 | B4「新版检索工具接线」。B3 的工具是从同一发布包取数的开发用 `createFakeTools()` |
 | 正式发布包、审核凭据与维护发布工具 | B6。现在只有开发模拟包，`reviewed=false` |
 | 受控联网 | B5，且需正式来源白名单 |
+| 语义检索 | 仍是 B1 的中文 bigram 检索，召回质量待 B6 后由队友用代表样例核定 |
 | 并发压测、公网、前端联调、打印 | B7 / 前端 F 卡 |
 | `npm run build` | `.gitignore` 缺 `dist` 规则，属共享区未擅改；类型检查已覆盖编译 |
+| 真实召回质量与法律适用评估 | 需法学院队友用代表样例人工评阅，属业务审核范围 |
 
-**生产模式现在一律 503**：`assertProductionReady()` 在 `mode=production` 且发布包未审核／空资料／空规则时直接拒绝，防止开发模拟资料被当成正式服务。
+**生产模式现在一律 503**：`assertProductionReady()` 在 `mode=production` 且发布包未审核／空资料／空规则时拒绝；真实模型未配置同样拒绝，防止用假模型或开发模拟资料冒充正式服务。

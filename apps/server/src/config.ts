@@ -1,6 +1,9 @@
 /**
  * 运行时配置。全部来自环境变量，默认值面向本地开发。
- * 注意：本卡（B2）不接真实模型，mode 固定为 development，除非显式声明 production 才会走 503 分支。
+ *
+ * B4 起可接真实模型：密钥只从环境变量 HESHILAO_LLM_KEY 读取，不落文件、不入库；
+ * 模型标识与 baseUrl 同样来自环境变量，缺任一项即视为「未配置模型」。
+ * mode=production 时，发布包未审核或真实模型未配置，一律拒绝服务。
  */
 
 export type RunMode = 'development' | 'production';
@@ -13,7 +16,7 @@ export interface Config {
   taskTtlMs: number;
   /** 请求体上限；超出返回 413 */
   maxBodyBytes: number;
-  /** 单任务模型调用预算（B2 用假模型，计数照算，B4 换真模型后沿用） */
+  /** 单任务模型调用预算 */
   maxModelCallsPerTask: number;
   /** 单任务工具调用预算 */
   maxToolCallsPerTask: number;
@@ -21,6 +24,30 @@ export interface Config {
   maxQuestionsPerRound: number;
   /** 最多追问几轮，用尽后按现有信息成文 */
   maxClarificationRounds: number;
+
+  /* ---------- B4：真实模型 ---------- */
+  /** OpenAI 兼容接口地址，末尾不带斜杠 */
+  llmBaseUrl: string;
+  /** 模型标识；为空表示未配置 */
+  llmModel: string;
+  /** 密钥；只从环境变量读，不落盘、不入库、不进日志 */
+  llmApiKey: string;
+  /** 单次模型调用超时（毫秒） */
+  llmTimeoutMs: number;
+  /** 成文阶段超时（毫秒）；成文比理解慢 */
+  llmComposeTimeoutMs: number;
+  llmMaxTokens: number;
+  llmTemperature: number;
+  /** 单任务技术截止时间（毫秒）；超时按技术失败处理，不是业务受限 */
+  taskDeadlineMs: number;
+  /** 单次送模的材料条数上限 */
+  maxMaterialsPerCall: number;
+  /** 送模片段的字符上限；完整原文留在服务端供引用，不整段送模 */
+  maxMaterialSnippetChars: number;
+  /** 单次送模的总字符上限 */
+  maxContextChars: number;
+  /** 单次决策允许的工具请求条数上限 */
+  maxToolRequestsPerCall: number;
 }
 
 function intFromEnv(name: string, fallback: number): number {
@@ -28,6 +55,13 @@ function intFromEnv(name: string, fallback: number): number {
   if (!raw) return fallback;
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+
+function floatFromEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
 export function loadConfig(overrides: Partial<Config> = {}): Config {
@@ -45,6 +79,23 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     maxToolCallsPerTask: intFromEnv('HESHILAO_MAX_TOOL_CALLS', 8),
     maxQuestionsPerRound: intFromEnv('HESHILAO_MAX_QUESTIONS', 2),
     maxClarificationRounds: intFromEnv('HESHILAO_MAX_ROUNDS', 2),
+    llmBaseUrl: (process.env.HESHILAO_LLM_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/+$/, ''),
+    llmModel: process.env.HESHILAO_LLM_MODEL || '',
+    llmApiKey: process.env.HESHILAO_LLM_KEY || '',
+    llmTimeoutMs: intFromEnv('HESHILAO_LLM_TIMEOUT_MS', 20_000),
+    llmComposeTimeoutMs: intFromEnv('HESHILAO_LLM_COMPOSE_TIMEOUT_MS', 90_000),
+    llmMaxTokens: intFromEnv('HESHILAO_LLM_MAX_TOKENS', 2000),
+    llmTemperature: floatFromEnv('HESHILAO_LLM_TEMPERATURE', 0.2),
+    taskDeadlineMs: intFromEnv('HESHILAO_TASK_DEADLINE_MS', 120_000),
+    maxMaterialsPerCall: intFromEnv('HESHILAO_MAX_MATERIALS', 8),
+    maxMaterialSnippetChars: intFromEnv('HESHILAO_MAX_SNIPPET_CHARS', 600),
+    maxContextChars: intFromEnv('HESHILAO_MAX_CONTEXT_CHARS', 12_000),
+    maxToolRequestsPerCall: intFromEnv('HESHILAO_MAX_TOOL_REQUESTS', 3),
   };
   return { ...base, ...overrides };
+}
+
+/** 真实模型是否配置齐全；缺任一项都按「未配置」处理，不静默回落假模型 */
+export function realModelReady(config: Config): boolean {
+  return Boolean(config.llmApiKey && config.llmModel && config.llmBaseUrl);
 }

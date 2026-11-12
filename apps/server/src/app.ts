@@ -7,6 +7,7 @@
 
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
+import { realModelReady } from './config.js';
 import { AppError, invalidRequest } from './errors.js';
 import { TaskStore, type Question, type Task } from './store.js';
 import { getValidators } from './validation.js';
@@ -16,8 +17,10 @@ import { DEV_RELEASE } from './content/devRelease.js';
 import {
   normalizeRelease, assertProductionReady, EMPTY_DEV_BUNDLE, type ReleaseBundle,
 } from './content/release.js';
+import { createReleaseSearchTools } from './content/releaseSearch.js';
 import { createFakeModel } from './dev/fakeModel.js';
-import { createFakeTools } from './dev/fakeTools.js';
+import { createDeepSeekModel } from './model/deepseekModel.js';
+import type { RuleSummary } from './model/prompts.js';
 import type { ModelPort, ToolPort } from './ports.js';
 
 export interface AppDeps {
@@ -38,9 +41,17 @@ export function buildApp(deps: AppDeps): AppHandle {
   const { config } = deps;
   const rawRelease = deps.release === undefined ? DEV_RELEASE : deps.release;
   const bundle = normalizeRelease(rawRelease);
-  const store = deps.store ?? new TaskStore({ ttlMs: config.taskTtlMs });
-  const model = deps.model ?? createFakeModel();
-  const tools = deps.tools ?? (bundle ? createFakeTools(bundle) : null);
+  const store = deps.store ?? new TaskStore({ ttlMs: config.taskTtlMs, deadlineMs: config.taskDeadlineMs });
+
+  // 真实模型优先：配置齐全就用真实模型，否则回落假模型（开发态）。
+  // 生产模式没有真实模型时一律拒绝，不允许用假模型冒充正式服务。
+  const usingRealModel = realModelReady(config);
+  const model: ModelPort = deps.model ?? (usingRealModel
+    ? createDeepSeekModel({ config, rules: ruleSummaries(bundle) })
+    : createFakeModel());
+
+  // 工具只在同一 release 内检索（B1 的目录接发布包）
+  const tools: ToolPort | null = deps.tools ?? (bundle ? createReleaseSearchTools(bundle) : null);
 
   const agentDeps: AgentDeps = {
     model,
@@ -51,6 +62,7 @@ export function buildApp(deps: AppDeps): AppHandle {
     },
     config,
     release: bundle ?? EMPTY_DEV_BUNDLE,
+    now: store.clock,
   };
 
   const app = Fastify({ logger: false, bodyLimit: config.maxBodyBytes });
@@ -73,8 +85,11 @@ export function buildApp(deps: AppDeps): AppHandle {
     reply.code(500).send({ code: 'SERVICE_UNAVAILABLE', message: '服务内部错误。', retryable: true });
   });
 
-  /** 生产模式必须有已审核且非空资料／规则的发布包；开发模式才允许用模拟资料 */
+  /** 生产模式必须有已审核且非空资料／规则的发布包，并已接入真实模型 */
   function requireRelease(): ReleaseBundle {
+    if (config.mode === 'production' && !realModelReady(config)) {
+      throw new AppError('SERVICE_UNAVAILABLE', '正式服务尚未接入真实模型，请稍后再试。', false);
+    }
     return assertProductionReady(bundle, config.mode);
   }
 
@@ -176,6 +191,7 @@ export function buildApp(deps: AppDeps): AppHandle {
     mode: config.mode,
     releaseId: bundle ? bundle.releaseId : null,
     releaseReviewed: bundle ? bundle.reviewed : false,
+    model: realModelReady(config) ? 'real' : 'fake',
     tasks: store.size(),
   }));
 
@@ -183,6 +199,23 @@ export function buildApp(deps: AppDeps): AppHandle {
 }
 
 type AdvanceResult = Awaited<ReturnType<typeof advance>>;
+
+/** 把发布包里的已审核规则整理成送模用的清单；草稿与停用不进提示词 */
+export function ruleSummaries(bundle: ReleaseBundle | null): RuleSummary[] {
+  if (!bundle) return [];
+  return bundle.rules
+    .filter((r) => r.status === 'reviewed')
+    .map((r) => ({
+      id: r.id,
+      title: r.title,
+      effect: r.effect,
+      instruction: r.instruction,
+      ...(r.appliesWhen ? { appliesWhen: r.appliesWhen } : {}),
+      ...(r.whenUnknown ? { whenUnknown: r.whenUnknown } : {}),
+      ...(r.exceptions ? { exceptions: r.exceptions } : {}),
+      basisIds: r.basisIds,
+    }));
+}
 
 function baseOf(task: Task): Record<string, unknown> {
   return {

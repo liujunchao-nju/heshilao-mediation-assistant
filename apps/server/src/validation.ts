@@ -36,6 +36,15 @@ export interface Validators {
   answerRequest: ValidateFunction;
   response: ValidateFunction;
   errorSchema: ValidateFunction;
+  /** B4：模型每一步决策的形状校验，防止模型自造字段或越界动作 */
+  modelDecision: ValidateFunction;
+  /** B4：按 action 分支单独校验，报错能指到具体分支而不是 oneOf 的噪声 */
+  modelDecisionClarify: ValidateFunction;
+  modelDecisionTools: ValidateFunction;
+  modelDecisionFinish: ValidateFunction;
+  /** B4：工具参数校验；未知工具名与越界参数在这里被拒 */
+  knowledgeQuery: ValidateFunction;
+  webQuery: ValidateFunction;
   /** 把 Ajv 的错误对象压成可读字符串，用于 400 的 message */
   describe(err: ValidateFunction | undefined): string;
 }
@@ -71,6 +80,12 @@ export function getValidators(contractsDir: string = findContractsDir()): Valida
     answerRequest: compile('api.schema.json#/definitions/AnswerRequest'),
     response: compile('api.schema.json#/definitions/Response'),
     errorSchema: compile('api.schema.json#/definitions/Error'),
+    modelDecision: compile('api.schema.json#/definitions/ModelDecision'),
+    modelDecisionClarify: compile('api.schema.json#/definitions/ModelDecision/oneOf/0'),
+    modelDecisionTools: compile('api.schema.json#/definitions/ModelDecision/oneOf/1'),
+    modelDecisionFinish: compile('api.schema.json#/definitions/ModelDecision/oneOf/2'),
+    knowledgeQuery: compile('tool.schema.json#/definitions/KnowledgeQuery'),
+    webQuery: compile('tool.schema.json#/definitions/WebQuery'),
     describe(fn) {
       const errors = (fn && fn.errors) || [];
       return errors

@@ -1,0 +1,164 @@
+/**
+ * B4：提示词与送模上下文。
+ *
+ * 三条硬约束（后端任务卡 B4）：
+ *  - 单次工具条数、片段长度与送模总量由服务端限制，不能把整库或全部长原文送进模型；
+ *  - 送模片段与原文分开：模型只看到裁剪后的片段与结尾，完整原文留在服务端供引用；
+ *  - 超长资料仍要保留适用前提与来源，不能静默截断规则，也不能丢失尾句来蒙混过关。
+ */
+
+import type { DecideInput, Material } from '../ports.js';
+
+export interface RuleSummary {
+  id: string;
+  title: string;
+  effect: string;
+  instruction: string;
+  appliesWhen?: string;
+  whenUnknown?: string;
+  exceptions?: string;
+  basisIds: string[];
+}
+
+export interface PromptLimits {
+  maxMaterials: number;
+  maxSnippetChars: number;
+  maxContextChars: number;
+}
+
+const SYSTEM_HEAD = `你是基层人民调解参考助手。你只输出一个 JSON 对象，不要输出解释文字、Markdown 表格或 HTML。
+
+你必须且只能输出下面三种结构之一：
+
+A. 需要补问
+{"action":"clarify","matchedRuleIds":[],"caseSummary":"一句话案情概括","questions":[{"id":"q-1","text":"问题","reason":"为什么要问"}]}
+
+B. 需要检索资料
+{"action":"tools","matchedRuleIds":[],"requests":[{"name":"search_knowledge","arguments":{"query":"检索词","kinds":["law","case"]}}]}
+
+C. 可以成文
+{"action":"finish","matchedRuleIds":[],"status":"completed","report":{"summary":"案情概括","issues":[{"title":"争点","analysis":"分析","citationIds":[]}],"options":[{"title":"方案","content":"做法","conditions":"适用前提","citationIds":[]}],"talkingPoints":["话术"],"agreementDraft":null,"importantUnknowns":["待核实事项"],"notices":[{"level":"info","text":"提示","citationIds":[]}],"citations":[{"id":"材料ID"}]}}
+
+硬规则：
+1. matchedRuleIds 只能取「可用规则」清单里出现过的 id；没命中就给空数组，不得自造编号。
+2. report.citations 只写 id；出处由服务端补齐。issues/options/notices 的 citationIds 只能引用「本次已取得材料」里出现过的 id。
+3. 没有材料支撑的结论不要写。材料不足时 status 用 "limited"，limitedReason 用 "insufficient_sources"；事实缺失用 "insufficient_information"；明显超出人民调解范围用 "out_of_scope"。
+4. issues/options/notices 的 citationIds 只能引用「本次已取得材料」里出现过的 id。
+5. 协议草案里未确认的要素写成【待填：事项】，不要替当事人填写；没有把握就 agreementDraft 设为 null。
+6. 最多问 2 个问题，已问过的问题不要再问。
+7. 需要查资料时用 action=tools，kinds 只能取 law/case/guidance/template 里的值。
+8. **检索最多一轮**：只要「本次已取得的材料」不为空，下一步必须用 action=finish 成文，绝不能再请求工具。
+9. 如果检索后材料仍然为空，也不要再次检索，直接 action=finish、status="limited"、limitedReason="insufficient_sources"。
+10. action=clarify 时必须同时给出 caseSummary 和 questions，questions 至少一条，每条含 id、text、reason；不得输出这三个字段以外的额外字段。
+11. action=finish 时必须同时给出 status 和 report，report 必须含 summary、issues、options、talkingPoints、agreementDraft、importantUnknowns、notices、citations 八个字段。
+12. report.citations 里每一项只能有 id 一个字段，不要写 title、locator、sourceText 等内容；出处由服务端补齐。
+13. status 只能是 completed、risk_priority、limited 三个值之一。受限原因写在 limitedReason 里（insufficient_information / insufficient_sources / out_of_scope / stopped_by_rule）；status=limited 时必须同时给 limitedReason。超出人民调解范围时写 status="limited"、limitedReason="out_of_scope"。`;
+
+function materialLine(m: Material, snippetChars: number): string {
+  const head = m.sourceText.slice(0, snippetChars);
+  const tailChars = Math.min(120, snippetChars);
+  const tail = m.sourceText.length > snippetChars ? m.sourceText.slice(-tailChars) : '';
+  const meta = m.metadata ?? {};
+  const parts = [
+    `- id=${m.id} | kind=${m.kind} | title=${m.title}`,
+    `  定位：${m.locator}`,
+    `  片段：${head}${m.sourceText.length > snippetChars ? '…（片段已截断，完整原文由服务端保留）' : ''}`,
+  ];
+  if (tail) parts.push(`  原文结尾：${tail}`);
+  const applic = [
+    meta.applicabilityNote ? `适用前提=${meta.applicabilityNote}` : '',
+    meta.appliesTo ? `适用=${meta.appliesTo}` : '',
+    meta.caseKind ? `案例性质=${meta.caseKind}` : '',
+    meta.effectiveFrom ? `施行日期=${meta.effectiveFrom}` : '',
+    meta.jurisdiction ? `管辖=${meta.jurisdiction}` : '',
+    meta.effectStatus ? `效力=${meta.effectStatus}` : '',
+  ].filter(Boolean);
+  if (applic.length) parts.push(`  ${applic.join('；')}`);
+  return parts.join('\n');
+}
+
+export interface BuiltPrompt {
+  system: string;
+  user: string;
+  /** 因条数上限被排除的材料数 */
+  droppedMaterials: number;
+  /** 因字符上限被裁剪的材料数 */
+  truncatedMaterials: number;
+}
+
+export function buildDecisionPrompt(
+  input: DecideInput,
+  rules: RuleSummary[],
+  limits: PromptLimits,
+): BuiltPrompt {
+  const ruleBlock = rules.length
+    ? rules
+        .map((r) => {
+          const bits = [
+            `- id=${r.id} | effect=${r.effect} | ${r.title}`,
+            `  适用：${r.appliesWhen ?? '未标注'}`,
+            `  指令：${r.instruction}`,
+            `  例外：${r.exceptions ?? '未标注'}`,
+            `  未知时：${r.whenUnknown ?? '未标注'}`,
+          ];
+          if (r.basisIds.length) bits.push(`  依据ID：${r.basisIds.join('、')}`);
+          return bits.join('\n');
+        })
+        .join('\n')
+    : '- （当前发布包没有可用规则）';
+
+  const total = input.materials.length;
+  const kept = input.materials.slice(0, limits.maxMaterials);
+  const droppedMaterials = total - kept.length;
+  let truncatedMaterials = 0;
+  const materialBlocks: string[] = [];
+  let used = 0;
+  for (const m of kept) {
+    const block = materialLine(m, limits.maxSnippetChars);
+    if (used + block.length > limits.maxContextChars) {
+      truncatedMaterials += 1;
+      continue;
+    }
+    used += block.length;
+    materialBlocks.push(block);
+  }
+
+  const materialBlock = materialBlocks.length
+    ? materialBlocks.join('\n')
+    : '- （本次尚未取得任何材料；不要凭空写出依据编号）';
+
+  const system = [
+    SYSTEM_HEAD,
+    '',
+    '【可用规则】',
+    ruleBlock,
+    '',
+    '【本次已取得的材料】',
+    materialBlock,
+  ].join('\n');
+
+  const answers = input.answers.length
+    ? input.answers
+        .map((a) => `- 第${a.round}轮 ${a.questionId}：${a.answer === null ? '（当事人表示不知道）' : a.answer}`)
+        .join('\n')
+    : '- （暂无补答）';
+
+  const asked = input.answers.length
+    ? `已经问过的问题编号：${input.answers.map((a) => a.questionId).join('、')}。不要重复问这些问题。`
+    : '尚未问过任何问题。';
+
+  const user = [
+    `当事人陈述：${input.narrative}`,
+    '',
+    '当事人补答：',
+    answers,
+    '',
+    `当前是第 ${input.round} 轮，最多还能问 ${input.maxQuestions} 个问题，最多追问 ${input.maxRounds} 轮。`,
+    asked,
+    ...(input.repairHint ? ['', `修正提示：${input.repairHint}`] : []),
+    '',
+    '请只输出一个 JSON 对象。',
+  ].join('\n');
+
+  return { system, user, droppedMaterials, truncatedMaterials };
+}

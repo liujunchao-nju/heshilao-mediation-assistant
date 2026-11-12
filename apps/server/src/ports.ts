@@ -16,6 +16,11 @@ export interface DecideInput {
   maxRounds: number;
   /** 本次任务已经取得的材料摘要，供模型判断还缺不缺依据 */
   materials: Material[];
+  /**
+   * B4：上一次输出不符合契约时的修正提示。
+   * 由服务端在一次有界重试里带上，让模型知道错在哪；重试照样计入任务预算。
+   */
+  repairHint?: string;
 }
 
 export type MaterialKind = 'law' | 'case' | 'guidance' | 'template' | 'web';

@@ -30,6 +30,8 @@ export interface Task {
   id: string;
   createdAt: number;
   expiresAt: number;
+  /** B4：单任务技术截止时间。到点按技术失败处理，不算业务受限 */
+  deadlineAt: number;
   mode: 'development' | 'production';
   releaseId: string;
   narrative: string;
@@ -53,6 +55,8 @@ export interface Task {
 
 export interface StoreOptions {
   ttlMs: number;
+  /** B4：单任务技术截止时间；不传则与 TTL 同长 */
+  deadlineMs?: number;
   now?: () => number;
   newId?: () => string;
 }
@@ -60,11 +64,13 @@ export interface StoreOptions {
 export class TaskStore {
   private readonly tasks = new Map<string, Task>();
   private readonly ttlMs: number;
+  private readonly deadlineMs: number;
   private readonly now: () => number;
   private readonly newId: () => string;
 
   constructor(opts: StoreOptions) {
     this.ttlMs = opts.ttlMs;
+    this.deadlineMs = opts.deadlineMs ?? opts.ttlMs;
     this.now = opts.now ?? (() => Date.now());
     this.newId = opts.newId ?? (() => randomId());
   }
@@ -79,6 +85,7 @@ export class TaskStore {
       id: this.newId(),
       createdAt: t,
       expiresAt: t + this.ttlMs,
+      deadlineAt: t + this.deadlineMs,
       mode: input.mode,
       releaseId: input.releaseId,
       narrative: input.narrative,
