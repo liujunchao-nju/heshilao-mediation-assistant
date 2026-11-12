@@ -1,6 +1,6 @@
 # v1 后端（apps/server）
 
-状态：**B0/B1/B2/B3/B4 已完成；B4 起可接真实 DeepSeek，资料与规则仍是开发模拟包，正式发布包属 B6。**
+状态：**B0/B1/B2/B3/B4/B6 已完成；B4 可接真实 DeepSeek，B6 提供正式发布包流程，但仓库不带任何正式资料或审核结论。**
 本目录不产生任何真实法律意见。本地开发态 `mode` 恒为 `development`，页面上必须持续显示开发提示。
 B1 的 `createKnowledgeTools().asToolPort()` 已备好；**B4 已把发布包接到 B1 的检索目录上**（`src/content/releaseSearch.ts`），检索只在同一 release 内进行。
 
@@ -59,13 +59,15 @@ node apps/server/dist/index.js
 | `HESHILAO_MAX_SNIPPET_CHARS` | 600 | 送模片段字符上限；完整原文留在服务端 |
 | `HESHILAO_MAX_CONTEXT_CHARS` | 12000 | 单次送模总字符上限 |
 | `HESHILAO_MAX_TOOL_REQUESTS` | 3 | 单次决策允许的工具请求条数上限 |
+| `HESHILAO_RELEASES_DIR` | `content/releases` | B6 正式发布包目录（相对仓库根解析，已 gitignore） |
+| `HESHILAO_USE_APPROVED_RELEASE` | 空 | 设为 `1` 时开发态也载入正式发布包用于演练；生产模式总是要求正式包 |
 
 ## 测试
 
 ```powershell
-npm --workspace @heshilao/server run test        # 68 项验收（B0/B1/B2/B3 51 + B4 17）
+npm --workspace @heshilao/server run test        # 89 项验收（B0-B4 68 + B6 21）
 npm --workspace @heshilao/server run typecheck   # 含测试与脚本的类型检查
-python -B -X utf8 tools/contracts/check.py      # 仓库根执行，174 项契约/样例/链接检查
+python -B -X utf8 tools/contracts/check.py      # 仓库根执行，177 项契约/样例/链接检查
 ```
 
 B4 的确定性验收用桩替身拦截网络，**不消耗模型额度**。
@@ -117,7 +119,26 @@ npm exec tsx apps/server/scripts/b1_probe.ts -- --data-dir demo/data
 - 同一任务锁定 `releaseId`，中途换版返回 503，不静默切版本。
 - **正式发布包仍不存在**：受控审核记录指纹属 B6，`loadReleaseDocument()` 载入的发布包 `reviewed` 恒为 `false`，生产模式一律 503。开发测试不得把模拟规则改成已审核。
 
-交接与待办：[交接_B4](../../docs/协作约定/交接_B4.md)、[真实验收记录_B4](../../docs/协作约定/真实验收记录_B4.md)、[交接_B3](../../docs/协作约定/交接_B3.md)、[业务规则待审核清单_B3](../../docs/协作约定/业务规则待审核清单_B3.md)。
+交接与待办：[交接_B6](../../docs/协作约定/交接_B6.md)、[交接_B4](../../docs/协作约定/交接_B4.md)、[真实验收记录_B4](../../docs/协作约定/真实验收记录_B4.md)、[交接_B3](../../docs/协作约定/交接_B3.md)、[业务规则待审核清单_B3](../../docs/协作约定/业务规则待审核清单_B3.md)。
+
+## 资料与规则维护发布（B6）
+
+命令行入口见 `tools/content/README.md`。生产模式只载入通过受控审核记录与内容指纹校验的正式发布包；缺包或校验失败返回 503。
+
+| 文件 | 作用 |
+|---|---|
+| `src/content/releaseTools.ts` | CSV 读写、中文枚举映射、`@file` 受控读取、行级缺项、内容指纹、审核记录、原子发布与回退 |
+| `src/content/approvedRelease.ts` | 唯一把 `reviewed` 置为 true 的入口；校验 `current.json`／manifest／审核记录／缺项清单指纹 |
+| `scripts/content.ts` | `init`／`import`／`check`／`preview`／`approve`／`publish`／`rollback`／`list`／`retire` |
+| `tests/b6.test.ts` | 21 项演练与负例验收，全部在临时目录用虚构样例，不读真实语料 |
+
+硬约束：
+
+- 维护表写「已审核」**不能**触发发布；必须检查通过 + 人工确认的审核记录 + 内容指纹一致。
+- 相同 `releaseId` 不得换内容；审核后改文必须重新审核。
+- `--allow-gaps` 必须配人工签署的缺项清单，**只跳过资料，不跳过规则**。
+- 发布先验证到临时目录再原子切换，失败保留旧版；回退只切 `current` 指针，不删文件。
+- 退役清理只列候选，不自动删除；按用户纪律由人工确认无存活任务引用后处理。
 
 ## 真实模型（B4）
 
@@ -153,7 +174,7 @@ npm exec tsx apps/server/scripts/b1_probe.ts -- --data-dir demo/data
 
 | 没做 | 原因 |
 |---|---|
-| 正式发布包、审核凭据与维护发布工具 | B6。现在只有开发模拟包，`reviewed=false` |
+| 正式发布包与受控审核结论 | B6 已交付**机制**，但真实资料需队友审核后在私有目录生成；仓库只有开发模拟包 |
 | 受控联网 | B5，且需正式来源白名单 |
 | 语义检索 | 仍是 B1 的中文 bigram 检索，召回质量待 B6 后由队友用代表样例核定 |
 | 并发压测、公网、前端联调、打印 | B7 / 前端 F 卡 |

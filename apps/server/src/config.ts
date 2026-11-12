@@ -48,6 +48,10 @@ export interface Config {
   maxContextChars: number;
   /** 单次决策允许的工具请求条数上限 */
   maxToolRequestsPerCall: number;
+  /** B6：正式发布包目录；相对路径从仓库根解析 */
+  releasesDir: string;
+  /** B6：开发态是否也载入正式发布包（默认只用开发模拟包） */
+  useApprovedRelease: boolean;
 }
 
 function intFromEnv(name: string, fallback: number): number {
@@ -91,6 +95,8 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     maxMaterialSnippetChars: intFromEnv('HESHILAO_MAX_SNIPPET_CHARS', 600),
     maxContextChars: intFromEnv('HESHILAO_MAX_CONTEXT_CHARS', 12_000),
     maxToolRequestsPerCall: intFromEnv('HESHILAO_MAX_TOOL_REQUESTS', 3),
+    releasesDir: process.env.HESHILAO_RELEASES_DIR || 'content/releases',
+    useApprovedRelease: (process.env.HESHILAO_USE_APPROVED_RELEASE || '').toLowerCase() === '1',
   };
   return { ...base, ...overrides };
 }
