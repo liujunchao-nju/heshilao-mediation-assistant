@@ -131,3 +131,108 @@ test('RR1: 混合引用的结论必须整条移除，不能用有效引用替无
   );
   t.diagnostic(JSON.stringify({ issueTitles, optTitles, citations: body.report.citations.map((c: any) => c.id) }));
 });
+
+test('RR2-A: 话术/协议若依赖被拒引用（如 MAT-UNKNOWN），必须整条移除，不得残留被拒义务', async (t) => {
+  let calls = 0;
+  const h = harness(
+    async () => {
+      calls++;
+      if (calls === 1) {
+        return { action: 'tools', matchedRuleIds: [], requests: [{ name: 'search_knowledge', arguments: { query: 'q', kinds: ['law'] } }] };
+      }
+      return {
+        action: 'finish',
+        matchedRuleIds: [],
+        status: 'completed',
+        report: {
+          summary: 'RR2 摘要',
+          issues: [{ title: '有效争点', analysis: 'a', citationIds: ['MAT-A'] }],
+          options: [{ title: '有效方案', content: 'c', conditions: '', citationIds: ['MAT-A'] }],
+          // 依赖被拒引用 MAT-UNKNOWN 的义务性话术与协议草案
+          talkingPoints: [{ text: '甲方必须支付12345元', citationIds: ['MAT-UNKNOWN'] }],
+          agreementDraft: { text: '甲方必须于三日内支付12345元', citationIds: ['MAT-UNKNOWN'] },
+          importantUnknowns: [],
+          notices: [],
+          citations: [{ id: 'MAT-A' }],
+        },
+      };
+    },
+    { tools: { async run() { return [MAT_A as unknown as Material]; } } },
+  );
+
+  const body = await create(h);
+  assert.deepEqual(body.report.talkingPoints, [], '依赖被拒引用的话术必须整条剔除');
+  assert.equal(body.report.agreementDraft, null, '依赖被拒引用的协议草案必须整份置 null，不得残留被拒义务');
+  t.diagnostic(JSON.stringify({ talkingPoints: body.report.talkingPoints, agreementDraft: body.report.agreementDraft }));
+});
+
+test('RR2-B: 话术/协议依赖有效引用时，应保留文字（公开 Report 仅保留纯文本）', async (t) => {
+  let calls = 0;
+  const h = harness(
+    async () => {
+      calls++;
+      if (calls === 1) {
+        return { action: 'tools', matchedRuleIds: [], requests: [{ name: 'search_knowledge', arguments: { query: 'q', kinds: ['law'] } }] };
+      }
+      return {
+        action: 'finish',
+        matchedRuleIds: [],
+        status: 'completed',
+        report: {
+          summary: 'RR2 摘要',
+          issues: [{ title: '有效争点', analysis: 'a', citationIds: ['MAT-A'] }],
+          options: [{ title: '有效方案', content: 'c', conditions: '', citationIds: ['MAT-A'] }],
+          talkingPoints: [
+            { text: '甲方必须支付12345元', citationIds: ['MAT-A'] },
+            { text: '建议友好协商', citationIds: [] },
+          ],
+          agreementDraft: { text: '甲方必须于三日内支付12345元', citationIds: ['MAT-A'] },
+          importantUnknowns: [],
+          notices: [],
+          citations: [{ id: 'MAT-A' }],
+        },
+      };
+    },
+    { tools: { async run() { return [MAT_A as unknown as Material]; } } },
+  );
+
+  const body = await create(h);
+  assert.ok(body.report.talkingPoints.includes('甲方必须支付12345元'), '依赖有效引用的义务话术应保留');
+  assert.ok(body.report.talkingPoints.includes('建议友好协商'), '无引用话术应保留');
+  assert.equal(body.report.agreementDraft, '甲方必须于三日内支付12345元', '依赖有效引用的协议草案应保留文本');
+  t.diagnostic(JSON.stringify({ talkingPoints: body.report.talkingPoints, agreementDraft: body.report.agreementDraft }));
+});
+
+test('RR2-C: 旧版纯字符串话术/协议草案向后兼容，应原样保留', async (t) => {
+  let calls = 0;
+  const h = harness(
+    async () => {
+      calls++;
+      if (calls === 1) {
+        return { action: 'tools', matchedRuleIds: [], requests: [{ name: 'search_knowledge', arguments: { query: 'q', kinds: ['law'] } }] };
+      }
+      return {
+        action: 'finish',
+        matchedRuleIds: [],
+        status: 'completed',
+        report: {
+          summary: 'RR2 摘要',
+          issues: [{ title: '有效争点', analysis: 'a', citationIds: ['MAT-A'] }],
+          options: [{ title: '有效方案', content: 'c', conditions: '', citationIds: ['MAT-A'] }],
+          // 旧版纯字符串形状
+          talkingPoints: ['甲方必须支付12345元'],
+          agreementDraft: '甲方必须于三日内支付12345元',
+          importantUnknowns: [],
+          notices: [],
+          citations: [{ id: 'MAT-A' }],
+        },
+      };
+    },
+    { tools: { async run() { return [MAT_A as unknown as Material]; } } },
+  );
+
+  const body = await create(h);
+  assert.deepEqual(body.report.talkingPoints, ['甲方必须支付12345元'], '纯字符串话术应原样保留');
+  assert.equal(body.report.agreementDraft, '甲方必须于三日内支付12345元', '纯字符串协议草案应原样保留');
+  t.diagnostic(JSON.stringify({ talkingPoints: body.report.talkingPoints, agreementDraft: body.report.agreementDraft }));
+});

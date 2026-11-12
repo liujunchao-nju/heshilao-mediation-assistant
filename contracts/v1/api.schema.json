@@ -1084,15 +1084,13 @@
         },
         "talkingPoints": {
           "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
+          "items": { "$ref": "#/definitions/TalkingPoint" }
         },
         "agreementDraft": {
-          "type": [
-            "string",
-            "null"
+          "oneOf": [
+            { "type": "string" },
+            { "type": "null" },
+            { "$ref": "#/definitions/AgreementDraftObj" }
           ]
         },
         "importantUnknowns": {
@@ -1165,6 +1163,37 @@
       ],
       "additionalProperties": false,
       "description": "模型产出的报告草稿。与 Report 同名同结构，但 citations 只含编号，出处由后端补齐。"
+    },
+    "TalkingPoint": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string", "minLength": 1 },
+            "citationIds": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "uniqueItems": true
+            }
+          },
+          "required": ["text"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "AgreementDraftObj": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "citationIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false
     }
   }
 }

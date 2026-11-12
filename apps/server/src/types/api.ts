@@ -329,6 +329,12 @@ export type ModelDecision =
        */
       limitedReason?: 'insufficient_information' | 'insufficient_sources' | 'out_of_scope' | 'stopped_by_rule';
     };
+export type TalkingPoint =
+  | string
+  | {
+      text: string;
+      citationIds?: string[];
+    };
 
 export interface ApiV1 {
   CreateRequest?: CreateRequest;
@@ -340,6 +346,8 @@ export interface ApiV1 {
   Question?: Question;
   Citation?: Citation;
   ModelReport?: ModelReport1;
+  TalkingPoint?: TalkingPoint;
+  AgreementDraftObj?: AgreementDraftObj;
 }
 /**
  * 创建一次分析任务的请求体。只传当事人陈述，不要传轮次、预算或审核状态，那些由服务端保存。
@@ -2813,8 +2821,8 @@ export interface ModelReport {
     conditions: string;
     citationIds: string[];
   }[];
-  talkingPoints: string[];
-  agreementDraft: string | null;
+  talkingPoints: TalkingPoint[];
+  agreementDraft: string | null | AgreementDraftObj;
   importantUnknowns: string[];
   notices: {
     level: 'info' | 'important' | 'urgent';
@@ -2824,6 +2832,10 @@ export interface ModelReport {
   citations: {
     id: string;
   }[];
+}
+export interface AgreementDraftObj {
+  text: string;
+  citationIds?: string[];
 }
 /**
  * 模型产出的报告草稿。与 Report 同名同结构，但 citations 只含编号，出处由后端补齐。
@@ -2841,8 +2853,8 @@ export interface ModelReport1 {
     conditions: string;
     citationIds: string[];
   }[];
-  talkingPoints: string[];
-  agreementDraft: string | null;
+  talkingPoints: TalkingPoint[];
+  agreementDraft: string | null | AgreementDraftObj;
   importantUnknowns: string[];
   notices: {
     level: 'info' | 'important' | 'urgent';

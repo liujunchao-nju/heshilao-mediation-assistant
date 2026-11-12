@@ -14,7 +14,7 @@ import type { Task } from './store.js';
 import { AppError } from './errors.js';
 import { getValidators } from './validation.js';
 import type { ModelPort, ToolPort, Material, DecideInput, ToolRequest } from './ports.js';
-import type { ModelDecision, Report } from './types/api.js';
+import type { ModelDecision, Report, ModelReport } from './types/api.js';
 import type { ReleaseBundle } from './content/release.js';
 import type { RuleState } from './rules.js';
 import {
@@ -288,8 +288,10 @@ function finishReport(
         conditions: o.conditions,
         citationIds: filterCitationIds(o.citationIds, validIds),
       })),
-    talkingPoints: modelReport.talkingPoints,
-    agreementDraft: modelReport.agreementDraft,
+    // RR2（R6 强化）：话术与协议草案同样适用「任一引用被拒即整条移除」规则。
+    // 依赖被拒引用的话术整条剔除；依赖被拒引用的协议草案整份置 null，不得残留被拒义务。
+    talkingPoints: normalizeTalkingPoints(modelReport.talkingPoints, supported),
+    agreementDraft: normalizeAgreement(modelReport.agreementDraft, supported),
     importantUnknowns: modelReport.importantUnknowns,
     notices: modelReport.notices
       .filter((n) => supported(n.citationIds))
@@ -419,4 +421,30 @@ function clarificationCapReport(task: Task): AdvanceResult {
 function truncate(s: string, n: number): string {
   const t = s.replace(/\s+/g, ' ').trim();
   return t.length <= n ? t : t.slice(0, n) + '…';
+}
+
+/** RR2：话术归一为 {text, citationIds}，再按与 issues/options 相同的规则过滤（任一引用被拒即整条移除） */
+function normalizeTalkingPoints(
+  tps: ModelReport['talkingPoints'],
+  supported: (ids: string[]) => boolean,
+): string[] {
+  return tps
+    .map((tp) =>
+      typeof tp === 'string'
+        ? { text: tp, citationIds: [] as string[] }
+        : { text: tp.text, citationIds: tp.citationIds ?? [] },
+    )
+    .filter((tp) => supported(tp.citationIds))
+    .map((tp) => tp.text);
+}
+
+/** RR2：协议草案归一为 {text, citationIds} 或 null；依赖被拒引用则整份置 null，不得保留被拒义务 */
+function normalizeAgreement(
+  ad: ModelReport['agreementDraft'],
+  supported: (ids: string[]) => boolean,
+): string | null {
+  if (ad == null) return null;
+  const text = typeof ad === 'string' ? ad : ad.text;
+  const ids = typeof ad === 'string' ? [] : (ad.citationIds ?? []);
+  return supported(ids) ? text : null;
 }
