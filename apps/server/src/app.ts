@@ -220,16 +220,13 @@ export function buildApp(deps: AppDeps): AppHandle {
       assertSameRelease(task);
 
       const cachedEntry = task.replays.get(clarificationId);
-      const allowedIds = cachedEntry
-        ? cachedEntry.questionIds
-        : (task.pending?.questions ?? []).map((q) => q.id);
-      const normalized = normalizeAnswers(answers, allowedIds);
-      const hash = hashAnswers(normalized);
 
-      // 先查重放缓存：上一轮已成功处理过的同一份内容要原样返回，
+      // 先查重放缓存：上一轮已成功处理过的同一份内容要原样返回（成功重放语义），
       // 这时候 task.pending 已经清空，不能先被「没有待答问题」拦成 409。
       if (cachedEntry) {
-        if (cachedEntry.hash !== hash) {
+        const cachedNormalized = normalizeAnswers(answers, cachedEntry.questionIds);
+        const cachedHash = hashAnswers(cachedNormalized);
+        if (cachedEntry.hash !== cachedHash) {
           throw new AppError('TASK_CONFLICT', '同一轮的回答已提交过，内容不同不能覆盖。', false);
         }
         outcome = task.status === 'pending' ? 'needs_clarification' : task.status;
@@ -237,16 +234,25 @@ export function buildApp(deps: AppDeps): AppHandle {
         return reply;
       }
 
-      if (!task.pending) {
-        throw new AppError('TASK_CONFLICT', '该任务当前没有待回答的问题，可能已结束或已提交过。', false);
-      }
-      if (task.pending.clarificationId !== clarificationId) {
-        throw new AppError('TASK_CONFLICT', '提交的 clarificationId 不是当前轮次，请刷新后重试。', false);
-      }
-
+      // RR7：无重放缓存时先占锁再校验。首次补答进入模型后 pending 已清空、锁仍被占用，
+      // 此时并发的同一份补答必须在加锁处直接 409 TASK_CONFLICT（可重试），
+      // 既不会重复调用模型，也不能先按空问题集把合法回答误判为 400 INVALID_REQUEST。
       const unlock = store.lock(task);
       try {
-        const questionsOfRound = task.pending.questions;
+        const pending = task.pending;
+        if (!pending) {
+          throw new AppError(
+            'TASK_CONFLICT',
+            '该任务当前没有待回答的问题，可能正在处理或已结束；请稍后重试或刷新。',
+            true,
+          );
+        }
+        if (pending.clarificationId !== clarificationId) {
+          throw new AppError('TASK_CONFLICT', '提交的 clarificationId 不是当前轮次，请刷新后重试。', false);
+        }
+        const questionsOfRound = pending.questions;
+        const normalized = normalizeAnswers(answers, questionsOfRound.map((q) => q.id));
+        const hash = hashAnswers(normalized);
         const round = task.round + 1;
         const prevAnswersLen = task.answers.length;
         const prevRound = task.round;

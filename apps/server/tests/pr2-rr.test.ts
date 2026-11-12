@@ -507,3 +507,72 @@ test('RR6: 上下文总长计入标题/空提示/块间换行，返回前复核�
 
   t.diagnostic(JSON.stringify({ floorLen, oneTotal: one.system.length + one.user.length, manyTotal }));
 });
+
+test('RR7: 首次补答处理中提交相同答案应返回 409 TASK_CONFLICT（不重复调模型、不误报 400），成功重放仍保留', { timeout: 15_000 }, async (t) => {
+  let calls = 0;
+  let enteredResolve!: () => void;
+  const entered = new Promise<void>((res) => { enteredResolve = res; });
+  let gateResolve!: () => void;
+  const gate = new Promise<void>((res) => { gateResolve = res; });
+
+  const h = harness(async () => {
+    calls++;
+    if (calls === 1) {
+      return {
+        action: 'clarify',
+        matchedRuleIds: [],
+        caseSummary: 'RR7 案情',
+        questions: [{ id: 'q-1', text: '已付多少', reason: '确认金额' }],
+      };
+    }
+    // 首次补答进入模型：通知测试「已进入」并挂起，模拟真实处理中的并发
+    enteredResolve();
+    await gate;
+    return {
+      action: 'finish',
+      matchedRuleIds: [],
+      status: 'completed',
+      report: {
+        summary: 'RR7 终态',
+        issues: [{ title: '争点', analysis: '基于已确认事实', citationIds: [] }],
+        options: [],
+        talkingPoints: [],
+        agreementDraft: null,
+        importantUnknowns: [],
+        notices: [],
+        citations: [],
+      },
+    };
+  });
+
+  const createBody = await create(h);
+  assert.equal(createBody.status, 'needs_clarification', '首轮应返回 needs_clarification');
+  const payload = {
+    clarificationId: createBody.clarificationId,
+    answers: [{ questionId: 'q-1', answer: '已付12345元' }],
+  };
+  const url = `/api/analysis/${createBody.taskId}/answers`;
+
+  // 首次补答：不要 await，让它进入模型并挂起（锁已占用、pending 已清空）
+  const firstPromise = h.app.inject({ method: 'POST', url, payload });
+  await entered;
+
+  // 此时并发提交完全相同的非空答案
+  const secondRes = await h.app.inject({ method: 'POST', url, payload });
+  assert.equal(secondRes.statusCode, 409, '真正处理中的并发相同补答应返回 409，而非 400');
+  assert.equal(secondRes.json().code, 'TASK_CONFLICT', '错误码应为 TASK_CONFLICT');
+  assert.equal(calls, 2, '并发冲突不应再次调用模型');
+
+  // 释放首次补答，确认其正常完成
+  gateResolve();
+  const firstRes = await firstPromise;
+  assert.equal(firstRes.statusCode, 200, '首次补答应正常返回 200');
+  assert.equal(calls, 2, '全程只应调用模型两次（首轮 clarify + 补答 finish）');
+
+  // 首次成功后，相同内容再次提交是成功重放（200 缓存），不是 409
+  const replayRes = await h.app.inject({ method: 'POST', url, payload });
+  assert.equal(replayRes.statusCode, 200, '首次成功后相同重放应返回 200 缓存');
+  assert.equal(calls, 2, '重放不应再调用模型');
+
+  t.diagnostic(JSON.stringify({ secondStatus: secondRes.statusCode, calls }));
+});
