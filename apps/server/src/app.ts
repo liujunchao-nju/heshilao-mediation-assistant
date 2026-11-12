@@ -13,13 +13,17 @@ import { getValidators } from './validation.js';
 import { advance, type AgentDeps } from './agent.js';
 import type { Release } from './content/devRelease.js';
 import { DEV_RELEASE } from './content/devRelease.js';
+import {
+  normalizeRelease, assertProductionReady, EMPTY_DEV_BUNDLE, type ReleaseBundle,
+} from './content/release.js';
 import { createFakeModel } from './dev/fakeModel.js';
 import { createFakeTools } from './dev/fakeTools.js';
 import type { ModelPort, ToolPort } from './ports.js';
 
 export interface AppDeps {
   config: Config;
-  release?: Release | null;
+  /** B2 的 Release 或 B3 的 ReleaseBundle 都可注入，内部统一成发布包 */
+  release?: Release | ReleaseBundle | null;
   store?: TaskStore;
   model?: ModelPort;
   tools?: ToolPort;
@@ -32,10 +36,11 @@ export interface AppHandle {
 
 export function buildApp(deps: AppDeps): AppHandle {
   const { config } = deps;
-  const release = deps.release === undefined ? DEV_RELEASE : deps.release;
+  const rawRelease = deps.release === undefined ? DEV_RELEASE : deps.release;
+  const bundle = normalizeRelease(rawRelease);
   const store = deps.store ?? new TaskStore({ ttlMs: config.taskTtlMs });
   const model = deps.model ?? createFakeModel();
-  const tools = deps.tools ?? (release ? createFakeTools(release) : null);
+  const tools = deps.tools ?? (bundle ? createFakeTools(bundle) : null);
 
   const agentDeps: AgentDeps = {
     model,
@@ -45,6 +50,7 @@ export function buildApp(deps: AppDeps): AppHandle {
       },
     },
     config,
+    release: bundle ?? EMPTY_DEV_BUNDLE,
   };
 
   const app = Fastify({ logger: false, bodyLimit: config.maxBodyBytes });
@@ -67,12 +73,20 @@ export function buildApp(deps: AppDeps): AppHandle {
     reply.code(500).send({ code: 'SERVICE_UNAVAILABLE', message: '服务内部错误。', retryable: true });
   });
 
-  /** 生产模式必须有已审核发布包；开发模式才允许用模拟资料 */
-  function requireRelease(): Release {
-    if (!release || (config.mode === 'production' && !release.reviewed)) {
-      throw new AppError('SERVICE_UNAVAILABLE', '正式资料与规则尚未就绪，请稍后再试。', false);
+  /** 生产模式必须有已审核且非空资料／规则的发布包；开发模式才允许用模拟资料 */
+  function requireRelease(): ReleaseBundle {
+    return assertProductionReady(bundle, config.mode);
+  }
+
+  /** 同一任务锁定发布版本，中途发布包换版一律拒绝，不静默切版本 */
+  function assertSameRelease(task: { releaseId: string }): void {
+    if (task.releaseId !== requireRelease().releaseId) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        '任务资料版本不一致，当前发布包已换版，请重新开始分析。',
+        false,
+      );
     }
-    return release;
   }
 
   app.post('/api/analysis', async (req, reply) => {
@@ -107,6 +121,7 @@ export function buildApp(deps: AppDeps): AppHandle {
     };
 
     const task = store.get(req.params.taskId);
+    assertSameRelease(task);
 
     const cachedEntry = task.replays.get(clarificationId);
     const allowedIds = cachedEntry
@@ -159,8 +174,8 @@ export function buildApp(deps: AppDeps): AppHandle {
   app.get('/api/health', async () => ({
     ok: true,
     mode: config.mode,
-    releaseId: release ? release.releaseId : null,
-    releaseReviewed: release ? release.reviewed : false,
+    releaseId: bundle ? bundle.releaseId : null,
+    releaseReviewed: bundle ? bundle.reviewed : false,
     tasks: store.size(),
   }));
 

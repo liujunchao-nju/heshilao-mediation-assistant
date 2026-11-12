@@ -9,6 +9,8 @@
  */
 
 import { AppError } from './errors.js';
+import { emptyRuleState, type RuleState } from './rules.js';
+import type { Material } from './ports.js';
 
 export type Status = 'needs_clarification' | 'completed' | 'risk_priority' | 'limited';
 
@@ -43,6 +45,10 @@ export interface Task {
   replays: Map<string, { hash: string; response: unknown; questionIds: string[] }>;
   /** 本任务实际取得的材料 id，B3 的引用校验依赖它 */
   materialIds: Set<string>;
+  /** B3：本任务实际取得的材料本体，跨补问轮次保留 */
+  materials: Material[];
+  /** B3：跨请求累积的已命中规则与效果；后续模型漏报也不得丢失 */
+  ruleState: RuleState;
 }
 
 export interface StoreOptions {
@@ -84,6 +90,8 @@ export class TaskStore {
       locked: false,
       replays: new Map(),
       materialIds: new Set(),
+      materials: [],
+      ruleState: emptyRuleState(),
     };
     this.tasks.set(task.id, task);
     return task;

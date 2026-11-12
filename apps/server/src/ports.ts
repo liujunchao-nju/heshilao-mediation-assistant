@@ -27,6 +27,10 @@ export interface Material {
   locator: string;
   excerpt: string;
   sourceText: string;
+  /** B3：材料来自哪个发布包。跨 release 的材料不得进入本任务引用 */
+  releaseId?: string;
+  /** 仅 web 依据；必须是实际取得并核对过的页面 */
+  url?: string;
   metadata?: Record<string, unknown>;
 }
 
