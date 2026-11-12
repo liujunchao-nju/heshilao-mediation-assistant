@@ -576,3 +576,66 @@ test('RR7: 首次补答处理中提交相同答案应返回 409 TASK_CONFLICT（
 
   t.diagnostic(JSON.stringify({ secondStatus: secondRes.statusCode, calls }));
 });
+
+test('RR8: 处理预算按活跃处理时间累计（排除用户等待），耗尽后重试不可恢复', { timeout: 20_000 }, async (t) => {
+  let calls = 0;
+  const h = harness(
+    async () => {
+      calls++;
+      // 每次模型调用模拟耗时 70 秒（活跃处理时间）
+      h.advanceTime(70_000);
+      if (calls === 1) {
+        return {
+          action: 'clarify',
+          matchedRuleIds: [],
+          caseSummary: 'RR8 案情',
+          questions: [{ id: 'q-1', text: '问题', reason: 'r' }],
+        };
+      }
+      return {
+        action: 'finish',
+        matchedRuleIds: [],
+        status: 'completed',
+        report: {
+          summary: 'RR8 终态',
+          issues: [],
+          options: [],
+          talkingPoints: [],
+          agreementDraft: null,
+          importantUnknowns: [],
+          notices: [],
+          citations: [],
+        },
+      };
+    },
+    { config: { taskDeadlineMs: 120_000 } },
+  );
+
+  // 创建处理约 70 秒 → 200（预算 120 秒，尚有余量 50 秒）
+  const createBody = await create(h);
+  assert.equal(createBody.status, 'needs_clarification', '创建应返回 needs_clarification');
+  const createProcessed = h.store.get(createBody.taskId).processedMs;
+  assert.ok(createProcessed >= 70_000, '创建后应累计约 70 秒活跃处理');
+  assert.ok(createProcessed < 120_000, '创建后仍在预算内');
+
+  // 用户等待 121 秒（不应计入处理预算）
+  h.advanceTime(121_000);
+
+  const url = `/api/analysis/${createBody.taskId}/answers`;
+  const payload = { clarificationId: createBody.clarificationId, answers: [{ questionId: 'q-1', answer: '是' }] };
+
+  // 补答需 70 秒，但剩余额度仅 50 秒 → 技术失败，且不可重试
+  const ansRes = await h.app.inject({ method: 'POST', url, payload });
+  assert.equal(ansRes.statusCode, 503, '补答超出剩余处理额度应技术失败 503');
+  assert.equal(ansRes.json().retryable, false, '处理预算超限不可重试');
+
+  const afterProcessed = h.store.get(createBody.taskId).processedMs;
+  assert.ok(afterProcessed >= 120_000, '补答失败后累计活跃处理应已达或超过预算');
+
+  // 重试：累计预算已耗尽，直接失败且不可恢复（不能靠重试恢复已用时间）
+  const retryRes = await h.app.inject({ method: 'POST', url, payload });
+  assert.equal(retryRes.statusCode, 503, '预算耗尽后重试应 503');
+  assert.equal(retryRes.json().retryable, false, '预算耗尽后重试不可恢复');
+
+  t.diagnostic(JSON.stringify({ createProcessed, afterProcessed, calls }));
+});

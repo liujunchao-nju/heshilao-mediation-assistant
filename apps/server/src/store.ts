@@ -45,6 +45,8 @@ export interface Task {
   answers: StoredAnswer[];
   pending?: { clarificationId: string; questions: Question[] };
   budget: { modelCalls: number; toolCalls: number };
+  /** RR8：本任务累计「活跃处理」耗时（毫秒，跨创建/补答/失败重试累计，不含用户等待） */
+  processedMs: number;
   locked: boolean;
   /** clarificationId -> 上一轮成功响应 + 当轮问题集，用于同内容重放时归一回填 */
   replays: Map<string, { hash: string; response: unknown; questionIds: string[] }>;
@@ -99,6 +101,7 @@ export class TaskStore {
       round: 0,
       answers: [],
       budget: { modelCalls: 0, toolCalls: 0 },
+      processedMs: 0,
       locked: false,
       replays: new Map(),
       materialIds: new Set(),

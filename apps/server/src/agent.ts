@@ -93,9 +93,20 @@ function validateToolRequest(req: { name: string; arguments: unknown }): void {
 
 export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResult> {
   const now = deps.now ?? (() => Date.now());
-  // R4：处理时限是「单次服务端处理」预算，在每次 advance 入口按当前时刻重置，
-  // 与任务级 TTL(expiresAt，用户补答窗口) 解耦；不再用「任务创建起算」误杀用户补答。
-  task.deadlineAt = now() + deps.config.taskDeadlineMs;
+  const startedAt = now();
+  // RR8：处理时限改为**累计活跃处理预算**。跨创建/补答/失败重试累计在 task.processedMs，
+  // 本次只使用「剩余额度」，不再每次重置完整时限；用户等待时间不计入（只统计 advance 内耗时）。
+  const remaining = deps.config.taskDeadlineMs - task.processedMs;
+  if (remaining <= 0) {
+    // 预算已耗尽：不可通过重试恢复（重试只会再次耗尽），明确 retryable=false
+    throw new AppError(
+      'MODEL_UNAVAILABLE',
+      '本次任务的处理预算已耗尽，无法通过重试恢复，请新建任务重新开始。',
+      false,
+    );
+  }
+  task.deadlineAt = startedAt + remaining;
+  try {
   // 材料与规则状态都挂在 Task 上：补问后的下一轮仍能引用上一轮取得的依据，
   // 且上一轮命中的风险不会因为后续模型漏报而消失。
   const materials = task.materials;
@@ -236,6 +247,11 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
   }
 
   throw new AppError('SERVICE_UNAVAILABLE', '工具调用轮次过多，已中止本次分析。', true);
+  } finally {
+    // RR8：无论成功 / 业务受限 / 技术失败 / 中止，都把本次实际处理耗时计入累计预算；
+    // 只在 advance 内累计，用户补答之间的等待时间天然不计入。
+    task.processedMs += Math.max(0, now() - startedAt);
+  }
 }
 
 /** 工具结果登记为本任务材料；跨 release 的材料不登记，也不进引用 */
