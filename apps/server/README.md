@@ -53,7 +53,7 @@ node apps/server/dist/index.js
 ```powershell
 npm --workspace @heshilao/server run test        # 51 项验收（B0/B1/B2 30 + B3 21）
 npm --workspace @heshilao/server run typecheck   # 含测试与脚本的类型检查
-python -B -X utf8 tools/contracts/check.py      # 仓库根执行，161 项契约/样例/链接检查
+python -B -X utf8 tools/contracts/check.py      # 仓库根执行，168 项契约/样例/链接检查
 ```
 
 B1 的资料迁移体检与检索探针（仓库根目录执行，完整私有语料只在本机、不入库）：
