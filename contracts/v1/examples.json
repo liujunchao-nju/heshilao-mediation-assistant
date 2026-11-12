@@ -35,17 +35,84 @@
       "releaseId": "DEVELOPMENT-EXAMPLE",
       "taskId": "temporary-demo-id",
       "expiresAt": "2099-01-01T00:00:00+08:00",
-      "caseSummary": "虚构输入整理，不是法律结论",
+      "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
       "status": "completed",
       "report": {
         "summary": "模拟报告：用于检验字段，不是法律意见。",
-        "issues": [],
+        "issues": [
+          {
+            "title": "模拟原文核对",
+            "analysis": "结构演练：原文与人工摘要分别展示，不作法律结论。",
+            "citationIds": [
+              "TEST-CASE-MAP"
+            ]
+          }
+        ],
         "options": [],
         "talkingPoints": [],
         "agreementDraft": null,
         "importantUnknowns": [],
         "notices": [],
-        "citations": []
+        "citations": [
+          {
+            "id": "TEST-LAW-MAP",
+            "kind": "law",
+            "title": "虚构演练规范 模拟第一条",
+            "locator": "测试原件第1页",
+            "excerpt": "【模拟原文】仅用于字段映",
+            "sourceText": "【模拟原文】仅用于字段映射测试，末尾无标点",
+            "metadata": {
+              "effectStatus": "current",
+              "effectiveFrom": "2026-01-01",
+              "jurisdiction": "模拟地区"
+            }
+          },
+          {
+            "id": "TEST-CASE-MAP",
+            "kind": "case",
+            "title": "【虚构】原文与摘要分开演练",
+            "locator": "测试原件第2页",
+            "excerpt": "【虚构完整原文】第一段为",
+            "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+            "metadata": {
+              "originalCaseNo": "TEST-原案号",
+              "originalRecordId": "TEST-发布号",
+              "caseKind": "mediation",
+              "applicabilityNote": "仅作结构演练，不作类案依据"
+            }
+          },
+          {
+            "id": "TEST-GUIDANCE-MAP",
+            "kind": "guidance",
+            "title": "【虚构】资料核验指引",
+            "locator": "DEVELOPMENT-EXAMPLE/TEST-GUIDANCE-MAP",
+            "excerpt": "【团队整理】核对输入，不",
+            "sourceText": "【团队整理】核对输入，不作法律判断",
+            "metadata": {
+              "origin": "team_compiled",
+              "appliesTo": "仅适用于模拟字段检查",
+              "basisIds": [
+                "TEST-LAW-MAP"
+              ]
+            }
+          },
+          {
+            "id": "TEST-TEMPLATE-MAP",
+            "kind": "template",
+            "title": "【虚构】文书结构演练",
+            "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+            "excerpt": "【模拟模板】事项：【待填",
+            "sourceText": "【模拟模板】事项：【待填：事项】",
+            "metadata": {
+              "origin": "team_compiled",
+              "appliesTo": "仅适用于模拟填写",
+              "basisIds": [
+                "TEST-LAW-MAP"
+              ],
+              "fillNotes": "不代填尚未确认事项"
+            }
+          }
+        ]
       },
       "mode": "development"
     },
@@ -54,7 +121,7 @@
       "releaseId": "DEVELOPMENT-EXAMPLE",
       "taskId": "temporary-demo-id",
       "expiresAt": "2099-01-01T00:00:00+08:00",
-      "caseSummary": "虚构输入整理，不是法律结论",
+      "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
       "status": "risk_priority",
       "report": {
         "summary": "模拟报告：用于检验字段，不是法律意见。",
@@ -79,7 +146,7 @@
       "releaseId": "DEVELOPMENT-EXAMPLE",
       "taskId": "temporary-demo-id",
       "expiresAt": "2099-01-01T00:00:00+08:00",
-      "caseSummary": "虚构输入整理，不是法律结论",
+      "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
       "status": "limited",
       "report": {
         "summary": "模拟报告：用于检验字段，不是法律意见。",
@@ -177,13 +244,34 @@
       "status": "completed",
       "report": {
         "summary": "模拟报告：用于检验字段，不是法律意见。",
-        "issues": [],
+        "issues": [
+          {
+            "title": "模拟原文核对",
+            "analysis": "结构演练：原文与人工摘要分别展示，不作法律结论。",
+            "citationIds": [
+              "TEST-CASE-MAP"
+            ]
+          }
+        ],
         "options": [],
         "talkingPoints": [],
         "agreementDraft": null,
         "importantUnknowns": [],
         "notices": [],
-        "citations": []
+        "citations": [
+          {
+            "id": "TEST-LAW-MAP"
+          },
+          {
+            "id": "TEST-CASE-MAP"
+          },
+          {
+            "id": "TEST-GUIDANCE-MAP"
+          },
+          {
+            "id": "TEST-TEMPLATE-MAP"
+          }
+        ]
       }
     }
   ]

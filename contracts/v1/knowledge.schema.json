@@ -179,6 +179,10 @@
         "originalRecordId": {
           "type": "string",
           "minLength": 1
+        },
+        "sourceText": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -206,7 +210,8 @@
               "reviewedBy",
               "reviewedOn",
               "sourceLabel",
-              "sourceLocator"
+              "sourceLocator",
+              "sourceText"
             ]
           }
         }

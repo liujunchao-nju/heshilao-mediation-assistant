@@ -1,0 +1,499 @@
+{
+  "simulationOnly": true,
+  "releaseId": "DEVELOPMENT-EXAMPLE",
+  "notice": "预期映射样例，不是已实现的适配器或正式审核资料；B1须用实际转换输出重复验证。",
+  "cases": [
+    {
+      "name": "law-完整映射",
+      "valid": true,
+      "knowledge": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-LAW-MAP",
+        "kind": "law",
+        "lawName": "虚构演练规范",
+        "articleNo": "模拟第一条",
+        "text": "【模拟原文】仅用于字段映射测试，末尾无标点",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第1页",
+        "effectStatus": "current",
+        "effectiveFrom": "2026-01-01",
+        "jurisdiction": "模拟地区"
+      },
+      "tool": {
+        "items": [
+          {
+            "id": "TEST-LAW-MAP",
+            "kind": "law",
+            "title": "虚构演练规范 模拟第一条",
+            "locator": "测试原件第1页",
+            "excerpt": "【模拟原文】仅用于字段映",
+            "sourceText": "【模拟原文】仅用于字段映射测试，末尾无标点",
+            "metadata": {
+              "effectStatus": "current",
+              "effectiveFrom": "2026-01-01",
+              "jurisdiction": "模拟地区"
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "citation": {
+        "id": "TEST-LAW-MAP",
+        "kind": "law",
+        "title": "虚构演练规范 模拟第一条",
+        "locator": "测试原件第1页",
+        "excerpt": "【模拟原文】仅用于字段映",
+        "sourceText": "【模拟原文】仅用于字段映射测试，末尾无标点",
+        "metadata": {
+          "effectStatus": "current",
+          "effectiveFrom": "2026-01-01",
+          "jurisdiction": "模拟地区"
+        }
+      }
+    },
+    {
+      "name": "case-完整映射",
+      "valid": true,
+      "knowledge": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "tool": {
+        "items": [
+          {
+            "id": "TEST-CASE-MAP",
+            "kind": "case",
+            "title": "【虚构】原文与摘要分开演练",
+            "locator": "测试原件第2页",
+            "excerpt": "【虚构完整原文】第一段为",
+            "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+            "metadata": {
+              "originalCaseNo": "TEST-原案号",
+              "originalRecordId": "TEST-发布号",
+              "caseKind": "mediation",
+              "applicabilityNote": "仅作结构演练，不作类案依据"
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "citation": {
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "locator": "测试原件第2页",
+        "excerpt": "【虚构完整原文】第一段为",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "metadata": {
+          "originalCaseNo": "TEST-原案号",
+          "originalRecordId": "TEST-发布号",
+          "caseKind": "mediation",
+          "applicabilityNote": "仅作结构演练，不作类案依据"
+        }
+      }
+    },
+    {
+      "name": "guidance-完整映射",
+      "valid": true,
+      "knowledge": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-GUIDANCE-MAP",
+        "kind": "guidance",
+        "title": "【虚构】资料核验指引",
+        "appliesTo": "仅适用于模拟字段检查",
+        "content": "【团队整理】核对输入，不作法律判断",
+        "origin": "team_compiled",
+        "basisIds": [
+          "TEST-LAW-MAP"
+        ]
+      },
+      "tool": {
+        "items": [
+          {
+            "id": "TEST-GUIDANCE-MAP",
+            "kind": "guidance",
+            "title": "【虚构】资料核验指引",
+            "locator": "DEVELOPMENT-EXAMPLE/TEST-GUIDANCE-MAP",
+            "excerpt": "【团队整理】核对输入，不",
+            "sourceText": "【团队整理】核对输入，不作法律判断",
+            "metadata": {
+              "origin": "team_compiled",
+              "appliesTo": "仅适用于模拟字段检查",
+              "basisIds": [
+                "TEST-LAW-MAP"
+              ]
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "citation": {
+        "id": "TEST-GUIDANCE-MAP",
+        "kind": "guidance",
+        "title": "【虚构】资料核验指引",
+        "locator": "DEVELOPMENT-EXAMPLE/TEST-GUIDANCE-MAP",
+        "excerpt": "【团队整理】核对输入，不",
+        "sourceText": "【团队整理】核对输入，不作法律判断",
+        "metadata": {
+          "origin": "team_compiled",
+          "appliesTo": "仅适用于模拟字段检查",
+          "basisIds": [
+            "TEST-LAW-MAP"
+          ]
+        }
+      }
+    },
+    {
+      "name": "template-完整映射",
+      "valid": true,
+      "knowledge": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-TEMPLATE-MAP",
+        "kind": "template",
+        "title": "【虚构】文书结构演练",
+        "appliesTo": "仅适用于模拟填写",
+        "content": "【模拟模板】事项：【待填：事项】",
+        "origin": "team_compiled",
+        "basisIds": [
+          "TEST-LAW-MAP"
+        ],
+        "fillNotes": "不代填尚未确认事项"
+      },
+      "tool": {
+        "items": [
+          {
+            "id": "TEST-TEMPLATE-MAP",
+            "kind": "template",
+            "title": "【虚构】文书结构演练",
+            "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+            "excerpt": "【模拟模板】事项：【待填",
+            "sourceText": "【模拟模板】事项：【待填：事项】",
+            "metadata": {
+              "origin": "team_compiled",
+              "appliesTo": "仅适用于模拟填写",
+              "basisIds": [
+                "TEST-LAW-MAP"
+              ],
+              "fillNotes": "不代填尚未确认事项"
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "citation": {
+        "id": "TEST-TEMPLATE-MAP",
+        "kind": "template",
+        "title": "【虚构】文书结构演练",
+        "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+        "excerpt": "【模拟模板】事项：【待填",
+        "sourceText": "【模拟模板】事项：【待填：事项】",
+        "metadata": {
+          "origin": "team_compiled",
+          "appliesTo": "仅适用于模拟填写",
+          "basisIds": [
+            "TEST-LAW-MAP"
+          ],
+          "fillNotes": "不代填尚未确认事项"
+        }
+      }
+    },
+    {
+      "name": "案例原文被摘要替换",
+      "valid": false,
+      "knowledge": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "tool": {
+        "items": [
+          {
+            "id": "TEST-CASE-MAP",
+            "kind": "case",
+            "title": "【虚构】原文与摘要分开演练",
+            "locator": "测试原件第2页",
+            "excerpt": "【虚构完整原文】第一段为",
+            "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+            "metadata": {
+              "originalCaseNo": "TEST-原案号",
+              "originalRecordId": "TEST-发布号",
+              "caseKind": "mediation",
+              "applicabilityNote": "仅作结构演练，不作类案依据"
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "citation": {
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "locator": "测试原件第2页",
+        "excerpt": "【虚构完整原文】第一段为",
+        "sourceText": "模拟案情摘录",
+        "metadata": {
+          "originalCaseNo": "TEST-原案号",
+          "originalRecordId": "TEST-发布号",
+          "caseKind": "mediation",
+          "applicabilityNote": "仅作结构演练，不作类案依据"
+        }
+      }
+    },
+    {
+      "name": "案例尾句丢失",
+      "valid": false,
+      "knowledge": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "tool": {
+        "items": [
+          {
+            "id": "TEST-CASE-MAP",
+            "kind": "case",
+            "title": "【虚构】原文与摘要分开演练",
+            "locator": "测试原件第2页",
+            "excerpt": "【虚构完整原文】第一段为",
+            "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句",
+            "metadata": {
+              "originalCaseNo": "TEST-原案号",
+              "originalRecordId": "TEST-发布号",
+              "caseKind": "mediation",
+              "applicabilityNote": "仅作结构演练，不作类案依据"
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "citation": {
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "locator": "测试原件第2页",
+        "excerpt": "【虚构完整原文】第一段为",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "metadata": {
+          "originalCaseNo": "TEST-原案号",
+          "originalRecordId": "TEST-发布号",
+          "caseKind": "mediation",
+          "applicabilityNote": "仅作结构演练，不作类案依据"
+        }
+      }
+    },
+    {
+      "name": "案例限制丢失",
+      "valid": false,
+      "knowledge": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "tool": {
+        "items": [
+          {
+            "id": "TEST-CASE-MAP",
+            "kind": "case",
+            "title": "【虚构】原文与摘要分开演练",
+            "locator": "测试原件第2页",
+            "excerpt": "【虚构完整原文】第一段为",
+            "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+            "metadata": {
+              "originalCaseNo": "TEST-原案号",
+              "originalRecordId": "TEST-发布号",
+              "caseKind": "mediation",
+              "applicabilityNote": "仅作结构演练，不作类案依据"
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "citation": {
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "locator": "测试原件第2页",
+        "excerpt": "【虚构完整原文】第一段为",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "metadata": {
+          "originalCaseNo": "TEST-原案号",
+          "originalRecordId": "TEST-发布号",
+          "caseKind": "mediation"
+        }
+      }
+    },
+    {
+      "name": "模板填写前提丢失",
+      "valid": false,
+      "knowledge": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-TEMPLATE-MAP",
+        "kind": "template",
+        "title": "【虚构】文书结构演练",
+        "appliesTo": "仅适用于模拟填写",
+        "content": "【模拟模板】事项：【待填：事项】",
+        "origin": "team_compiled",
+        "basisIds": [
+          "TEST-LAW-MAP"
+        ],
+        "fillNotes": "不代填尚未确认事项"
+      },
+      "tool": {
+        "items": [
+          {
+            "id": "TEST-TEMPLATE-MAP",
+            "kind": "template",
+            "title": "【虚构】文书结构演练",
+            "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+            "excerpt": "【模拟模板】事项：【待填",
+            "sourceText": "【模拟模板】事项：【待填：事项】",
+            "metadata": {
+              "origin": "team_compiled",
+              "basisIds": [
+                "TEST-LAW-MAP"
+              ],
+              "fillNotes": "不代填尚未确认事项"
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "citation": {
+        "id": "TEST-TEMPLATE-MAP",
+        "kind": "template",
+        "title": "【虚构】文书结构演练",
+        "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+        "excerpt": "【模拟模板】事项：【待填",
+        "sourceText": "【模拟模板】事项：【待填：事项】",
+        "metadata": {
+          "origin": "team_compiled",
+          "appliesTo": "仅适用于模拟填写",
+          "basisIds": [
+            "TEST-LAW-MAP"
+          ],
+          "fillNotes": "不代填尚未确认事项"
+        }
+      }
+    },
+    {
+      "name": "指引依据关联丢失",
+      "valid": false,
+      "knowledge": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-GUIDANCE-MAP",
+        "kind": "guidance",
+        "title": "【虚构】资料核验指引",
+        "appliesTo": "仅适用于模拟字段检查",
+        "content": "【团队整理】核对输入，不作法律判断",
+        "origin": "team_compiled",
+        "basisIds": [
+          "TEST-LAW-MAP"
+        ]
+      },
+      "tool": {
+        "items": [
+          {
+            "id": "TEST-GUIDANCE-MAP",
+            "kind": "guidance",
+            "title": "【虚构】资料核验指引",
+            "locator": "DEVELOPMENT-EXAMPLE/TEST-GUIDANCE-MAP",
+            "excerpt": "【团队整理】核对输入，不",
+            "sourceText": "【团队整理】核对输入，不作法律判断",
+            "metadata": {
+              "origin": "team_compiled",
+              "appliesTo": "仅适用于模拟字段检查",
+              "basisIds": [
+                "TEST-LAW-MAP"
+              ]
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "citation": {
+        "id": "TEST-GUIDANCE-MAP",
+        "kind": "guidance",
+        "title": "【虚构】资料核验指引",
+        "locator": "DEVELOPMENT-EXAMPLE/TEST-GUIDANCE-MAP",
+        "excerpt": "【团队整理】核对输入，不",
+        "sourceText": "【团队整理】核对输入，不作法律判断",
+        "metadata": {
+          "origin": "team_compiled",
+          "appliesTo": "仅适用于模拟字段检查"
+        }
+      }
+    }
+  ]
+}

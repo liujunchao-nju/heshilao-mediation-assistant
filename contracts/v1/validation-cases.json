@@ -949,6 +949,169 @@
         "message": "模拟"
       },
       "semantic": "tool"
+    },
+    {
+      "name": "已审案例独立完整原文",
+      "schema": "knowledge.schema.json",
+      "value": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "valid": true
+    },
+    {
+      "name": "已审案例仅摘要无原文",
+      "schema": "knowledge.schema.json",
+      "value": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "valid": false
+    },
+    {
+      "name": "已审案例空原文",
+      "schema": "knowledge.schema.json",
+      "value": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceText": "",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "valid": false
+    },
+    {
+      "name": "草稿案例允许缺原文",
+      "schema": "knowledge.schema.json",
+      "value": {
+        "id": "TEST-DRAFT",
+        "kind": "case",
+        "status": "draft"
+      },
+      "valid": true
+    },
+    {
+      "name": "案例适用信息工具结果",
+      "schema": "tool.schema.json#/definitions/Result",
+      "value": {
+        "items": [
+          {
+            "id": "TEST-CASE-MAP",
+            "kind": "case",
+            "title": "【虚构】原文与摘要分开演练",
+            "locator": "测试原件第2页",
+            "excerpt": "【虚构完整原文】第一段为",
+            "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+            "metadata": {
+              "originalCaseNo": "TEST-原案号",
+              "originalRecordId": "TEST-发布号",
+              "caseKind": "mediation",
+              "applicabilityNote": "仅作结构演练，不作类案依据"
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "valid": true,
+      "semantic": "tool"
+    },
+    {
+      "name": "模板适用信息引用",
+      "schema": "api.schema.json#/definitions/Citation",
+      "value": {
+        "id": "TEST-TEMPLATE-MAP",
+        "kind": "template",
+        "title": "【虚构】文书结构演练",
+        "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+        "excerpt": "【模拟模板】事项：【待填",
+        "sourceText": "【模拟模板】事项：【待填：事项】",
+        "metadata": {
+          "origin": "team_compiled",
+          "appliesTo": "仅适用于模拟填写",
+          "basisIds": [
+            "TEST-LAW-MAP"
+          ],
+          "fillNotes": "不代填尚未确认事项"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "非法案例性质",
+      "schema": "api.schema.json#/definitions/Citation",
+      "value": {
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "locator": "测试原件第2页",
+        "excerpt": "【虚构完整原文】第一段为",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "metadata": {
+          "originalCaseNo": "TEST-原案号",
+          "originalRecordId": "TEST-发布号",
+          "caseKind": "invented",
+          "applicabilityNote": "仅作结构演练，不作类案依据"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "依据关联必须数组",
+      "schema": "api.schema.json#/definitions/Citation",
+      "value": {
+        "id": "TEST-TEMPLATE-MAP",
+        "kind": "template",
+        "title": "【虚构】文书结构演练",
+        "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+        "excerpt": "【模拟模板】事项：【待填",
+        "sourceText": "【模拟模板】事项：【待填：事项】",
+        "metadata": {
+          "origin": "team_compiled",
+          "appliesTo": "仅适用于模拟填写",
+          "basisIds": "TEST-LAW-MAP",
+          "fillNotes": "不代填尚未确认事项"
+        }
+      },
+      "valid": false
     }
   ]
 }

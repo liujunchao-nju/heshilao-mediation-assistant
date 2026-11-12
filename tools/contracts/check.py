@@ -126,6 +126,27 @@ def main():
         check('错误示例 ' + value['code'], lambda value=value: validate('api.schema.json#/definitions/Error', value))
     check('无命中示例', lambda: validate('tool.schema.json#/definitions/Result', examples['toolNoMatch'], 'tool'))
 
+    # These are expected mappings, not a production content adapter.
+    mappings = load(CONTRACTS / 'content-mapping.examples.json')
+    require(mappings.get('simulationOnly') is True, '映射样例缺少模拟声明')
+    for case in mappings['cases']:
+        def run_mapping(case=case):
+            try:
+                validate('knowledge.schema.json', case['knowledge'])
+                validate('tool.schema.json#/definitions/Result', case['tool'], 'tool')
+                validate('api.schema.json#/definitions/Citation', case['citation'])
+                check_content_mapping(case, mappings['releaseId'])
+            except Exception:
+                if case['valid']:
+                    raise
+            else:
+                require(case['valid'], '有损映射反例被放行')
+        check('资料映射 ' + case['name'], run_mapping)
+
+    tool_metadata = schemas['tool.schema.json']['definitions']['Result']['properties']['items']['items']['properties']['metadata']
+    citation_metadata = schemas['api.schema.json']['definitions']['Citation']['properties']['metadata']
+    check('工具与引用metadata定义一致', lambda: require(tool_metadata == citation_metadata, 'metadata定义漂移'))
+
     http = load(CONTRACTS / 'http.json')
     error_codes = schemas['api.schema.json']['definitions']['Error']['properties']['code']['enum']
     check('HTTP错误码一致', lambda: require(set(http['httpErrors']) == set(error_codes), '错误码映射不完整'))
@@ -169,6 +190,26 @@ def main():
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def check_content_mapping(case, release_id):
+    knowledge = case['knowledge']
+    require(len(case['tool']['items']) == 1, '映射演练每次只验证一条材料')
+    item = case['tool']['items'][0]
+    citation = case['citation']
+    source_key = {'law': 'text', 'case': 'sourceText', 'guidance': 'content', 'template': 'content'}[knowledge['kind']]
+    metadata_keys = ['effectStatus', 'effectiveFrom', 'effectiveUntil', 'jurisdiction',
+                     'publishedOn', 'origin', 'originalCaseNo', 'originalRecordId',
+                     'caseKind', 'applicabilityNote', 'appliesTo', 'basisIds', 'fillNotes']
+    expected_metadata = {key: knowledge[key] for key in metadata_keys if key in knowledge}
+    expected_title = (knowledge['lawName'] + ' ' + knowledge['articleNo']) if knowledge['kind'] == 'law' else knowledge['title']
+    for output in [item, citation]:
+        require(output['id'] == knowledge['id'] and output['kind'] == knowledge['kind'], '映射改变资料身份')
+        require(output['title'] == expected_title, '标题映射丢失或改变')
+        require(output.get('sourceText') == knowledge[source_key], '原文被截断、摘要替换或丢失')
+        require(output.get('metadata') == expected_metadata, '适用信息或原始编号映射丢失/改变')
+        require(output['locator'] == knowledge.get('sourceLocator', release_id + '/' + knowledge['id']), '来源定位映射丢失/改变')
+    require(item == citation, '后台补齐引用没有保留实际工具材料')
 
 
 def check_columns(spec, properties):

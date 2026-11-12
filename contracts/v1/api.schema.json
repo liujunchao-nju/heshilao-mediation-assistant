@@ -908,6 +908,39 @@
               "type": "string",
               "format": "date-time",
               "description": "网页依据的取得时间。仅 kind=web 时出现。"
+            },
+            "caseKind": {
+              "type": "string",
+              "enum": [
+                "judgment",
+                "typical",
+                "guiding",
+                "mediation"
+              ],
+              "description": "案例性质：judgment 裁判文书／typical 典型案例／guiding 指导性案例／mediation 调解案例。缺失时省略，不推测。"
+            },
+            "applicabilityNote": {
+              "type": "string",
+              "minLength": 1,
+              "description": "适用前提说明。说明该资料在什么条件下可参考，不拼进来源正文。"
+            },
+            "appliesTo": {
+              "type": "string",
+              "minLength": 1,
+              "description": "该指引或模板适用的纠纷范围。仅 guidance／template 使用。"
+            },
+            "basisIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "关联资料的内部 ID 列表。只是关联，后台须实际取到并登记为本任务材料后才可引用。"
+            },
+            "fillNotes": {
+              "type": "string",
+              "minLength": 1,
+              "description": "模板填写限制与留白说明，提醒调解员据实填写，不预先替当事人作意思表示。"
             }
           },
           "additionalProperties": false,

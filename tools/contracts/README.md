@@ -17,3 +17,5 @@ python -B -X utf8 tools/contracts/check.py
 validation-cases.json为模拟正反例；其中TEST审核人和reviewed均是技术夹具，不是已审核业务。此检查不验证真实HTTP行为、任务并发、真实模型、法律适用或完整资料召回，运行时仍按B2—B7实施并验收。
 
 修改字段时联动Schema、examples、正反例、模板映射和说明；不能只修改反例期望以掩盖问题。
+
+content-mapping.examples.json检查四类资料的预期正文、适用信息与后台引用映射，并含摘要替换原文、尾句截断、限制/前提/依据关联丢失的反例。这只是预期输入输出检查，不是生产适配器；B1须对实际转换输出执行相同断言。
