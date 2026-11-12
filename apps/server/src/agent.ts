@@ -232,27 +232,53 @@ function finishReport(
   const ids = collectCitationIds(modelReport);
   const { citations, validIds } = buildCitations(ids, materials, bundle, task, audit);
 
+  // R6：依赖被拒引用的结论不能「只删 id 当成功」，必须实际移除该结论。
+  // 规则：citationIds 为空（无引用依赖）或至少一项有效 → 保留并按旧逻辑过滤无效 id；
+  // 否则（全部引用均不可用）整条结论移除，并记录审计。
+  const supported = (ids: string[]) => ids.length === 0 || ids.some((id) => validIds.has(id));
+  for (const i of modelReport.issues) {
+    if (!supported(i.citationIds)) {
+      audit.rejected.push({ id: `issue:${i.title}`, reason: '争点结论引用的依据均不可用，已移除该结论而非仅删引用' });
+    }
+  }
+  for (const o of modelReport.options) {
+    if (!supported(o.citationIds)) {
+      audit.rejected.push({ id: `option:${o.title}`, reason: '方案结论引用的依据均不可用，已移除该方案而非仅删引用' });
+    }
+  }
+  for (const n of modelReport.notices) {
+    if (!supported(n.citationIds)) {
+      audit.rejected.push({ id: `notice:${n.level}`, reason: '提示引用的依据均不可用，已移除该提示而非仅删引用' });
+    }
+  }
+
   const report: Report = {
     summary: modelReport.summary,
-    issues: modelReport.issues.map((i) => ({
-      title: i.title,
-      analysis: i.analysis,
-      citationIds: filterCitationIds(i.citationIds, validIds),
-    })),
-    options: modelReport.options.map((o) => ({
-      title: o.title,
-      content: o.content,
-      conditions: o.conditions,
-      citationIds: filterCitationIds(o.citationIds, validIds),
-    })),
+    issues: modelReport.issues
+      .filter((i) => supported(i.citationIds))
+      .map((i) => ({
+        title: i.title,
+        analysis: i.analysis,
+        citationIds: filterCitationIds(i.citationIds, validIds),
+      })),
+    options: modelReport.options
+      .filter((o) => supported(o.citationIds))
+      .map((o) => ({
+        title: o.title,
+        content: o.content,
+        conditions: o.conditions,
+        citationIds: filterCitationIds(o.citationIds, validIds),
+      })),
     talkingPoints: modelReport.talkingPoints,
     agreementDraft: modelReport.agreementDraft,
     importantUnknowns: modelReport.importantUnknowns,
-    notices: modelReport.notices.map((n) => ({
-      level: n.level,
-      text: n.text,
-      citationIds: filterCitationIds(n.citationIds, validIds),
-    })),
+    notices: modelReport.notices
+      .filter((n) => supported(n.citationIds))
+      .map((n) => ({
+        level: n.level,
+        text: n.text,
+        citationIds: filterCitationIds(n.citationIds, validIds),
+      })),
     citations,
   };
 

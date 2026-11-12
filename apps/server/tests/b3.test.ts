@@ -38,6 +38,20 @@ function K(id: string, over: Partial<ReleasedKnowledge> = {}): ReleasedKnowledge
   };
 }
 
+/** 构造被工具检索到的 Material，使其 id 进入 task.materialIds 成为可引用依据 */
+function mat(id: string, kind: 'law' | 'case' = 'law', over: Partial<Material> = {}): Material {
+  return {
+    id, kind,
+    title: `【开发模拟】依据 ${id}`,
+    locator: '第一条',
+    excerpt: `【开发模拟】${id} 摘录`,
+    sourceText: `【开发模拟】${id} 完整原文`,
+    releaseId: RELEASE_ID,
+    metadata: { effectStatus: 'current', effectiveFrom: '2021-01-01', jurisdiction: '全国' },
+    ...over,
+  } as Material;
+}
+
 function R(id: string, effect: ReleaseRule['effect'], over: Partial<ReleaseRule> = {}): ReleaseRule {
   return {
     id,
@@ -336,17 +350,21 @@ test('stop 返回 limited / stopped_by_rule，方案与协议清空', async () =
   assert.equal(body.report.agreementDraft, null);
 });
 
-test('limit 不清空其他有依据部分', async () => {
-  const h = makeApp({ model: scripted([tools(), finish({ matchedRuleIds: ['B3-LIMIT'] })]) });
+test('limit 不清空其他有依据部分（R6：仅移除引用不被支持的依赖结论）', async () => {
+  const retrieved = [mat('B3-LAW-1', 'law'), mat('B3-CASE-1', 'case')];
+  const h = makeApp({
+    model: scripted([tools(), finish({ matchedRuleIds: ['B3-LIMIT'] })]),
+    tools: fixedTools(retrieved),
+  });
   const res = await create(h);
   assert.equal(res.statusCode, 200);
   const body = res.json();
   valid(body, 'limit');
   assert.equal(body.status, 'limited');
   assert.ok(body.limitedReason);
-  assert.equal(body.report.issues.length, 1, '争点保留');
+  assert.equal(body.report.issues.length, 1, '有依据(B3-LAW-1)的争点保留');
   assert.equal(body.report.talkingPoints.length, 1, '话术保留');
-  assert.equal(body.report.options.length, 1, '有依据的方案保留，不像 urgent/stop 那样清空');
+  assert.equal(body.report.options.length, 1, '有依据(B3-CASE-1)的方案保留，不像 urgent/stop 那样清空');
   assert.notEqual(body.report.agreementDraft, null, '协议草案保留');
 });
 
@@ -368,35 +386,36 @@ test('同任务已命中的风险跨轮不因模型漏报而消失', async () =>
   assert.equal(h.store.get(created.taskId).ruleState.matchedIds.includes('B3-LIMIT'), true);
 });
 
-test('规则 basisIds 经受控读取登记后才可引用', async () => {
+test('规则 basisIds 经受控读取登记后才可引用（R6：未被登记/检索的依据其依赖结论被移除）', async () => {
   const h = makeApp({ model: scripted([finish({ matchedRuleIds: ['B3-BASIS'] })]) });
   const res = await create(h);
   assert.equal(res.statusCode, 200);
   const body = res.json();
   valid(body, 'basis 受控读取');
   // 模型未调用工具；只有规则 basisId 经受控读取登记的 B3-LAW-1 可引用，
-  // 整库里存在但本任务未取得的 B3-CASE-1 仍被拦截
+  // 整库里存在但本任务未取得的 B3-CASE-1 不被登记
   assert.equal(body.report.citations.length, 1);
   assert.equal(body.report.citations[0].id, 'B3-LAW-1');
-  assert.deepEqual(body.report.options[0].citationIds, []);
+  assert.equal(body.report.issues.length, 1, '引用经登记依据(B3-LAW-1)的争点保留');
+  assert.equal(body.report.options.length, 0, '引用未登记依据(B3-CASE-1)的方案被移除而非仅清引用');
 });
 
 /* ------------------------------------------------------------------ *
  * 3. 引用负例
  * ------------------------------------------------------------------ */
 
-test('整库存在但本任务未取得：引用被拦截，正文 citationIds 清空', async () => {
+test('整库存在但本任务未取得：依赖该引用的结论被移除（R6，非仅清引用）', async () => {
   const h = makeApp({ model: scripted([finish()]) }); // 无 tools，材料为空
   const res = await create(h);
   assert.equal(res.statusCode, 200);
   const body = res.json();
   valid(body, '未取得材料');
   assert.equal(body.report.citations.length, 0);
-  assert.deepEqual(body.report.issues[0].citationIds, []);
-  assert.deepEqual(body.report.options[0].citationIds, []);
+  assert.equal(body.report.issues.length, 0, '依赖未取得依据(B3-LAW-1)的争点被移除');
+  assert.equal(body.report.options.length, 0, '依赖未取得依据(B3-CASE-1)的方案被移除');
 });
 
-test('引用不存在的 ID 被拦截，不给前端留悬空引用', async () => {
+test('引用不存在的 ID 被拦截：依赖结论被移除，不留悬空引用（R6）', async () => {
   const h = makeApp({
     model: scripted([tools(), finish({
       report: baseReport({
@@ -409,8 +428,9 @@ test('引用不存在的 ID 被拦截，不给前端留悬空引用', async () =
   const res = await create(h);
   const body = res.json();
   valid(body, '不存在引用');
-  assert.equal(body.report.citations.length, 0);
-  assert.deepEqual(body.report.issues[0].citationIds, []);
+  assert.equal(body.report.citations.length, 0, 'GHOST-ID 不进入 citations');
+  assert.equal(body.report.issues.length, 0, '依赖 GHOST-ID 的争点被移除');
+  assert.equal(body.report.options.length, 0, '依赖 GHOST-ID 的方案被移除');
 });
 
 test('跨 release 的工具结果不登记，引用被拦截', async () => {

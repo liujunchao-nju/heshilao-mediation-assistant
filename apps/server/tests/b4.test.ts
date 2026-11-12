@@ -236,9 +236,16 @@ test('单次工具请求条数超过上限被拒绝', async () => {
  * 2. 失败语义
  * ------------------------------------------------------------------ */
 
-test('无命中不是错误：引用为空，报告照常返回', async () => {
+test('无命中不是错误：引用为空，报告照常返回（R6：无引用依赖的结论保留）', async () => {
   const h = makeApp({
-    model: scripted([toolDecision(), finishDecision()]),
+    model: scripted([
+      toolDecision(),
+      finishDecision({
+        issues: [{ title: '责任归属', analysis: '需查明成因', citationIds: [] }],
+        options: [{ title: '快速和解', content: '限期维修', conditions: '责任清楚', citationIds: [] }],
+        citations: [],
+      }),
+    ]),
     tools: { async run() { return []; } },
   });
   const res = await h.app.inject({
@@ -248,6 +255,7 @@ test('无命中不是错误：引用为空，报告照常返回', async () => {
   const body = res.json();
   valid(body, '无命中');
   assert.equal(body.report.citations.length, 0);
+  assert.equal(body.report.issues.length, 1, '无引用依赖的争点保留');
   assert.deepEqual(body.report.issues[0].citationIds, []);
 });
 
