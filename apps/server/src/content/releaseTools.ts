@@ -620,16 +620,30 @@ export function checkWorkdir(opts: CheckOptions): CheckReport {
       issues.push({ file: 'gaps', row: 0, column: '', reason: '缺项清单缺少签署人或有效签署日期', level: 'error' });
     }
     for (const g of gl.entries ?? []) {
-      if (g.kind === 'rule') {
-        issues.push({ file: 'gaps', row: 0, column: '', reason: `不允许用缺项清单跳过规则 ${g.id}`, level: 'error' });
-        continue;
-      }
       if (!g.id || !g.reason?.trim() || !g.decidedBy?.trim() || !isIsoDate(g.decidedOn ?? '')) {
         issues.push({ file: 'gaps', row: 0, column: '', reason: `缺项条目 ${g.id || '(空)'} 缺少原因或签署信息`, level: 'error' });
         continue;
       }
-      if (!seen.has(g.id)) {
+      const records = seen.get(g.id);
+      if (!records || records.length === 0) {
         issues.push({ file: 'gaps', row: 0, column: '', reason: `缺项条目 ${g.id} 不在维护表中`, level: 'error' });
+        continue;
+      }
+      // R7：核对 seen 中实际记录的类型，任何真实 rule 都禁止靠缺项清单跳过；
+      // 不能把规则条目写成 kind=law 来绕过（旧逻辑只信 g.kind 导致可跳过停止规则）
+      const actual = records[0];
+      if (!actual) continue;
+      if (records.some((r) => r.kind === 'rule')) {
+        issues.push({ file: 'gaps', row: 0, column: '', reason: `不允许用缺项清单跳过规则 ${g.id}`, level: 'error' });
+        continue;
+      }
+      // R7：缺口声明的 kind 必须与实际记录类型一致，否则明确报错
+      if (g.kind !== actual.kind) {
+        issues.push({
+          file: 'gaps', row: 0, column: '',
+          reason: `缺项条目 ${g.id} 声明的 kind=${g.kind} 与实际记录类型 ${actual.kind} 不符，拒绝跳过`,
+          level: 'error',
+        });
         continue;
       }
       skipped.push(g);
