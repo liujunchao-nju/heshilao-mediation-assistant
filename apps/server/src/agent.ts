@@ -251,10 +251,10 @@ function finishReport(
   const ids = collectCitationIds(modelReport);
   const { citations, validIds } = buildCitations(ids, materials, bundle, task, audit);
 
-  // R6：依赖被拒引用的结论不能「只删 id 当成功」，必须实际移除该结论。
-  // 规则：citationIds 为空（无引用依赖）或至少一项有效 → 保留并按旧逻辑过滤无效 id；
-  // 否则（全部引用均不可用）整条结论移除，并记录审计。
-  const supported = (ids: string[]) => ids.length === 0 || ids.some((id) => validIds.has(id));
+  // RR1（R6 强化）：依赖被拒引用的结论不能「只删 id 当成功」，更不能靠其它有效引用替它背书。
+  // 规则：citationIds 为空（无引用依赖）→ 保留；否则「每一条」引用都必须有效才保留，
+  // 只要有一条被拒（含有效/无效混合）即整条结论移除，并记录审计。覆盖全部有效、全部无效、有效无效混合三种情况。
+  const supported = (ids: string[]) => ids.length === 0 || ids.every((id) => validIds.has(id));
   for (const i of modelReport.issues) {
     if (!supported(i.citationIds)) {
       audit.rejected.push({ id: `issue:${i.title}`, reason: '争点结论引用的依据均不可用，已移除该结论而非仅删引用' });
