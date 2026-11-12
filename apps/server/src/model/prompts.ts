@@ -139,38 +139,55 @@ export function buildDecisionPrompt(
     '',
   ].join('\n');
 
-  // R10：maxContextChars 是「系统 + 用户 + 材料」的总预算，不是仅材料预算。
-  // 先固定系统头与用户部分，剩余空间才分配给材料；若核心陈述或规则本身已超出总预算，
-  // 显式报错，绝不悄悄溢出模型上下文。
-  const fixedChars = systemHead.length + user.length;
-  if (fixedChars > limits.maxContextChars) {
-    throw new Error(
-      `构建的提示已超过上下文总上限（系统+用户 ${fixedChars} 字符，上限 ${limits.maxContextChars} 字符）；请缩减当事人陈述或规则数量后再试。`,
-    );
-  }
-  const materialBudget = limits.maxContextChars - fixedChars;
+  // R10 / RR6：maxContextChars 是「系统 + 用户 + 材料」的**实际总长**预算。
+  // 必须计入材料区块标题、区块间 '\n' 连接符，以及无材料时的空提示；
+  // 返回前再按实际拼接结果复核总长，超限显式报错，绝不悄悄溢出，
+  // 也不靠静默丢当事人陈述/规则来达标。
+  const MATERIAL_TITLE = '【本次已取得的材料】';
+  const EMPTY_MATERIAL_HINT = '- （本次尚未取得任何材料；不要凭空写出依据编号）';
+  // 材料区块固定开销：systemHead 后的 '\n' + 标题 + 标题后的 '\n'
+  const materialSectionOverhead = 1 + MATERIAL_TITLE.length + 1;
 
   const total = input.materials.length;
   const kept = input.materials.slice(0, limits.maxMaterials);
   const droppedMaterials = total - kept.length;
+
+  // 先按「无材料」的最小固定长度判断核心陈述+规则+标题+空提示是否已超预算；
+  // 这一层不可靠丢事实/规则达标，超了只能让用户缩减陈述或规则。
+  const floorLen = systemHead.length + materialSectionOverhead + EMPTY_MATERIAL_HINT.length + user.length;
+  if (floorLen > limits.maxContextChars) {
+    throw new Error(
+      `构建的提示已超过上下文总上限（系统+用户+材料标题+空提示 ${floorLen} 字符，上限 ${limits.maxContextChars} 字符）；请缩减当事人陈述或规则数量后再试。`,
+    );
+  }
+
+  // 分配给材料正文（含块间 '\n'）的预算 = 总预算 - 系统头 - 标题连接符 - 用户
+  const materialBudget = limits.maxContextChars - (systemHead.length + materialSectionOverhead + user.length);
+
   let truncatedMaterials = 0;
   const materialBlocks: string[] = [];
-  let used = 0;
+  let used = 0; // 累计的材料正文长度，含块间 '\n'
   for (const m of kept) {
     const block = materialLine(m, limits.maxSnippetChars);
-    if (used + block.length > materialBudget) {
+    const sep = materialBlocks.length > 0 ? 1 : 0; // 块间 '\n'
+    if (used + sep + block.length > materialBudget) {
       truncatedMaterials += 1;
       continue;
     }
-    used += block.length;
+    used += sep + block.length;
     materialBlocks.push(block);
   }
 
-  const materialBlock = materialBlocks.length
-    ? materialBlocks.join('\n')
-    : '- （本次尚未取得任何材料；不要凭空写出依据编号）';
+  const materialBlock = materialBlocks.length ? materialBlocks.join('\n') : EMPTY_MATERIAL_HINT;
+  const system = [systemHead, MATERIAL_TITLE, materialBlock].join('\n');
 
-  const system = [systemHead, '【本次已取得的材料】', materialBlock].join('\n');
+  // RR6：返回前按实际拼接结果复核总长，覆盖无材料/单条/多条/恰好上限/超 1 字符
+  const actualTotal = system.length + user.length;
+  if (actualTotal > limits.maxContextChars) {
+    throw new Error(
+      `构建的提示实际总长 ${actualTotal} 字符超过上限 ${limits.maxContextChars} 字符；请缩减当事人陈述或规则数量后再试。`,
+    );
+  }
 
   return { system, user, droppedMaterials, truncatedMaterials };
 }

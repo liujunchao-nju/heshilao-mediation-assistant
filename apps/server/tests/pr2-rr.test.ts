@@ -12,7 +12,8 @@ import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { TaskStore } from '../src/store.js';
 import { getValidators } from '../src/validation.js';
-import type { Material } from '../src/ports.js';
+import type { Material, DecideInput } from '../src/ports.js';
+import { buildDecisionPrompt } from '../src/model/prompts.js';
 
 const RID = 'rr-test-release';
 const MAT_A = {
@@ -455,4 +456,54 @@ test('RR5: 命中 limit 规则时，后台通知携带该规则已取得、经�
   t.diagnostic(
     JSON.stringify({ status: body.status, notices, citations: body.report.citations.map((c: any) => c.id) }),
   );
+});
+
+/** RR6：构造最小 DecideInput */
+function decideInput(materials: Material[]): DecideInput {
+  return {
+    narrative: '当事人陈述：一笔借款纠纷，金额尚未确认。',
+    answers: [],
+    round: 0,
+    maxQuestions: 2,
+    maxRounds: 1,
+    materials,
+  };
+}
+
+test('RR6: 上下文总长计入标题/空提示/块间换行，返回前复核实际总长（无材料/单条/多条/恰好上限/超1字符）', (t) => {
+  const limits = { maxMaterials: 8, maxSnippetChars: 600, maxContextChars: 100_000 };
+
+  // 无材料：空提示必须计入
+  const empty = buildDecisionPrompt(decideInput([]), [], limits);
+  assert.ok(empty.system.includes('本次尚未取得任何材料'), '无材料应带空提示');
+
+  // 单条
+  const one = buildDecisionPrompt(decideInput([MAT_A as unknown as Material]), [], limits);
+  assert.ok(one.system.includes('MAT-A'), '单条材料应出现');
+  assert.ok(one.system.length + one.user.length <= limits.maxContextChars, '单条总长不得超过上限');
+
+  // 多条：两条都在，且块间存在换行连接符
+  const many = buildDecisionPrompt(decideInput([MAT_A, MAT_B] as unknown as Material[]), [], limits);
+  assert.ok(many.system.includes('MAT-A') && many.system.includes('MAT-B'), '多条材料都应出现');
+  assert.ok(/MAT-A[\s\S]*\n[\s\S]*MAT-B/.test(many.system), '多条材料块之间应以换行连接');
+
+  // 测量无材料时的实际总长，作为「恰好上限 / 超 1 字符」基准
+  const floorLen = empty.system.length + empty.user.length;
+  const exact = buildDecisionPrompt(decideInput([]), [], { ...limits, maxContextChars: floorLen });
+  assert.equal(exact.system.length + exact.user.length, floorLen, '恰好上限应成功且实际总长等于上限');
+
+  assert.throws(
+    () => buildDecisionPrompt(decideInput([]), [], { ...limits, maxContextChars: floorLen - 1 }),
+    /超过.*上限|总上限/,
+    '无材料超 1 字符必须显式报错，不得静默返回超限提示',
+  );
+
+  // 多条：恰好上限（含块间换行）应成功；略紧时不得超限（可裁剪材料，但绝不溢出）
+  const manyTotal = many.system.length + many.user.length;
+  const manyExact = buildDecisionPrompt(decideInput([MAT_A, MAT_B] as unknown as Material[]), [], { ...limits, maxContextChars: manyTotal });
+  assert.equal(manyExact.system.length + manyExact.user.length, manyTotal, '多条材料恰好上限应成功（含块间换行）');
+  const manyTight = buildDecisionPrompt(decideInput([MAT_A, MAT_B] as unknown as Material[]), [], { ...limits, maxContextChars: manyTotal - 10 });
+  assert.ok(manyTight.system.length + manyTight.user.length <= manyTotal - 10, '多条材料略紧时不得超限');
+
+  t.diagnostic(JSON.stringify({ floorLen, oneTotal: one.system.length + one.user.length, manyTotal }));
 });
