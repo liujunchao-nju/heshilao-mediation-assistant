@@ -97,6 +97,9 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
   // 且上一轮命中的风险不会因为后续模型漏报而消失。
   const materials = task.materials;
   const audit: CitationAudit = makeAudit();
+  // B7：把审计引用挂到任务上，HTTP 层据此落一条脱敏计数事件；
+  // 审计对象只含材料 ID 与原因码，不含案情/回答/原文，不会因悬挂而泄露正文。
+  task.lastAudit = audit;
   /** 有界修正：模型输出不合契约时，最多带修正提示重试一次 */
   let repairHint: string | undefined;
   /** 已有材料后仍要求检索，最多提示一次 */

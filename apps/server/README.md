@@ -1,6 +1,6 @@
 # v1 后端（apps/server）
 
-状态：**B0/B1/B2/B3/B4/B6 已完成；B4 可接真实 DeepSeek，B6 提供正式发布包流程，但仓库不带任何正式资料或审核结论。**
+状态：**B0/B1/B2/B3/B4/B6 已完成，B7 可准备部分（脱敏可观测 + 限额 + 健康检查）已完成；B4 可接真实 DeepSeek，B6 提供正式发布包流程，但仓库不带任何正式资料或审核结论。**
 本目录不产生任何真实法律意见。本地开发态 `mode` 恒为 `development`，页面上必须持续显示开发提示。
 B1 的 `createKnowledgeTools().asToolPort()` 已备好；**B4 已把发布包接到 B1 的检索目录上**（`src/content/releaseSearch.ts`），检索只在同一 release 内进行。
 
@@ -12,7 +12,7 @@ B1 的 `createKnowledgeTools().asToolPort()` 已备好；**B4 已把发布包接
 |---|---|---|
 | POST | `/api/analysis` | 创建临时任务，返回补问或报告 |
 | POST | `/api/analysis/{taskId}/answers` | 按问题 ID 提交本轮回答 |
-| GET | `/api/health` | 运行模式、资料版本、模型类型、任务数（自加排查接口，契约里没有） |
+| GET | `/api/health` | 运行模式、资料版本、模型类型、任务数 + B7 脱敏聚合信号（自加排查接口，契约里没有） |
 
 响应按 `status` 分四种：`needs_clarification` / `completed` / `risk_priority` / `limited`。
 `risk_priority` 由 urgent 规则驱动；`limited` / `stopped_by_rule` 由 stop 规则驱动。
@@ -61,13 +61,17 @@ node apps/server/dist/index.js
 | `HESHILAO_MAX_TOOL_REQUESTS` | 3 | 单次决策允许的工具请求条数上限 |
 | `HESHILAO_RELEASES_DIR` | `content/releases` | B6 正式发布包目录（相对仓库根解析，已 gitignore） |
 | `HESHILAO_USE_APPROVED_RELEASE` | 空 | 设为 `1` 时开发态也载入正式发布包用于演练；生产模式总是要求正式包 |
+| `HESHILAO_MAX_GLOBAL_INFLIGHT` | 8 | B7：全局同时处理的请求上限（单进程） |
+| `HESHILAO_MAX_PER_CLIENT` | 30 | B7：单客户端窗口内请求上限 |
+| `HESHILAO_RATE_WINDOW_MS` | 60000 | B7：单客户端滑动窗口长度 |
+| `HESHILAO_OBSERVABILITY_CAPACITY` | 200 | B7：脱敏事件环形缓冲容量 |
 
 ## 测试
 
 ```powershell
-npm --workspace @heshilao/server run test        # 89 项验收（B0-B4 68 + B6 21）
+npm --workspace @heshilao/server run test        # 106 项验收（B0-B4/B6 89 + B7 17）
 npm --workspace @heshilao/server run typecheck   # 含测试与脚本的类型检查
-python -B -X utf8 tools/contracts/check.py      # 仓库根执行，177 项契约/样例/链接检查
+python -B -X utf8 tools/contracts/check.py      # 仓库根执行，180 项契约/样例/链接检查
 ```
 
 B4 的确定性验收用桩替身拦截网络，**不消耗模型额度**。
@@ -119,7 +123,7 @@ npm exec tsx apps/server/scripts/b1_probe.ts -- --data-dir demo/data
 - 同一任务锁定 `releaseId`，中途换版返回 503，不静默切版本。
 - **正式发布包仍不存在**：受控审核记录指纹属 B6，`loadReleaseDocument()` 载入的发布包 `reviewed` 恒为 `false`，生产模式一律 503。开发测试不得把模拟规则改成已审核。
 
-交接与待办：[交接_B6](../../docs/协作约定/交接_B6.md)、[交接_B4](../../docs/协作约定/交接_B4.md)、[真实验收记录_B4](../../docs/协作约定/真实验收记录_B4.md)、[交接_B3](../../docs/协作约定/交接_B3.md)、[业务规则待审核清单_B3](../../docs/协作约定/业务规则待审核清单_B3.md)。
+交接与待办：[交接_B7](../../docs/协作约定/交接_B7.md)、[交接_B6](../../docs/协作约定/交接_B6.md)、[交接_B4](../../docs/协作约定/交接_B4.md)、[真实验收记录_B4](../../docs/协作约定/真实验收记录_B4.md)、[交接_B3](../../docs/协作约定/交接_B3.md)、[业务规则待审核清单_B3](../../docs/协作约定/业务规则待审核清单_B3.md)。
 
 ## 资料与规则维护发布（B6）
 
@@ -139,6 +143,39 @@ npm exec tsx apps/server/scripts/b1_probe.ts -- --data-dir demo/data
 - `--allow-gaps` 必须配人工签署的缺项清单，**只跳过资料，不跳过规则**。
 - 发布先验证到临时目录再原子切换，失败保留旧版；回退只切 `current` 指针，不删文件。
 - 退役清理只列候选，不自动删除；按用户纪律由人工确认无存活任务引用后处理。
+
+## B7 可准备部分：脱敏可观测与限额
+
+**只完成依赖已满足的后端准备部分**；公网部署、前端联调、正式资料审核、B5 联网均未做，生产模式继续 503。详见 [交接_B7](../../docs/协作约定/交接_B7.md)。
+
+| 文件 | 作用 |
+|---|---|
+| `src/observability.ts` | 脱敏事件白名单 + 断言；案情/回答/密钥/taskId/未知字段一律拒写并计数；引用审计转固定原因码 |
+| `src/rateLimit.ts` | 全局并发 + 单客户端滑动窗口；独立幂等 release 句柄；不记录身份键 |
+| `tests/b7.test.ts` | 17 项验收：脱敏断言、限额、任务隔离、健康检查脱敏、清理 |
+
+硬约束：
+
+- 日志/事件只含固定枚举、计数、耗时、releaseId、原因码；**不记案情/回答/模型原文/密钥/taskId**。
+- 被限额的请求不计预算、不建任务、不调用模型；限额释放独立幂等，迟到结果不误伤别的请求。
+- `/api/health` 只回脱敏聚合计数，不含事件明细、身份键或 taskId（契约里没有 health，属自加排查接口）。
+- **单进程实现**：多实例部署必须换共享存储（如 Redis）并按可信反代解析真实 IP，否则全局上限失效、身份键可伪造。
+- 观测是内存环形缓冲，掉电即失，未落盘、未接外部收集；真实落点依赖平台确定后实现。
+
+GET `/api/health` 新增字段（其余保持兼容）：
+
+```json
+{
+  "limits": { "globalInFlight": 0, "maxGlobalInFlight": 8, "maxPerClient": 30, "windowMs": 60000 },
+  "telemetry": {
+    "requestOutcomes": { "completed": 3 },
+    "rateLimited": 0,
+    "citationAudits": 3,
+    "sensitiveDropped": 0,
+    "buffer": 6
+  }
+}
+```
 
 ## 真实模型（B4）
 
@@ -177,7 +214,8 @@ npm exec tsx apps/server/scripts/b1_probe.ts -- --data-dir demo/data
 | 正式发布包与受控审核结论 | B6 已交付**机制**，但真实资料需队友审核后在私有目录生成；仓库只有开发模拟包 |
 | 受控联网 | B5，且需正式来源白名单 |
 | 语义检索 | 仍是 B1 的中文 bigram 检索，召回质量待 B6 后由队友用代表样例核定 |
-| 并发压测、公网、前端联调、打印 | B7 / 前端 F 卡 |
+| 公网部署、HTTPS、可信代理 IP、日志落盘、多实例共享限额、并发压测 | B7 公网交付部分（平台未定 + 依赖未满足） |
+| 前端联调、打印 | 前端 F 卡（协作者负责，未开始） |
 | `npm run build` | `.gitignore` 缺 `dist` 规则，属共享区未擅改；类型检查已覆盖编译 |
 | 真实召回质量与法律适用评估 | 需法学院队友用代表样例人工评阅，属业务审核范围 |
 

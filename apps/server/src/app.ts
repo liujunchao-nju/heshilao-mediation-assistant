@@ -22,6 +22,10 @@ import { createFakeModel } from './dev/fakeModel.js';
 import { createDeepSeekModel } from './model/deepseekModel.js';
 import type { RuleSummary } from './model/prompts.js';
 import type { ModelPort, ToolPort } from './ports.js';
+import { createRateLimiter, type RateLimiter, type RateLimitDecision } from './rateLimit.js';
+import {
+  createObservabilitySink, auditToEvent, type ObservabilitySink, type SafeEvent,
+} from './observability.js';
 
 export interface AppDeps {
   config: Config;
@@ -30,11 +34,20 @@ export interface AppDeps {
   store?: TaskStore;
   model?: ModelPort;
   tools?: ToolPort;
+  /** B7：可注入限额器与观测落点；测试用假时钟与快照断言 */
+  rateLimiter?: RateLimiter;
+  observability?: ObservabilitySink;
+  /** B7：从请求侧提取身份键（反代后的真实 IP），不信任客户端自报字段 */
+  clientKeyOf?: (req: { ip: string }) => string;
 }
 
 export interface AppHandle {
   app: FastifyInstance;
   store: TaskStore;
+  /** B7：暴露给定时任务与测试，用于限额窗口清理与脱敏事件快照 */
+  rateLimiter: RateLimiter;
+  observability: ObservabilitySink;
+  purgeExpired(): number;
 }
 
 export function buildApp(deps: AppDeps): AppHandle {
@@ -42,6 +55,13 @@ export function buildApp(deps: AppDeps): AppHandle {
   const rawRelease = deps.release === undefined ? DEV_RELEASE : deps.release;
   const bundle = normalizeRelease(rawRelease);
   const store = deps.store ?? new TaskStore({ ttlMs: config.taskTtlMs, deadlineMs: config.taskDeadlineMs });
+  const rateLimiter = deps.rateLimiter ?? createRateLimiter({
+    maxGlobalInFlight: config.maxGlobalInFlight,
+    maxPerClient: config.maxPerClientWindow,
+    windowMs: config.rateLimitWindowMs,
+  }, store.clock);
+  const observability = deps.observability ?? createObservabilitySink(config.observabilityCapacity);
+  const clientKeyOf = deps.clientKeyOf ?? ((req: { ip: string }) => req.ip || 'unknown');
 
   // 真实模型优先：配置齐全就用真实模型，否则回落假模型（开发态）。
   // 生产模式没有真实模型时一律拒绝，不允许用假模型冒充正式服务。
@@ -85,6 +105,43 @@ export function buildApp(deps: AppDeps): AppHandle {
     reply.code(500).send({ code: 'SERVICE_UNAVAILABLE', message: '服务内部错误。', retryable: true });
   });
 
+  /** B7：把限额拒绝转成脱敏事件 + 429；不含身份键，不消耗业务预算 */
+  function rejectLimited(decision: RateLimitDecision, startedAt: number): never {
+    observability.emit({
+      type: 'rate_limited',
+      outcome: 'rate_limited',
+      durationMs: Math.max(0, Math.floor(store.clock() - startedAt)),
+      ...(decision.reason ? { reasons: [decision.reason] } : {}),
+    } as SafeEvent);
+    const wait = decision.retryAfterMs ?? 1000;
+    throw new AppError('RATE_LIMITED', `请求过于频繁，请约 ${Math.ceil(wait / 1000)} 秒后重试。`, true);
+  }
+
+  /** B7：审理结果落一条脱敏信号；只带状态枚举与耗时，不带案情/回答/taskId */
+  function emitOutcome(outcome: SafeEvent['outcome'], startedAt: number, releaseId?: string): void {
+    observability.emit({
+      type: 'http_request',
+      outcome,
+      durationMs: Math.max(0, Math.floor(store.clock() - startedAt)),
+      ...(releaseId ? { releaseId } : {}),
+    } as SafeEvent);
+  }
+
+  /** B7：把应用错误映射成脱敏结果码，不读取 message（message 可能含检索片段） */
+  function outcomeFromError(err: unknown): SafeEvent['outcome'] {
+    const code = err instanceof AppError ? err.code : 'SERVICE_UNAVAILABLE';
+    const map: Record<string, SafeEvent['outcome']> = {
+      INVALID_REQUEST: 'invalid_request',
+      TASK_EXPIRED: 'task_expired',
+      TASK_CONFLICT: 'task_conflict',
+      REQUEST_TOO_LARGE: 'request_too_large',
+      RATE_LIMITED: 'rate_limited',
+      MODEL_UNAVAILABLE: 'model_unavailable',
+      SERVICE_UNAVAILABLE: 'service_unavailable',
+    };
+    return map[code] ?? 'service_unavailable';
+  }
+
   /** 生产模式必须有已审核且非空资料／规则的发布包，并已接入真实模型 */
   function requireRelease(): ReleaseBundle {
     if (config.mode === 'production' && !realModelReady(config)) {
@@ -105,97 +162,163 @@ export function buildApp(deps: AppDeps): AppHandle {
   }
 
   app.post('/api/analysis', async (req, reply) => {
-    const body = req.body as unknown;
-    if (!v.createRequest(body)) {
-      throw invalidRequest('请求不符合契约：' + v.describe(v.createRequest));
-    }
-    const { narrative } = body as { narrative: string };
-    if (!narrative.trim()) throw invalidRequest('案情描述不能为空。');
-
-    const rel = requireRelease();
-    const task = store.create({ narrative, releaseId: rel.releaseId, mode: config.mode });
-    const unlock = store.lock(task);
+    const startedAt = store.clock();
+    // B7：限额先于一切业务处理，被拒不计预算、不建任务
+    const limit = rateLimiter.acquire(clientKeyOf(req));
+    if (!limit.allowed) rejectLimited(limit, startedAt);
+    let outcome: SafeEvent['outcome'] = 'service_unavailable';
+    let releaseId: string | undefined;
     try {
-      const result = await advance(task, agentDeps);
-      const payload = toResponse(task, result);
-      reply.code(200).send(payload);
-      return reply;
+      const body = req.body as unknown;
+      if (!v.createRequest(body)) throw invalidRequest('请求不符合契约：' + v.describe(v.createRequest));
+      const { narrative } = body as { narrative: string };
+      if (!narrative.trim()) throw invalidRequest('案情描述不能为空。');
+
+      const rel = requireRelease();
+      releaseId = rel.releaseId;
+      const task = store.create({ narrative, releaseId: rel.releaseId, mode: config.mode });
+      const unlock = store.lock(task);
+      try {
+        const result = await advance(task, agentDeps);
+        // B7：引用校验审计落点，只带原因码与计数，不含材料正文或案情
+        observability.emit(auditToEvent(
+          task.lastAudit ?? { rejected: [], corrected: [], registeredBasis: [] },
+          rel.releaseId,
+          Math.max(0, Math.floor(store.clock() - startedAt)),
+        ) as SafeEvent);
+        const payload = toResponse(task, result);
+        outcome = result.kind === 'clarify' ? 'needs_clarification' : result.status;
+        reply.code(200).send(payload);
+        return reply;
+      } finally {
+        unlock();
+      }
+    } catch (err) {
+      outcome = outcomeFromError(err);
+      throw err;
     } finally {
-      unlock();
+      // 每个被限额放行的请求恰好落一条结果事件，且在释放并发槽之前完成
+      emitOutcome(outcome, startedAt, releaseId);
+      limit.release?.();
     }
   });
 
   app.post<{ Params: { taskId: string } }>('/api/analysis/:taskId/answers', async (req, reply) => {
-    const body = req.body as unknown;
-    if (!v.answerRequest(body)) {
-      throw invalidRequest('请求不符合契约：' + v.describe(v.answerRequest));
-    }
-    const { answers, clarificationId } = body as {
-      answers: { questionId: string; answer: string | null }[];
-      clarificationId: string;
-    };
-
-    const task = store.get(req.params.taskId);
-    assertSameRelease(task);
-
-    const cachedEntry = task.replays.get(clarificationId);
-    const allowedIds = cachedEntry
-      ? cachedEntry.questionIds
-      : (task.pending?.questions ?? []).map((q) => q.id);
-    const normalized = normalizeAnswers(answers, allowedIds);
-    const hash = hashAnswers(normalized);
-
-    // 先查重放缓存：上一轮已成功处理过的同一份内容要原样返回，
-    // 这时候 task.pending 已经清空，不能先被「没有待答问题」拦成 409。
-    if (cachedEntry) {
-      if (cachedEntry.hash !== hash) {
-        throw new AppError('TASK_CONFLICT', '同一轮的回答已提交过，内容不同不能覆盖。', false);
-      }
-      reply.code(200).send(cachedEntry.response);
-      return reply;
-    }
-
-    if (!task.pending) {
-      throw new AppError('TASK_CONFLICT', '该任务当前没有待回答的问题，可能已结束或已提交过。', false);
-    }
-    if (task.pending.clarificationId !== clarificationId) {
-      throw new AppError('TASK_CONFLICT', '提交的 clarificationId 不是当前轮次，请刷新后重试。', false);
-    }
-
-    const unlock = store.lock(task);
+    const startedAt = store.clock();
+    const limit = rateLimiter.acquire(clientKeyOf(req));
+    if (!limit.allowed) rejectLimited(limit, startedAt);
+    let outcome: SafeEvent['outcome'] = 'service_unavailable';
     try {
-      const questionsOfRound = task.pending.questions;
-      const round = task.round + 1;
-      for (const a of normalized) {
-        task.answers.push({ round, questionId: a.questionId, answer: a.answer });
-      }
-      task.round = round;
-      task.pending = undefined;
+      const body = req.body as unknown;
+      if (!v.answerRequest(body)) throw invalidRequest('请求不符合契约：' + v.describe(v.answerRequest));
+      const { answers, clarificationId } = body as {
+        answers: { questionId: string; answer: string | null }[];
+        clarificationId: string;
+      };
 
-      const result = await advance(task, agentDeps);
-      const payload = toResponse(task, result);
-      task.replays.set(clarificationId, {
-        hash,
-        response: payload,
-        questionIds: questionsOfRound.map((q) => q.id),
-      });
-      reply.code(200).send(payload);
-      return reply;
+      const task = store.get(req.params.taskId);
+      assertSameRelease(task);
+
+      const cachedEntry = task.replays.get(clarificationId);
+      const allowedIds = cachedEntry
+        ? cachedEntry.questionIds
+        : (task.pending?.questions ?? []).map((q) => q.id);
+      const normalized = normalizeAnswers(answers, allowedIds);
+      const hash = hashAnswers(normalized);
+
+      // 先查重放缓存：上一轮已成功处理过的同一份内容要原样返回，
+      // 这时候 task.pending 已经清空，不能先被「没有待答问题」拦成 409。
+      if (cachedEntry) {
+        if (cachedEntry.hash !== hash) {
+          throw new AppError('TASK_CONFLICT', '同一轮的回答已提交过，内容不同不能覆盖。', false);
+        }
+        outcome = task.status === 'pending' ? 'needs_clarification' : task.status;
+        reply.code(200).send(cachedEntry.response);
+        return reply;
+      }
+
+      if (!task.pending) {
+        throw new AppError('TASK_CONFLICT', '该任务当前没有待回答的问题，可能已结束或已提交过。', false);
+      }
+      if (task.pending.clarificationId !== clarificationId) {
+        throw new AppError('TASK_CONFLICT', '提交的 clarificationId 不是当前轮次，请刷新后重试。', false);
+      }
+
+      const unlock = store.lock(task);
+      try {
+        const questionsOfRound = task.pending.questions;
+        const round = task.round + 1;
+        for (const a of normalized) {
+          task.answers.push({ round, questionId: a.questionId, answer: a.answer });
+        }
+        task.round = round;
+        task.pending = undefined;
+
+        const result = await advance(task, agentDeps);
+        // B7：补问轮的引用审计同样落点，只带原因码与计数
+        observability.emit(auditToEvent(
+          task.lastAudit ?? { rejected: [], corrected: [], registeredBasis: [] },
+          task.releaseId,
+          Math.max(0, Math.floor(store.clock() - startedAt)),
+        ) as SafeEvent);
+        const payload = toResponse(task, result);
+        task.replays.set(clarificationId, {
+          hash,
+          response: payload,
+          questionIds: questionsOfRound.map((q) => q.id),
+        });
+        outcome = result.kind === 'clarify' ? 'needs_clarification' : result.status;
+        reply.code(200).send(payload);
+        return reply;
+      } finally {
+        unlock();
+      }
+    } catch (err) {
+      outcome = outcomeFromError(err);
+      throw err;
     } finally {
-      unlock();
+      emitOutcome(outcome, startedAt);
+      limit.release?.();
     }
   });
 
-  app.get('/api/health', async () => ({
-    ok: true,
-    mode: config.mode,
-    releaseId: bundle ? bundle.releaseId : null,
-    releaseReviewed: bundle ? bundle.reviewed : false,
-    model: realModelReady(config) ? 'real' : 'fake',
-    tasks: store.size(),
-  }));
+  /** B7：健康检查增强。只暴露可聚合的脱敏信号，不含身份键、案情、回答、密钥、taskId */
+  app.get('/api/health', async () => {
+    const events = observability.snapshot();
+    const byOutcome: Record<string, number> = {};
+    let rateLimited = 0;
+    let citationAudits = 0;
+    let sensitiveDropped = observability.droppedCount();
+    for (const e of events) {
+      if (e.type === 'http_request') byOutcome[e.outcome] = (byOutcome[e.outcome] ?? 0) + 1;
+      if (e.type === 'rate_limited') rateLimited += 1;
+      if (e.type === 'citation_audit') citationAudits += 1;
+    }
+    return {
+      ok: true,
+      mode: config.mode,
+      releaseId: bundle ? bundle.releaseId : null,
+      releaseReviewed: bundle ? bundle.reviewed : false,
+      model: realModelReady(config) ? 'real' : 'fake',
+      tasks: store.size(),
+      // B7 脱敏聚合信号：全是计数，不回显任何事件明细或身份键
+      limits: {
+        globalInFlight: rateLimiter.inFlight(),
+        maxGlobalInFlight: config.maxGlobalInFlight,
+        maxPerClient: config.maxPerClientWindow,
+        windowMs: config.rateLimitWindowMs,
+      },
+      telemetry: {
+        requestOutcomes: byOutcome,
+        rateLimited,
+        citationAudits,
+        sensitiveDropped,
+        buffer: events.length,
+      },
+    };
+  });
 
-  return { app, store };
+  return { app, store, rateLimiter, observability, purgeExpired: () => store.purgeExpired() };
 }
 
 type AdvanceResult = Awaited<ReturnType<typeof advance>>;

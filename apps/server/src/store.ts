@@ -11,6 +11,7 @@
 import { AppError } from './errors.js';
 import { emptyRuleState, type RuleState } from './rules.js';
 import type { Material } from './ports.js';
+import type { CitationAudit } from './citations.js';
 
 export type Status = 'needs_clarification' | 'completed' | 'risk_priority' | 'limited';
 
@@ -51,6 +52,8 @@ export interface Task {
   materials: Material[];
   /** B3：跨请求累积的已命中规则与效果；后续模型漏报也不得丢失 */
   ruleState: RuleState;
+  /** B7：最近一轮 advance 的引用校验审计（只含 ID/原因码），供脱敏可观测落点读取 */
+  lastAudit?: CitationAudit;
 }
 
 export interface StoreOptions {

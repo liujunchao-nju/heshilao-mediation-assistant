@@ -1,10 +1,11 @@
 /**
  * 启动入口。
  *
- * B6 阶段说明（必须如实告知）：
- *  - 生产模式只载入通过受控审核记录与内容指纹校验的正式发布包；无包或校验失败即 503；
- *  - 开发模式默认用开发模拟包，设置 HESHILAO_USE_APPROVED_RELEASE=1 可演练正式包；
- *  - 真实模型需配置 HESHILAO_LLM_KEY 与 HESHILAO_LLM_MODEL，否则用假模型（开发态）。
+ * B7 可准备部分说明（必须如实告知）：
+ *  - 进程内限额（全局并发 + 单客户端滑动窗口）与脱敏可观测落点已接线；
+ *  - 这是**单进程**实现，多实例部署必须换成共享存储，否则各实例各算一份；
+ *  - 公网部署、HTTPS、可信代理 IP 解析、前端联调、正式资料审核均未做（B7 剩余部分）；
+ *  - 日志只输出计数与状态，不记录案情、回答、模型原文、密钥、taskId 或客户端身份键。
  */
 
 import path from 'node:path';
@@ -38,11 +39,13 @@ if (config.mode === 'production' || config.useApprovedRelease) {
   releaseNote = `${DEV_RELEASE.releaseId}（未审核，开发模拟）`;
 }
 
-const { app, store } = buildApp({ config, release });
+const { app, store, rateLimiter, observability, purgeExpired } = buildApp({ config, release });
 
+/** 定时清理：过期任务与限额空桶，都是计数，不打印任何身份或案情 */
 const purge = setInterval(() => {
-  const n = store.purgeExpired();
-  if (n > 0) console.log(`[清理] 过期任务 ${n} 个`);
+  const tasks = purgeExpired();
+  const buckets = rateLimiter.prune();
+  if (tasks > 0 || buckets > 0) console.log(`[清理] 过期任务 ${tasks} 个，限额空桶 ${buckets} 个`);
 }, 60_000);
 purge.unref();
 
@@ -53,6 +56,8 @@ console.log(`  地址：http://${config.host}:${config.port}/`);
 console.log(`  模式：${config.mode}${config.mode === 'development' && !config.useApprovedRelease ? '（开发模拟资料与规则，不代表法律结论）' : ''}`);
 console.log(`  模型：${realModelReady(config) ? `真实模型 ${config.llmModel}` : '假模型（未配置 HESHILAO_LLM_KEY / HESHILAO_LLM_MODEL）'}`);
 console.log(`  资料版本：${releaseNote}`);
+console.log(`  限额：全局并发 ${config.maxGlobalInFlight}，单客户端 ${config.maxPerClientWindow}/${config.rateLimitWindowMs}ms（单进程；多实例需共享存储）`);
+console.log(`  观测：脱敏事件缓冲 ${config.observabilityCapacity}，已丢弃可疑事件 ${observability.droppedCount()} 条`);
 console.log('  接口：POST /api/analysis ｜ POST /api/analysis/{taskId}/answers ｜ GET /api/health');
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {

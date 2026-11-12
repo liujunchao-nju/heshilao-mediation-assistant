@@ -52,6 +52,16 @@ export interface Config {
   releasesDir: string;
   /** B6：开发态是否也载入正式发布包（默认只用开发模拟包） */
   useApprovedRelease: boolean;
+
+  /* ---------- B7 可准备部分：限额与脱敏可观测 ---------- */
+  /** 全局同时在处理的请求上限 */
+  maxGlobalInFlight: number;
+  /** 单身份键在窗口内的请求上限 */
+  maxPerClientWindow: number;
+  /** 单客户端滑动窗口长度（毫秒） */
+  rateLimitWindowMs: number;
+  /** 脱敏事件环形缓冲容量 */
+  observabilityCapacity: number;
 }
 
 function intFromEnv(name: string, fallback: number): number {
@@ -97,6 +107,10 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     maxToolRequestsPerCall: intFromEnv('HESHILAO_MAX_TOOL_REQUESTS', 3),
     releasesDir: process.env.HESHILAO_RELEASES_DIR || 'content/releases',
     useApprovedRelease: (process.env.HESHILAO_USE_APPROVED_RELEASE || '').toLowerCase() === '1',
+    maxGlobalInFlight: intFromEnv('HESHILAO_MAX_GLOBAL_INFLIGHT', 8),
+    maxPerClientWindow: intFromEnv('HESHILAO_MAX_PER_CLIENT', 30),
+    rateLimitWindowMs: intFromEnv('HESHILAO_RATE_WINDOW_MS', 60_000),
+    observabilityCapacity: intFromEnv('HESHILAO_OBSERVABILITY_CAPACITY', 200),
   };
   return { ...base, ...overrides };
 }
