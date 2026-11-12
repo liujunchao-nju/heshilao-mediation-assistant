@@ -465,12 +465,12 @@ test('决策不合契约时允许一次带修正提示的有界重试，重试�
   assert.equal(task.budget.modelCalls, 2, '重试照样计入任务预算');
 });
 
-test('已有材料还反复请求检索：提示一次成文，再犯即报错', async () => {
+test('已有材料仍允许后续检索，但反复请求工具由轮次/预算上限终止（不靠 materials 非空阻断）', async () => {
   let calls = 0;
   const model: ModelPort = {
     async decide(input: DecideInput): Promise<ModelDecision> {
       calls += 1;
-      if (input.materials.length === 0) return toolDecision();
+      // 无论是否已取得材料都继续要求检索（模拟失控循环）
       return toolDecision();
     },
   };
@@ -479,10 +479,13 @@ test('已有材料还反复请求检索：提示一次成文，再犯即报错',
   const res = await h.app.inject({
     method: 'POST', url: '/api/analysis', payload: { narrative: '楼上漏水' },
   });
+  // R3：首次检索后已取得材料，模型再次要检索时仍被允许执行（非「materials 非空即阻断」）
+  assert.ok(calls >= 2, '已取得材料后模型仍应被允许继续检索，而非立即阻断');
+  // 防循环改由轮次/预算上限负责：反复请求工具最终被中止为可重试的服务错误
   assert.equal(res.statusCode, 503);
-  assert.equal(res.json().code, 'MODEL_UNAVAILABLE');
-  assert.equal(res.json().retryable, false);
-  assert.match(res.json().message, /反复要求检索/);
+  assert.equal(res.json().code, 'SERVICE_UNAVAILABLE');
+  assert.equal(res.json().retryable, true);
+  assert.match(res.json().message, /工具调用轮次过多|检索次数已达上限/);
 });
 
 /* ------------------------------------------------------------------ *

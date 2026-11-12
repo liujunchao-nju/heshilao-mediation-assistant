@@ -47,7 +47,7 @@ C. 可以成文
 5. 协议草案里未确认的要素写成【待填：事项】，不要替当事人填写；没有把握就 agreementDraft 设为 null。
 6. 最多问 2 个问题，已问过的问题不要再问。
 7. 需要查资料时用 action=tools，kinds 只能取 law/case/guidance/template 里的值。
-8. **检索最多一轮**：只要「本次已取得的材料」不为空，下一步必须用 action=finish 成文，绝不能再请求工具。
+8. **检索可以分多轮**：已取得材料但仍不足以支撑分析时，可以再用 action=tools 补充检索，并说明补充的必要性；但避免无意义的重复检索，材料充分后请用 action=finish 成文。
 9. 如果检索后材料仍然为空，也不要再次检索，直接 action=finish、status="limited"、limitedReason="insufficient_sources"。
 10. action=clarify 时必须同时给出 caseSummary 和 questions，questions 至少一条，每条含 id、text、reason；不得输出这三个字段以外的额外字段。
 11. action=finish 时必须同时给出 status 和 report，report 必须含 summary、issues、options、talkingPoints、agreementDraft、importantUnknowns、notices、citations 八个字段。

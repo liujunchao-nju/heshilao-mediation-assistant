@@ -102,8 +102,6 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
   task.lastAudit = audit;
   /** 有界修正：模型输出不合契约时，最多带修正提示重试一次 */
   let repairHint: string | undefined;
-  /** 已有材料后仍要求检索，最多提示一次 */
-  let composeReminderSent = false;
 
   for (let hop = 0; hop <= MAX_TOOL_HOPS; hop += 1) {
     if (task.budget.modelCalls >= deps.config.maxModelCallsPerTask) {
@@ -159,19 +157,6 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
     }
 
     if (decision.action === 'tools') {
-      if (materials.length > 0) {
-        // 已有材料还要求检索：提示一次直接成文；再犯就是模型没有收敛
-        if (composeReminderSent) {
-          throw new AppError(
-            'MODEL_UNAVAILABLE',
-            '模型在已取得材料的情况下仍反复要求检索，本次分析未完成。',
-            false,
-          );
-        }
-        composeReminderSent = true;
-        repairHint = '你已经取得材料，请直接用 action=finish 成文，不要再请求工具。';
-        continue;
-      }
       if (decision.requests.length > deps.config.maxToolRequestsPerCall) {
         throw new AppError('MODEL_UNAVAILABLE', '模型单次请求的工具条数超过上限。', false);
       }
@@ -186,6 +171,12 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
           arguments: req.arguments as unknown as Record<string, unknown>,
         });
         registerMaterials(found, task, materials, audit);
+      }
+      // R3：已取得材料（含规则依据登记）仍允许有理由的后续检索；
+      // 防循环改由 task.budget.toolCalls 预算负责，不再以 materials 非空直接阻断。
+      // 仅在已存在材料时软提示模型评估充分性，不强制阻断检索。
+      if (materials.length > 0) {
+        repairHint = '你已经取得材料，请评估是否充分；如确需补充检索请说明必要性，否则用 action=finish 成文。';
       }
       continue;
     }
