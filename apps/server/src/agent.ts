@@ -185,10 +185,26 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
     }
 
     if (decision.action === 'clarify') {
+      // R5：追问轮数上限由后台强制，不信任模型自行遵守提示词
+      if (task.round >= deps.config.maxClarificationRounds) {
+        return clarificationCapReport(task);
+      }
       task.caseSummary = decision.caseSummary;
-      const questions = decision.questions.slice(0, deps.config.maxQuestionsPerRound).map((q) => ({
-        id: q.id, text: q.text, reason: q.reason,
-      }));
+      // R5：本轮问题 ID 必须唯一，且不得与已问过的问题重复
+      const askedIds = new Set(task.answers.map((a) => a.questionId));
+      const seenIds = new Set<string>();
+      const questions = decision.questions
+        .filter((q) => {
+          if (!q.id || seenIds.has(q.id) || askedIds.has(q.id)) return false;
+          seenIds.add(q.id);
+          return true;
+        })
+        .slice(0, deps.config.maxQuestionsPerRound)
+        .map((q) => ({ id: q.id, text: q.text, reason: q.reason }));
+      if (questions.length === 0) {
+        // 模型未给出有效新问题：视为已达可问范围，按已确认事实收尾
+        return clarificationCapReport(task);
+      }
       return {
         kind: 'clarify',
         caseSummary: decision.caseSummary,
@@ -360,6 +376,38 @@ function ruleDrivenReport(
     ...(status === 'limited'
       ? { limitedReason: outcome.limitedReason ?? 'stopped_by_rule' as LimitedReason }
       : {}),
+  };
+}
+
+/**
+ * R5：追问轮数达到服务端上限、或模型未给出有效新问题时，
+ * 不再信任模型继续 clarify，而是按已确认事实收尾为 limited 终态。
+ * 这与提示词自律无关——后台强制，模型无法靠「再问一轮」绕过上限。
+ */
+function clarificationCapReport(task: Task): AdvanceResult {
+  if (!task.caseSummary) task.caseSummary = truncate(task.narrative, 60);
+  const report: Report = {
+    summary: `【事实不足】已按服务端上限完成追问，仍未能形成完整分析：${task.caseSummary}`,
+    issues: [],
+    options: [],
+    talkingPoints: [],
+    agreementDraft: null,
+    importantUnknowns: [],
+    notices: [
+      {
+        level: 'info',
+        text: '已按服务端上限完成多轮追问，模型仍未给出可成文的结论，暂以「事实不足」收尾；建议补充关键事实后重新发起分析。',
+        citationIds: [],
+      },
+    ],
+    citations: [],
+  };
+  return {
+    kind: 'report',
+    caseSummary: task.caseSummary,
+    status: 'limited',
+    report,
+    limitedReason: 'insufficient_information',
   };
 }
 
