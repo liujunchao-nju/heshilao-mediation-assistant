@@ -86,10 +86,11 @@ export function mergeRuleState(state: RuleState, resolution: RuleResolution): Ru
   const notices: RuleNotice[] = [...state.notices];
   for (const r of resolution.active) {
     if (r.effect === 'urgent' || r.effect === 'stop' || r.effect === 'limit') {
+      // RR5：规则通知携带本规则已取得、经校验的依据（basisIds），不依赖模型重复引用
       notices.push({
         level: r.effect === 'urgent' ? 'urgent' : 'important',
         text: r.instruction,
-        citationIds: [],
+        citationIds: [...r.basisIds],
       });
     }
   }

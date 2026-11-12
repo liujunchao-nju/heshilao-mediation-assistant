@@ -26,6 +26,31 @@ const MAT_A = {
   metadata: { effectStatus: 'current', effectiveFrom: '2021-01-01', jurisdiction: '全国' },
 } as const;
 
+/** RR5：规则依据材料（limit 规则的 basisIds 指向它） */
+const MAT_B = {
+  id: 'MAT-B',
+  kind: 'law',
+  title: '规则依据材料B',
+  locator: '规则依据定位',
+  excerpt: '依据片段',
+  sourceText: '依据完整原文',
+  releaseId: RID,
+  metadata: { effectStatus: 'current', effectiveFrom: '2021-01-01', jurisdiction: '全国' },
+} as const;
+
+const RULE_LIMIT = {
+  id: 'R-LIMIT',
+  group: 'report',
+  title: '限额规则',
+  instruction: '超出法定限额的部分不予支持',
+  effect: 'limit',
+  basisIds: ['MAT-B'],
+  example: '',
+  status: 'reviewed',
+  reviewedBy: 'rr-reviewer',
+  reviewedOn: '2026-11-12',
+} as const;
+
 interface Harness {
   app: ReturnType<typeof buildApp>['app'];
   store: TaskStore;
@@ -385,4 +410,49 @@ test('RR4-b: 超轮后模型仍坚持追问且无有效问题 → 技术失败 5
   });
   assert.equal(ansRes.statusCode, 503, '模型无法在剩余预算内成文应返回技术失败 503');
   t.diagnostic(JSON.stringify({ calls, statusCode: ansRes.statusCode }));
+});
+
+test('RR5: 命中 limit 规则时，后台通知携带该规则已取得、经校验的依据，不依赖模型引用', async (t) => {
+  const h = harness(
+    async () => ({
+      action: 'finish',
+      matchedRuleIds: ['R-LIMIT'],
+      status: 'completed',
+      report: {
+        summary: 'RR5 摘要',
+        issues: [],
+        options: [],
+        talkingPoints: [],
+        agreementDraft: null,
+        importantUnknowns: [],
+        // 模型不主动给规则通知，也不引用 MAT-B
+        notices: [],
+        citations: [],
+      },
+    }),
+    {
+      release: {
+        releaseId: RID,
+        reviewed: false,
+        developmentOnly: true,
+        knowledge: [MAT_A, MAT_B],
+        rules: [RULE_LIMIT],
+        readiness: ['rr'],
+      },
+    },
+  );
+
+  const body = await create(h);
+  assert.equal(body.status, 'limited', '命中 limit 规则后状态应为 limited');
+  const notices: any[] = body.report.notices ?? [];
+  const ruleNotice = notices.find((n) => typeof n.text === 'string' && n.text.includes('超出法定限额'));
+  assert.ok(ruleNotice, '应注入 limit 规则的通知（模型未自带也要强制注入）');
+  assert.deepEqual(ruleNotice.citationIds, ['MAT-B'], '规则通知应携带该规则已取得、经校验的依据 MAT-B');
+  assert.ok(
+    body.report.citations.some((c: any) => c.id === 'MAT-B'),
+    '报告 citations 应包含规则依据 MAT-B，即使模型未引用',
+  );
+  t.diagnostic(
+    JSON.stringify({ status: body.status, notices, citations: body.report.citations.map((c: any) => c.id) }),
+  );
 });

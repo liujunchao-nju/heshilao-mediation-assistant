@@ -266,7 +266,8 @@ function finishReport(
   audit: CitationAudit,
 ): AdvanceResult {
   const modelReport = decision.report;
-  const ids = collectCitationIds(modelReport);
+  // RR5：规则依据由后台受控读取并登记为本任务材料，纳入引用校验与公开 citations，不依赖模型重复引用
+  const ids = [...collectCitationIds(modelReport), ...task.ruleState.basisIds];
   const { citations, validIds } = buildCitations(ids, materials, bundle, task, audit);
 
   // RR1（R6 强化）：依赖被拒引用的结论不能「只删 id 当成功」，更不能靠其它有效引用替它背书。
@@ -330,12 +331,14 @@ function finishReport(
     if (outcome.clearAgreement) report.agreementDraft = null;
     // R8：规则的 instruction（limit / urgent / stop）必须进入报告 notices，
     // 即使模型未在 report.notices 中自带该规则提示也强制注入（按文案去重）。
+    // RR5：注入的通知携带本通知对应规则的 basisIds（mergeRuleState 已填），而不是笼统的全部 basis，
+    // 保证「各通知与其规则依据正确对应」，且不依赖模型重复引用。
     for (const n of outcome.notices) {
       if (!report.notices.some((x) => x.text === n.text)) {
         report.notices.push({
           level: n.level,
           text: n.text,
-          citationIds: filterCitationIds(task.ruleState.basisIds, validIds),
+          citationIds: filterCitationIds(n.citationIds, validIds),
         });
       }
     }
@@ -368,10 +371,11 @@ function ruleDrivenReport(
 ): AdvanceResult {
   if (!task.caseSummary) task.caseSummary = truncate(task.narrative, 60);
   const { citations, validIds } = buildCitations(state.basisIds, materials, bundle, task, audit);
+  // RR5：每条规则通知携带其自身规则的 basisIds，保证通知与依据一一对应
   const notices = outcome.notices.map((n) => ({
     level: n.level,
     text: n.text,
-    citationIds: filterCitationIds(state.basisIds, validIds),
+    citationIds: filterCitationIds(n.citationIds, validIds),
   }));
   if (outcome.status === 'risk_priority' && !notices.some((n) => n.level === 'urgent')) {
     notices.push({
