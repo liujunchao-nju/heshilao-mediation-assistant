@@ -93,6 +93,9 @@ function validateToolRequest(req: { name: string; arguments: unknown }): void {
 
 export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResult> {
   const now = deps.now ?? (() => Date.now());
+  // R4：处理时限是「单次服务端处理」预算，在每次 advance 入口按当前时刻重置，
+  // 与任务级 TTL(expiresAt，用户补答窗口) 解耦；不再用「任务创建起算」误杀用户补答。
+  task.deadlineAt = now() + deps.config.taskDeadlineMs;
   // 材料与规则状态都挂在 Task 上：补问后的下一轮仍能引用上一轮取得的依据，
   // 且上一轮命中的风险不会因为后续模型漏报而消失。
   const materials = task.materials;
