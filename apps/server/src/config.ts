@@ -92,7 +92,9 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     maxModelCallsPerTask: intFromEnv('HESHILAO_MAX_MODEL_CALLS', 8),
     maxToolCallsPerTask: intFromEnv('HESHILAO_MAX_TOOL_CALLS', 8),
     maxQuestionsPerRound: intFromEnv('HESHILAO_MAX_QUESTIONS', 2),
-    maxClarificationRounds: intFromEnv('HESHILAO_MAX_ROUNDS', 2),
+    // RR3（R5 及产品交接）：首版整个任务最多一轮追问、共 0–2 题；回答/跳过后不再返回新一轮问题。
+    // 后台策略约束默认启动值与配置边界，故默认改为 1（如需放宽由 HESHILAO_MAX_ROUNDS 显式配置）。
+    maxClarificationRounds: intFromEnv('HESHILAO_MAX_ROUNDS', 1),
     llmBaseUrl: (process.env.HESHILAO_LLM_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/+$/, ''),
     llmModel: process.env.HESHILAO_LLM_MODEL || '',
     llmApiKey: process.env.HESHILAO_LLM_KEY || '',

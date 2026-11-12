@@ -236,3 +236,50 @@ test('RR2-C: 旧版纯字符串话术/协议草案向后兼容，应原样保留
   assert.equal(body.report.agreementDraft, '甲方必须于三日内支付12345元', '纯字符串协议草案应原样保留');
   t.diagnostic(JSON.stringify({ talkingPoints: body.report.talkingPoints, agreementDraft: body.report.agreementDraft }));
 });
+
+test('RR3: 首版最多一轮追问；答完 q-1 后模型再问 q-2 必须收尾为 limited，不再返回 needs_clarification', async (t) => {
+  let calls = 0;
+  const h = harness(
+    async () => {
+      calls++;
+      if (calls === 1) {
+        return {
+          action: 'clarify',
+          matchedRuleIds: [],
+          caseSummary: 'RR3 案情',
+          questions: [{ id: 'q-1', text: '问题一', reason: '理由一' }],
+        };
+      }
+      // 第二轮：模型试图再问 q-2，但首版只允许一轮（maxClarificationRounds 默认 1）
+      return {
+        action: 'clarify',
+        matchedRuleIds: [],
+        caseSummary: 'RR3 案情',
+        questions: [{ id: 'q-2', text: '问题二', reason: '理由二' }],
+      };
+    },
+  );
+
+  const createBody = await create(h);
+  assert.equal(createBody.status, 'needs_clarification', '首轮应返回 needs_clarification');
+  assert.ok(
+    Array.isArray(createBody.questions) && createBody.questions.length === 1 && createBody.questions[0].id === 'q-1',
+    '首轮应只问 q-1',
+  );
+
+  const ansRes = await h.app.inject({
+    method: 'POST',
+    url: `/api/analysis/${createBody.taskId}/answers`,
+    payload: { clarificationId: createBody.clarificationId, answers: [{ questionId: 'q-1', answer: '是' }] },
+  });
+  assert.equal(ansRes.statusCode, 200, '补答应返回 200：' + JSON.stringify(ansRes.json()).slice(0, 300));
+  const ansBody = ansRes.json();
+  assert.equal(
+    ansBody.status,
+    'limited',
+    '答完 q-1 后模型再追问必须收尾为 limited，而非再次 needs_clarification',
+  );
+  assert.ok(ansBody.report, '应返回报告');
+  assert.equal(ansBody.limitedReason, 'insufficient_information', '超轮收尾原因应为 insufficient_information');
+  t.diagnostic(JSON.stringify({ calls, status: ansBody.status, limitedReason: ansBody.limitedReason }));
+});
