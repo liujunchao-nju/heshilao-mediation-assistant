@@ -1,7 +1,8 @@
 # v1 后端（apps/server）
 
-状态：**B2 已完成接口骨架，模型与工具都是假的，资料是开发模拟包。**
+状态：**B2 接口骨架 + B1 独立资料检索模块已完成；服务的默认工具仍是假的，资料是开发模拟包。**
 本目录不产生任何真实法律意见，`mode` 恒为 `development`，页面上必须持续显示开发提示。
+B1 的 `createKnowledgeTools().asToolPort()` 已备好，但按任务卡范围**尚未接进 `app.ts` 默认依赖**，接线属 B3。
 
 ## 现在能做什么
 
@@ -50,11 +51,32 @@ node apps/server/dist/index.js
 ## 测试
 
 ```powershell
-npm --workspace @heshilao/server run test        # 15 项行为验收
-npm --workspace @heshilao/server run typecheck   # 含测试的类型检查
+npm --workspace @heshilao/server run test        # 30 项验收（B2 15 + B1 15）
+npm --workspace @heshilao/server run typecheck   # 含测试与脚本的类型检查
 ```
 
-测试用 `fastify.inject` 走完整路由，不占端口；每个成功响应与错误体都按 Schema 逐条校验。
+B1 的资料迁移体检与检索探针（仓库根目录执行，完整私有语料只在本机、不入库）：
+
+```powershell
+npm exec tsx apps/server/scripts/b1_gaps.ts -- --data-dir demo/data --label "仓库占位语料" --out docs/协作约定/资料缺项_B1.md
+npm exec tsx apps/server/scripts/b1_probe.ts -- --data-dir demo/data
+# 对完整语料：把 --data-dir 指向参赛包 demo/data；只打印内部 ID 与覆盖率，不打印案例正文
+```
+
+## 资料层（B1）
+
+| 文件 | 作用 |
+|---|---|
+| `src/content/legacySource.ts` | 在 `node:vm` 沙箱读旧 JS，归一成统一记录，生成稳定 ID 与缺项 |
+| `src/content/catalog.ts` | bigram 索引、口语改写、最低分阈值、`coverage` 判定 |
+| `src/tools/toolResult.ts` | 投影成 `tool.schema.json` 的 Result 并用 Ajv 校验；提供 `asToolPort()` |
+| `src/content/fixtures.ts` | 字段齐全的虚构开发样例，全部带「开发模拟·虚构」标记 |
+| `tests/b1.test.ts` | 独立目录加载、ID 稳定与不撞号、结果契约、口语/混合/范围外检索 |
+
+说明文档：[资料映射_v1](../../docs/协作约定/资料映射_v1.md)（字段口径唯一来源）、[资料缺项_B1](../../docs/协作约定/资料缺项_B1.md)、[交接_B1](../../docs/协作约定/交接_B1.md)（含旧字段实测附录）。
+迁移资料一律 `draft`；**按 1b4571e 的 C1，案例不把 `facts/issues/outcome` 拼成 `sourceText`**，原文与元数据已按 1b4571e 的 C1 补录（见 `tools/content/README.md`）；仍有 68 条案例缺独立原文、法条改用法规级施行日期。缺项者 strict 检索时不进入结果。
+
+完整私有语料体检结论：**合法 tool Result = 2257 / 2325**（补录前 19）。剩余 68 条缺独立原文，需回原始发布页核对；补录内容仍是 `draft`，不等于已审核。
 
 ## 字段从哪来
 
@@ -70,7 +92,7 @@ npm --workspace @heshilao/server run typecheck   # 含测试的类型检查
 | 没做 | 原因 |
 |---|---|
 | 接真实 DeepSeek | B4。`src/ports.ts` 的 `ModelPort` 就是为换实现留的接口 |
-| 真实检索 | B1。当前 `src/dev/fakeTools.ts` 只从开发资料包取数 |
+| 真实检索模块 | B1 已交付独立模块与测试，但**未接线**到服务默认依赖，接线属 B3 |
 | 规则动作（urgent / stop / limit） | B3。风险优先状态因此本卡不产出 |
 | 受控联网 | B5，且需正式来源白名单 |
 | 正式发布包与维护工具 | B6。现在只有 `src/content/devRelease.ts`，标题里带「开发模拟」 |

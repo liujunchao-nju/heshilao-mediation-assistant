@@ -74,7 +74,9 @@ const CASE_COLS = [
   ['备注', '可空。内部说明'],
   ['案件类型', '自动推导：民事 / 刑事 / 行政 / 执行 / 国家赔偿。由案由与关键词判定，发布时重算为准'],
   ['审级', '自动推导：一审 / 二审 / 再审 / 执行 / 执行异议 / 执行复议 / 执行监督 / 破产 / 国家赔偿。由原案号与案号类型判定，无案号则留空'],
-  ['省份', '自动推导：由审理法院名提取省级行政区，提取不到留空']
+  ['省份', '自动推导：由审理法院名提取省级行政区，提取不到留空'],
+  ['案例完整原文', '可空但关键。**独立保存官方发布稿完整正文，逐字保留**，不得用基本案情/争议焦点/裁判要旨拼接冒充，也不得写入人工整理的争点或口语改写'],
+  ['原文位置', '可空。记录该原文的来源文件与核对依据；缺失时该条保持草稿并列缺项']
 ];
 
 const LAW_COLS = [
@@ -87,7 +89,10 @@ const LAW_COLS = [
   ['来源', '必填。如「国家法律法规数据库」'],
   ['审核状态', '必填。草稿 / 已审核 / 停用'],
   ['更新时间', '必填。YYYY-MM-DD'],
-  ['备注', '可空']
+  ['备注', '可空'],
+  ['施行日期', '可空。YYYY-MM-DD。取自法规正文「本法自…起施行」，不得凭记忆填写；提取不到就留空'],
+  ['管辖', '可空。全国 / 省级行政区。按法规分类与名称填写，推不出留空'],
+  ['日期来源', '可空。记录提取所用法规文件名与原文句子，便于复核']
 ];
 
 const CASE_TYPES = ['参考案例', '典型案例', '调解案例'];
@@ -122,6 +127,7 @@ function readAll() {
       '裁判日期': DATE_RE.test(c.d || '') ? c.d : '',
       '关键词': (c.k || []).join('；'), '争议焦点': c.f || '', '焦点置信度': c.fc || '',
       '基本案情': c.b || '', '裁判要旨': c.r || '',
+      '案例完整原文': c.full || '', '原文位置': c.srcLoc || '',
       '来源': c._src || '人民法院案例库 参考案例', '审核状态': '已审核',
       '更新时间': DATE_RE.test(c.d || '') ? c.d : '2026-11-11',
       '备注': (c.gd ? '指导性案例' : '') + (DATE_RE.test(c.d || '') ? '' : '｜原日期字段：' + oneLine(c.d))
@@ -140,7 +146,8 @@ function readAll() {
       '争议焦点': '', '焦点置信度': '', '基本案情': c.b || '', '裁判要旨': c.r || '',
       '来源': c.src || '最高人民法院典型案例', '审核状态': '已审核',
       '更新时间': '2026-11-11',
-      '备注': '原始案号：' + (c.no || '无') + (DATE_RE.test(c.d || '') ? '' : '｜原日期字段：' + oneLine(c.d))
+      '备注': '原始案号：' + (c.no || '无') + (DATE_RE.test(c.d || '') ? '' : '｜原日期字段：' + oneLine(c.d)),
+      '案例完整原文': c.full || '', '原文位置': c.srcLoc || ''
     });
   });
 
@@ -152,14 +159,17 @@ function readAll() {
       '争议焦点': '', '焦点置信度': '', '基本案情': c.f || '', '裁判要旨': '',
       '来源': '人民法院多元解纷案例库', '审核状态': '已审核',
       '更新时间': DATE_RE.test(c.d || '') ? c.d : '2026-11-11',
-      '备注': DATE_RE.test(c.d || '') ? '' : '原日期字段：' + oneLine(c.d)
+      '备注': DATE_RE.test(c.d || '') ? '' : '原日期字段：' + oneLine(c.d),
+      '案例完整原文': c.full || '', '原文位置': c.srcLoc || ''
     });
   });
 
   const lawRows = Object.keys(w.LAWS || {}).map(code => ({
     '内部编号': code, '法规名称': w.LAWS[code].n, '条号': w.LAWS[code].a,
     '条文原文': w.LAWS[code].t, '效力状态': w.LAWS[code].eff, '所属类别': w.LAWS[code].cat,
-    '来源': '国家法律法规数据库', '审核状态': '已审核', '更新时间': '2026-11-11', '备注': ''
+    '来源': '国家法律法规数据库', '审核状态': '已审核', '更新时间': '2026-11-11', '备注': '',
+    '施行日期': w.LAWS[code].effFrom || '', '管辖': w.LAWS[code].jur || '',
+    '日期来源': w.LAWS[code].dateSrc || ''
   }));
 
   return { rows, lawRows };
@@ -261,12 +271,15 @@ function buildArtifacts(rows, lawRows, skipIds) {
     const no = g('原案号'), nt = g('案号类型'), d = g('裁判日期');
     const k = g('关键词').split(/[；;]/).map(x => x.trim()).filter(Boolean);
     const f = g('争议焦点'), fc = g('焦点置信度'), b = g('基本案情'), ra = g('裁判要旨');
+    /* C1：独立完整原文，绝不拿 b / f / ra 拼造；为空则该条保持 draft 并列缺项 */
+    const full = g('案例完整原文'), srcLoc = g('原文位置');
     const type = g('资料类型');
     /* 三个可筛选维度：案件类型、审级、省份。推导不出就是空，不猜。 */
     const tp = g('案件类型'), lv = g('审级'), pv = g('省份');
 
     if (type === '参考案例') {
       const rec = { id, t, c, ct, no, d, k, f, fc, b, r: ra };
+      if (full) { rec.full = full; rec.srcLoc = srcLoc; }
       if (tp || lv || pv) { rec.tp = tp; rec.lv = lv; rec.pv = pv; }
       if (id.indexOf('指导性案例') === 0) { rec.gd = 1; rec._src = '最高人民法院指导性案例'; }
       cases.push(rec);
@@ -278,9 +291,13 @@ function buildArtifacts(rows, lawRows, skipIds) {
       const orig = id.indexOf('TYP-') === 0 ? origClean : (no || origClean);
       /* k 必须带上：典型案例原本没有关键词，检索时只能用标题与案情匹配；
          补上后才能在「案例自身关键词出现在原文中」这条通路里被召回。 */
-      typical.push({ src: g('来源') || '最高人民法院典型案例', t, b, r: ra, d, no: orig, nt, c: '典型案例', cause: c, k, tp, lv, pv });
+      const typ = { src: g('来源') || '最高人民法院典型案例', t, b, r: ra, d, no: orig, nt, c: '典型案例', cause: c, k, tp, lv, pv };
+      if (full) { typ.full = full; typ.srcLoc = srcLoc; }
+      typical.push(typ);
     } else if (type === '调解案例') {
-      mediation.push({ t, c, ct, no, d, f: b, k, tp, lv, pv });
+      const med = { t, c, ct, no, d, f: b, k, tp, lv, pv };
+      if (full) { med.full = full; med.srcLoc = srcLoc; }
+      mediation.push(med);
     }
   });
 
@@ -291,7 +308,8 @@ function buildArtifacts(rows, lawRows, skipIds) {
     laws[id] = {
       n: lGet(r, '法规名称'), a: lGet(r, '条号'),
       t: lGet(r, '条文原文'), eff: lGet(r, '效力状态'),
-      cat: lGet(r, '所属类别')
+      cat: lGet(r, '所属类别'),
+      effFrom: lGet(r, '施行日期'), jur: lGet(r, '管辖'), dateSrc: lGet(r, '日期来源')
     };
   });
   return { cases, typical, mediation, laws };
