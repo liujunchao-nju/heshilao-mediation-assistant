@@ -810,6 +810,34 @@
             "retrievedAt": {
               "type": "string",
               "format": "date-time"
+            },
+            "caseKind": {
+              "type": "string",
+              "enum": [
+                "judgment",
+                "typical",
+                "guiding",
+                "mediation"
+              ]
+            },
+            "applicabilityNote": {
+              "type": "string",
+              "minLength": 1
+            },
+            "appliesTo": {
+              "type": "string",
+              "minLength": 1
+            },
+            "basisIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "fillNotes": {
+              "type": "string",
+              "minLength": 1
             }
           },
           "additionalProperties": false
