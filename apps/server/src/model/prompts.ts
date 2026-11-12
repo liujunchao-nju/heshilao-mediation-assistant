@@ -107,36 +107,6 @@ export function buildDecisionPrompt(
         .join('\n')
     : '- （当前发布包没有可用规则）';
 
-  const total = input.materials.length;
-  const kept = input.materials.slice(0, limits.maxMaterials);
-  const droppedMaterials = total - kept.length;
-  let truncatedMaterials = 0;
-  const materialBlocks: string[] = [];
-  let used = 0;
-  for (const m of kept) {
-    const block = materialLine(m, limits.maxSnippetChars);
-    if (used + block.length > limits.maxContextChars) {
-      truncatedMaterials += 1;
-      continue;
-    }
-    used += block.length;
-    materialBlocks.push(block);
-  }
-
-  const materialBlock = materialBlocks.length
-    ? materialBlocks.join('\n')
-    : '- （本次尚未取得任何材料；不要凭空写出依据编号）';
-
-  const system = [
-    SYSTEM_HEAD,
-    '',
-    '【可用规则】',
-    ruleBlock,
-    '',
-    '【本次已取得的材料】',
-    materialBlock,
-  ].join('\n');
-
   const answers = input.answers.length
     ? input.answers
         .map((a) => `- 第${a.round}轮 问题「${a.questionText}」当事人回答：${a.answer === null ? '（当事人表示不知道）' : a.answer}`)
@@ -159,6 +129,47 @@ export function buildDecisionPrompt(
     '',
     '请只输出一个 JSON 对象。',
   ].join('\n');
+
+  const systemHead = [
+    SYSTEM_HEAD,
+    '',
+    '【可用规则】',
+    ruleBlock,
+    '',
+  ].join('\n');
+
+  // R10：maxContextChars 是「系统 + 用户 + 材料」的总预算，不是仅材料预算。
+  // 先固定系统头与用户部分，剩余空间才分配给材料；若核心陈述或规则本身已超出总预算，
+  // 显式报错，绝不悄悄溢出模型上下文。
+  const fixedChars = systemHead.length + user.length;
+  if (fixedChars > limits.maxContextChars) {
+    throw new Error(
+      `构建的提示已超过上下文总上限（系统+用户 ${fixedChars} 字符，上限 ${limits.maxContextChars} 字符）；请缩减当事人陈述或规则数量后再试。`,
+    );
+  }
+  const materialBudget = limits.maxContextChars - fixedChars;
+
+  const total = input.materials.length;
+  const kept = input.materials.slice(0, limits.maxMaterials);
+  const droppedMaterials = total - kept.length;
+  let truncatedMaterials = 0;
+  const materialBlocks: string[] = [];
+  let used = 0;
+  for (const m of kept) {
+    const block = materialLine(m, limits.maxSnippetChars);
+    if (used + block.length > materialBudget) {
+      truncatedMaterials += 1;
+      continue;
+    }
+    used += block.length;
+    materialBlocks.push(block);
+  }
+
+  const materialBlock = materialBlocks.length
+    ? materialBlocks.join('\n')
+    : '- （本次尚未取得任何材料；不要凭空写出依据编号）';
+
+  const system = [systemHead, '【本次已取得的材料】', materialBlock].join('\n');
 
   return { system, user, droppedMaterials, truncatedMaterials };
 }
