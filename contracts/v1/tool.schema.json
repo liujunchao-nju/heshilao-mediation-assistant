@@ -1,0 +1,271 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "KnowledgeQuery": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "law",
+              "case",
+              "guidance",
+              "template"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "query",
+        "kinds"
+      ],
+      "additionalProperties": false
+    },
+    "WebQuery": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "law",
+                  "case",
+                  "guidance",
+                  "template",
+                  "web"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "excerpt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "metadata": {
+                "type": "object",
+                "properties": {
+                  "effectStatus": {
+                    "enum": [
+                      "current",
+                      "not_yet_effective",
+                      "repealed",
+                      "unknown"
+                    ]
+                  },
+                  "effectiveFrom": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "effectiveUntil": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "jurisdiction": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "publishedOn": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "origin": {
+                    "enum": [
+                      "official",
+                      "team_compiled"
+                    ]
+                  },
+                  "originalCaseNo": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "originalRecordId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "retrievedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "caseKind": {
+                    "type": "string",
+                    "enum": [
+                      "judgment",
+                      "typical",
+                      "guiding",
+                      "mediation"
+                    ]
+                  },
+                  "applicabilityNote": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "appliesTo": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "basisIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "fillNotes": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "sourceText": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "title",
+              "locator",
+              "excerpt"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "web"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "url"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "law"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "metadata"
+                  ],
+                  "properties": {
+                    "metadata": {
+                      "required": [
+                        "effectStatus",
+                        "effectiveFrom",
+                        "jurisdiction"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "law",
+                        "case"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "sourceText"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "web"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "metadata"
+                  ],
+                  "properties": {
+                    "metadata": {
+                      "required": [
+                        "retrievedAt"
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "coverage": {
+          "type": "string",
+          "enum": [
+            "sufficient",
+            "partial",
+            "none"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items",
+        "coverage",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "releaseId",
+    "knowledge",
+    "rules"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "releaseId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "knowledge": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "knowledge.schema.json"
+          },
+          {
+            "properties": {
+              "status": {
+                "const": "reviewed"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "rule.schema.json"
+          },
+          {
+            "properties": {
+              "status": {
+                "const": "reviewed"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

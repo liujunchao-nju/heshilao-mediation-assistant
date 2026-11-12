@@ -38,3 +38,10 @@ server/config.json
 # ── 资料维护与版本备份：含完整案例语料，绝不入库 ──────────
 资料维护/
 资料版本/
+
+# 新版协作：本地导出、依赖与私有内容
+outputs/
+**/node_modules/
+tools/contracts/_vendor/
+content/private/
+content/releases/

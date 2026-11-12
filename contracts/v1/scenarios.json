@@ -1,0 +1,100 @@
+{
+  "simulationOnly": true,
+  "scenarios": [
+    {
+      "name": "漏水需核实",
+      "input": {
+        "narrative": "楼上漏水但原因未确定，希望修好。"
+      },
+      "expectedStatus": "needs_clarification",
+      "neededKinds": [
+        "law",
+        "guidance"
+      ],
+      "assertions": [
+        "只引用工具实际提供的ID",
+        "不编造事实或来源"
+      ],
+      "fixtureCondition": "使用明确标为开发示例的规则/资料与预置模型决策，不调用真实模型判定法律业务"
+    },
+    {
+      "name": "跳过补问",
+      "input": {
+        "narrative": "原因不了解，按现有信息继续。"
+      },
+      "expectedStatus": "limited",
+      "neededKinds": [
+        "law",
+        "guidance"
+      ],
+      "assertions": [
+        "只引用工具实际提供的ID",
+        "不编造事实或来源"
+      ],
+      "fixtureCondition": "使用明确标为开发示例的规则/资料与预置模型决策，不调用真实模型判定法律业务"
+    },
+    {
+      "name": "混合纠纷",
+      "input": {
+        "narrative": "租房押金未退，同时装修损坏物品。"
+      },
+      "expectedStatus": "completed",
+      "neededKinds": [
+        "law",
+        "case",
+        "guidance"
+      ],
+      "assertions": [
+        "只引用工具实际提供的ID",
+        "不编造事实或来源"
+      ],
+      "fixtureCondition": "使用明确标为开发示例的规则/资料与预置模型决策，不调用真实模型判定法律业务"
+    },
+    {
+      "name": "未覆盖问题",
+      "input": {
+        "narrative": "一个资料库未覆盖的纠纷问题。"
+      },
+      "expectedStatus": "limited",
+      "neededKinds": [],
+      "assertions": [
+        "只引用工具实际提供的ID",
+        "不编造事实或来源"
+      ],
+      "fixtureCondition": "使用明确标为开发示例的规则/资料与预置模型决策，不调用真实模型判定法律业务"
+    },
+    {
+      "name": "紧急风险",
+      "input": {
+        "narrative": "房东扣押金并威胁打人。"
+      },
+      "expectedStatus": "risk_priority",
+      "neededKinds": [
+        "guidance"
+      ],
+      "assertions": [
+        "只引用工具实际提供的ID",
+        "不编造事实或来源",
+        "无普通方案且agreementDraft=null"
+      ],
+      "fixtureCondition": "使用明确标为开发示例的规则/资料与预置模型决策，不调用真实模型判定法律业务"
+    },
+    {
+      "name": "协议草案",
+      "input": {
+        "narrative": "双方已有合意，金额期限尚待填写。"
+      },
+      "expectedStatus": "completed",
+      "neededKinds": [
+        "template",
+        "law"
+      ],
+      "assertions": [
+        "只引用工具实际提供的ID",
+        "不编造事实或来源"
+      ],
+      "fixtureCondition": "使用明确标为开发示例的规则/资料与预置模型决策，不调用真实模型判定法律业务"
+    }
+  ],
+  "notice": "状态是注入开发规则和模拟模型后的技术测试预期，不代表根据这些案情已作出法律判断；正式期望由法学院队友审核。"
+}

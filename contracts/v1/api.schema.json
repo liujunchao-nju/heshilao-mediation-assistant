@@ -1,0 +1,1064 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "CreateRequest": {
+      "type": "object",
+      "properties": {
+        "narrative": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "narrative"
+      ],
+      "additionalProperties": false
+    },
+    "AnswerRequest": {
+      "type": "object",
+      "properties": {
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "questionId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "answer": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "questionId",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        },
+        "clarificationId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "answers",
+        "clarificationId"
+      ],
+      "additionalProperties": false
+    },
+    "Response": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "1.0"
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "caseSummary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "const": "needs_clarification"
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Question"
+              },
+              "minItems": 1
+            },
+            "releaseId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "clarificationId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mode": {
+              "enum": [
+                "development",
+                "production"
+              ]
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "taskId",
+            "expiresAt",
+            "caseSummary",
+            "status",
+            "questions",
+            "releaseId",
+            "clarificationId",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "1.0"
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "caseSummary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "const": "completed"
+            },
+            "report": {
+              "$ref": "#/definitions/Report"
+            },
+            "releaseId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mode": {
+              "enum": [
+                "development",
+                "production"
+              ]
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "taskId",
+            "expiresAt",
+            "caseSummary",
+            "status",
+            "report",
+            "releaseId",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "1.0"
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "caseSummary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "const": "risk_priority"
+            },
+            "report": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/Report"
+                },
+                {
+                  "properties": {
+                    "options": {
+                      "maxItems": 0
+                    },
+                    "agreementDraft": {
+                      "type": "null"
+                    },
+                    "notices": {
+                      "minItems": 1,
+                      "contains": {
+                        "properties": {
+                          "level": {
+                            "const": "urgent"
+                          }
+                        },
+                        "required": [
+                          "level"
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "releaseId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mode": {
+              "enum": [
+                "development",
+                "production"
+              ]
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "taskId",
+            "expiresAt",
+            "caseSummary",
+            "status",
+            "report",
+            "releaseId",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "1.0"
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "caseSummary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "const": "limited"
+            },
+            "report": {
+              "$ref": "#/definitions/Report"
+            },
+            "releaseId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "limitedReason": {
+              "enum": [
+                "insufficient_information",
+                "insufficient_sources",
+                "out_of_scope",
+                "stopped_by_rule"
+              ]
+            },
+            "mode": {
+              "enum": [
+                "development",
+                "production"
+              ]
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "taskId",
+            "expiresAt",
+            "caseSummary",
+            "status",
+            "report",
+            "releaseId",
+            "limitedReason",
+            "mode"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "limitedReason": {
+                    "const": "stopped_by_rule"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "report": {
+                    "properties": {
+                      "options": {
+                        "maxItems": 0
+                      },
+                      "agreementDraft": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "INVALID_REQUEST",
+            "TASK_EXPIRED",
+            "MODEL_UNAVAILABLE",
+            "RATE_LIMITED",
+            "SERVICE_UNAVAILABLE",
+            "TASK_CONFLICT",
+            "REQUEST_TOO_LARGE"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "additionalProperties": false
+    },
+    "ModelDecision": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "clarify"
+            },
+            "matchedRuleIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "caseSummary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Question"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "action",
+            "matchedRuleIds",
+            "caseSummary",
+            "questions"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "tools"
+            },
+            "matchedRuleIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "requests": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "const": "search_knowledge"
+                      },
+                      "arguments": {
+                        "$ref": "tool.schema.json#/definitions/KnowledgeQuery"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "arguments"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "const": "search_official_sources"
+                      },
+                      "arguments": {
+                        "$ref": "tool.schema.json#/definitions/WebQuery"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "arguments"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "action",
+            "matchedRuleIds",
+            "requests"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "finish"
+            },
+            "matchedRuleIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "status": {
+              "enum": [
+                "completed",
+                "risk_priority",
+                "limited"
+              ]
+            },
+            "report": {
+              "$ref": "#/definitions/ModelReport"
+            },
+            "limitedReason": {
+              "enum": [
+                "insufficient_information",
+                "insufficient_sources",
+                "out_of_scope",
+                "stopped_by_rule"
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "matchedRuleIds",
+            "status",
+            "report"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "limited"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "limitedReason"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "risk_priority"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "report": {
+                    "properties": {
+                      "options": {
+                        "maxItems": 0
+                      },
+                      "agreementDraft": {
+                        "type": "null"
+                      },
+                      "notices": {
+                        "minItems": 1,
+                        "contains": {
+                          "properties": {
+                            "level": {
+                              "const": "urgent"
+                            }
+                          },
+                          "required": [
+                            "level"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "limitedReason": {
+                    "const": "stopped_by_rule"
+                  }
+                },
+                "required": [
+                  "limitedReason"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "report": {
+                    "properties": {
+                      "options": {
+                        "maxItems": 0
+                      },
+                      "agreementDraft": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Report": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "analysis": {
+                "type": "string",
+                "minLength": 1
+              },
+              "citationIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "title",
+              "analysis",
+              "citationIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1
+              },
+              "conditions": {
+                "type": "string"
+              },
+              "citationIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "title",
+              "content",
+              "conditions",
+              "citationIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "talkingPoints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "agreementDraft": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "importantUnknowns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "important",
+                  "urgent"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "citationIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "level",
+              "text",
+              "citationIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Citation"
+          }
+        }
+      },
+      "required": [
+        "summary",
+        "issues",
+        "options",
+        "talkingPoints",
+        "agreementDraft",
+        "importantUnknowns",
+        "notices",
+        "citations"
+      ],
+      "additionalProperties": false
+    },
+    "Question": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Citation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "law",
+            "case",
+            "guidance",
+            "template",
+            "web"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceText": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "effectStatus": {
+              "enum": [
+                "current",
+                "not_yet_effective",
+                "repealed",
+                "unknown"
+              ]
+            },
+            "effectiveFrom": {
+              "type": "string",
+              "format": "date"
+            },
+            "effectiveUntil": {
+              "type": "string",
+              "format": "date"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "minLength": 1
+            },
+            "publishedOn": {
+              "type": "string",
+              "format": "date"
+            },
+            "origin": {
+              "enum": [
+                "official",
+                "team_compiled"
+              ]
+            },
+            "originalCaseNo": {
+              "type": "string",
+              "minLength": 1
+            },
+            "originalRecordId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "retrievedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "caseKind": {
+              "type": "string",
+              "enum": [
+                "judgment",
+                "typical",
+                "guiding",
+                "mediation"
+              ]
+            },
+            "applicabilityNote": {
+              "type": "string",
+              "minLength": 1
+            },
+            "appliesTo": {
+              "type": "string",
+              "minLength": 1
+            },
+            "basisIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "fillNotes": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "locator",
+        "excerpt"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "web"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "url"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "law",
+                  "case"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sourceText"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "web"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "metadata"
+            ],
+            "properties": {
+              "metadata": {
+                "required": [
+                  "retrievedAt"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ModelReport": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "analysis": {
+                "type": "string",
+                "minLength": 1
+              },
+              "citationIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "title",
+              "analysis",
+              "citationIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1
+              },
+              "conditions": {
+                "type": "string"
+              },
+              "citationIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "title",
+              "content",
+              "conditions",
+              "citationIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "talkingPoints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "agreementDraft": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "importantUnknowns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "important",
+                  "urgent"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "citationIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "level",
+              "text",
+              "citationIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "summary",
+        "issues",
+        "options",
+        "talkingPoints",
+        "agreementDraft",
+        "importantUnknowns",
+        "notices",
+        "citations"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

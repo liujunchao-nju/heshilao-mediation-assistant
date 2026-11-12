@@ -1,0 +1,278 @@
+{
+  "simulationOnly": true,
+  "createRequest": {
+    "narrative": "虚构案情：漏水来源不明确，希望了解处理步骤。"
+  },
+  "skipAnswers": {
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": null
+      }
+    ],
+    "clarificationId": "clarification-demo-1"
+  },
+  "responses": [
+    {
+      "schemaVersion": "1.0",
+      "releaseId": "DEVELOPMENT-EXAMPLE",
+      "taskId": "temporary-demo-id",
+      "expiresAt": "2099-01-01T00:00:00+08:00",
+      "caseSummary": "虚构输入整理，不是法律结论",
+      "status": "needs_clarification",
+      "questions": [
+        {
+          "id": "q1",
+          "text": "演练问题：关键情况是否已核实？",
+          "reason": "用于检验补问字段与跳过流程"
+        }
+      ],
+      "clarificationId": "clarification-demo-1",
+      "mode": "development"
+    },
+    {
+      "schemaVersion": "1.0",
+      "releaseId": "DEVELOPMENT-EXAMPLE",
+      "taskId": "temporary-demo-id",
+      "expiresAt": "2099-01-01T00:00:00+08:00",
+      "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
+      "status": "completed",
+      "report": {
+        "summary": "模拟报告：用于检验字段，不是法律意见。",
+        "issues": [
+          {
+            "title": "模拟原文核对",
+            "analysis": "结构演练：原文与人工摘要分别展示，不作法律结论。",
+            "citationIds": [
+              "TEST-CASE-MAP"
+            ]
+          }
+        ],
+        "options": [],
+        "talkingPoints": [],
+        "agreementDraft": null,
+        "importantUnknowns": [],
+        "notices": [],
+        "citations": [
+          {
+            "id": "TEST-LAW-MAP",
+            "kind": "law",
+            "title": "虚构演练规范 模拟第一条",
+            "locator": "测试原件第1页",
+            "excerpt": "【模拟原文】仅用于字段映",
+            "sourceText": "【模拟原文】仅用于字段映射测试，末尾无标点",
+            "metadata": {
+              "effectStatus": "current",
+              "effectiveFrom": "2026-01-01",
+              "jurisdiction": "模拟地区"
+            }
+          },
+          {
+            "id": "TEST-CASE-MAP",
+            "kind": "case",
+            "title": "【虚构】原文与摘要分开演练",
+            "locator": "测试原件第2页",
+            "excerpt": "【虚构完整原文】第一段为",
+            "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+            "metadata": {
+              "originalCaseNo": "TEST-原案号",
+              "originalRecordId": "TEST-发布号",
+              "caseKind": "mediation",
+              "applicabilityNote": "仅作结构演练，不作类案依据"
+            }
+          },
+          {
+            "id": "TEST-GUIDANCE-MAP",
+            "kind": "guidance",
+            "title": "【虚构】资料核验指引",
+            "locator": "DEVELOPMENT-EXAMPLE/TEST-GUIDANCE-MAP",
+            "excerpt": "【团队整理】核对输入，不",
+            "sourceText": "【团队整理】核对输入，不作法律判断",
+            "metadata": {
+              "origin": "team_compiled",
+              "appliesTo": "仅适用于模拟字段检查",
+              "basisIds": [
+                "TEST-LAW-MAP"
+              ]
+            }
+          },
+          {
+            "id": "TEST-TEMPLATE-MAP",
+            "kind": "template",
+            "title": "【虚构】文书结构演练",
+            "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+            "excerpt": "【模拟模板】事项：【待填",
+            "sourceText": "【模拟模板】事项：【待填：事项】",
+            "metadata": {
+              "origin": "team_compiled",
+              "appliesTo": "仅适用于模拟填写",
+              "basisIds": [
+                "TEST-LAW-MAP"
+              ],
+              "fillNotes": "不代填尚未确认事项"
+            }
+          }
+        ]
+      },
+      "mode": "development"
+    },
+    {
+      "schemaVersion": "1.0",
+      "releaseId": "DEVELOPMENT-EXAMPLE",
+      "taskId": "temporary-demo-id",
+      "expiresAt": "2099-01-01T00:00:00+08:00",
+      "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
+      "status": "risk_priority",
+      "report": {
+        "summary": "模拟报告：用于检验字段，不是法律意见。",
+        "issues": [],
+        "options": [],
+        "talkingPoints": [],
+        "agreementDraft": null,
+        "importantUnknowns": [],
+        "notices": [
+          {
+            "level": "urgent",
+            "text": "模拟风险提示，需法学院队友制定正式内容",
+            "citationIds": []
+          }
+        ],
+        "citations": []
+      },
+      "mode": "development"
+    },
+    {
+      "schemaVersion": "1.0",
+      "releaseId": "DEVELOPMENT-EXAMPLE",
+      "taskId": "temporary-demo-id",
+      "expiresAt": "2099-01-01T00:00:00+08:00",
+      "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
+      "status": "limited",
+      "report": {
+        "summary": "模拟报告：用于检验字段，不是法律意见。",
+        "issues": [],
+        "options": [],
+        "talkingPoints": [],
+        "agreementDraft": null,
+        "importantUnknowns": [],
+        "notices": [],
+        "citations": []
+      },
+      "limitedReason": "insufficient_information",
+      "mode": "development"
+    }
+  ],
+  "toolNoMatch": {
+    "items": [],
+    "coverage": "none",
+    "message": "模拟无命中，不是网络失败"
+  },
+  "skipAllAnswers": {
+    "clarificationId": "clarification-demo-1",
+    "answers": []
+  },
+  "errors": [
+    {
+      "code": "INVALID_REQUEST",
+      "message": "演练错误：INVALID_REQUEST",
+      "retryable": false
+    },
+    {
+      "code": "TASK_EXPIRED",
+      "message": "演练错误：TASK_EXPIRED",
+      "retryable": false
+    },
+    {
+      "code": "MODEL_UNAVAILABLE",
+      "message": "演练错误：MODEL_UNAVAILABLE",
+      "retryable": true
+    },
+    {
+      "code": "RATE_LIMITED",
+      "message": "演练错误：RATE_LIMITED",
+      "retryable": true
+    },
+    {
+      "code": "SERVICE_UNAVAILABLE",
+      "message": "演练错误：SERVICE_UNAVAILABLE",
+      "retryable": true
+    },
+    {
+      "code": "TASK_CONFLICT",
+      "message": "演练错误：TASK_CONFLICT",
+      "retryable": false
+    },
+    {
+      "code": "REQUEST_TOO_LARGE",
+      "message": "演练错误：REQUEST_TOO_LARGE",
+      "retryable": false
+    }
+  ],
+  "modelDecisions": [
+    {
+      "action": "clarify",
+      "matchedRuleIds": [
+        "TEST-ASK"
+      ],
+      "caseSummary": "模拟陈述整理",
+      "questions": [
+        {
+          "id": "q1",
+          "text": "演练问题：关键情况是否已核实？",
+          "reason": "用于检验补问字段与跳过流程"
+        }
+      ]
+    },
+    {
+      "action": "tools",
+      "matchedRuleIds": [],
+      "requests": [
+        {
+          "name": "search_knowledge",
+          "arguments": {
+            "query": "虚构样例检索",
+            "kinds": [
+              "guidance"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "finish",
+      "matchedRuleIds": [],
+      "status": "completed",
+      "report": {
+        "summary": "模拟报告：用于检验字段，不是法律意见。",
+        "issues": [
+          {
+            "title": "模拟原文核对",
+            "analysis": "结构演练：原文与人工摘要分别展示，不作法律结论。",
+            "citationIds": [
+              "TEST-CASE-MAP"
+            ]
+          }
+        ],
+        "options": [],
+        "talkingPoints": [],
+        "agreementDraft": null,
+        "importantUnknowns": [],
+        "notices": [],
+        "citations": [
+          {
+            "id": "TEST-LAW-MAP"
+          },
+          {
+            "id": "TEST-CASE-MAP"
+          },
+          {
+            "id": "TEST-GUIDANCE-MAP"
+          },
+          {
+            "id": "TEST-TEMPLATE-MAP"
+          }
+        ]
+      }
+    }
+  ]
+}

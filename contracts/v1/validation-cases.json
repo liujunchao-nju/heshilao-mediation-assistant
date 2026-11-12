@@ -1,0 +1,1117 @@
+{
+  "simulationOnly": true,
+  "notice": "reviewed和TEST审核人均为校验夹具，不是真正已审业务，禁止用于生产。",
+  "cases": [
+    {
+      "name": "状态-needs_clarification",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": true,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "needs_clarification",
+        "questions": [
+          {
+            "id": "q1",
+            "text": "演练问题：关键情况是否已核实？",
+            "reason": "用于检验补问字段与跳过流程"
+          }
+        ],
+        "clarificationId": "clarification-demo-1",
+        "mode": "development"
+      },
+      "semantic": "response"
+    },
+    {
+      "name": "状态-completed",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": true,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        },
+        "mode": "development"
+      },
+      "semantic": "response"
+    },
+    {
+      "name": "状态-risk_priority",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": true,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "risk_priority",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [
+            {
+              "level": "urgent",
+              "text": "模拟风险提示，需法学院队友制定正式内容",
+              "citationIds": []
+            }
+          ],
+          "citations": []
+        },
+        "mode": "development"
+      },
+      "semantic": "response"
+    },
+    {
+      "name": "状态-limited",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": true,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "limited",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        },
+        "limitedReason": "insufficient_information",
+        "mode": "development"
+      },
+      "semantic": "response"
+    },
+    {
+      "name": "createRequest",
+      "schema": "api.schema.json#/definitions/CreateRequest",
+      "valid": true,
+      "value": {
+        "narrative": "虚构案情：漏水来源不明确，希望了解处理步骤。"
+      }
+    },
+    {
+      "name": "skipAnswers",
+      "schema": "api.schema.json#/definitions/AnswerRequest",
+      "valid": true,
+      "value": {
+        "answers": [
+          {
+            "questionId": "q1",
+            "answer": null
+          }
+        ],
+        "clarificationId": "clarification-demo-1"
+      }
+    },
+    {
+      "name": "skipAllAnswers",
+      "schema": "api.schema.json#/definitions/AnswerRequest",
+      "valid": true,
+      "value": {
+        "clarificationId": "clarification-demo-1",
+        "answers": []
+      }
+    },
+    {
+      "name": "错误-INVALID_REQUEST",
+      "schema": "api.schema.json#/definitions/Error",
+      "valid": true,
+      "value": {
+        "code": "INVALID_REQUEST",
+        "message": "演练错误：INVALID_REQUEST",
+        "retryable": false
+      }
+    },
+    {
+      "name": "错误-TASK_EXPIRED",
+      "schema": "api.schema.json#/definitions/Error",
+      "valid": true,
+      "value": {
+        "code": "TASK_EXPIRED",
+        "message": "演练错误：TASK_EXPIRED",
+        "retryable": false
+      }
+    },
+    {
+      "name": "错误-MODEL_UNAVAILABLE",
+      "schema": "api.schema.json#/definitions/Error",
+      "valid": true,
+      "value": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "演练错误：MODEL_UNAVAILABLE",
+        "retryable": true
+      }
+    },
+    {
+      "name": "错误-RATE_LIMITED",
+      "schema": "api.schema.json#/definitions/Error",
+      "valid": true,
+      "value": {
+        "code": "RATE_LIMITED",
+        "message": "演练错误：RATE_LIMITED",
+        "retryable": true
+      }
+    },
+    {
+      "name": "错误-SERVICE_UNAVAILABLE",
+      "schema": "api.schema.json#/definitions/Error",
+      "valid": true,
+      "value": {
+        "code": "SERVICE_UNAVAILABLE",
+        "message": "演练错误：SERVICE_UNAVAILABLE",
+        "retryable": true
+      }
+    },
+    {
+      "name": "错误-TASK_CONFLICT",
+      "schema": "api.schema.json#/definitions/Error",
+      "valid": true,
+      "value": {
+        "code": "TASK_CONFLICT",
+        "message": "演练错误：TASK_CONFLICT",
+        "retryable": false
+      }
+    },
+    {
+      "name": "错误-REQUEST_TOO_LARGE",
+      "schema": "api.schema.json#/definitions/Error",
+      "valid": true,
+      "value": {
+        "code": "REQUEST_TOO_LARGE",
+        "message": "演练错误：REQUEST_TOO_LARGE",
+        "retryable": false
+      }
+    },
+    {
+      "name": "模型动作-clarify",
+      "schema": "api.schema.json#/definitions/ModelDecision",
+      "valid": true,
+      "value": {
+        "action": "clarify",
+        "matchedRuleIds": [
+          "TEST-ASK"
+        ],
+        "caseSummary": "模拟陈述整理",
+        "questions": [
+          {
+            "id": "q1",
+            "text": "演练问题：关键情况是否已核实？",
+            "reason": "用于检验补问字段与跳过流程"
+          }
+        ]
+      }
+    },
+    {
+      "name": "模型动作-tools",
+      "schema": "api.schema.json#/definitions/ModelDecision",
+      "valid": true,
+      "value": {
+        "action": "tools",
+        "matchedRuleIds": [],
+        "requests": [
+          {
+            "name": "search_knowledge",
+            "arguments": {
+              "query": "虚构样例检索",
+              "kinds": [
+                "guidance"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "模型动作-finish",
+      "schema": "api.schema.json#/definitions/ModelDecision",
+      "valid": true,
+      "value": {
+        "action": "finish",
+        "matchedRuleIds": [],
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        }
+      }
+    },
+    {
+      "name": "无命中",
+      "schema": "tool.schema.json#/definitions/Result",
+      "valid": true,
+      "value": {
+        "items": [],
+        "coverage": "none",
+        "message": "模拟无命中，不是网络失败"
+      },
+      "semantic": "tool"
+    },
+    {
+      "name": "缺问题轮凭据",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "needs_clarification",
+        "questions": [
+          {
+            "id": "q1",
+            "text": "演练问题：关键情况是否已核实？",
+            "reason": "用于检验补问字段与跳过流程"
+          }
+        ],
+        "mode": "development"
+      }
+    },
+    {
+      "name": "补答缺轮凭据",
+      "schema": "api.schema.json#/definitions/AnswerRequest",
+      "valid": false,
+      "value": {
+        "answers": [
+          {
+            "questionId": "q1",
+            "answer": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "终态混入补问",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        },
+        "mode": "development",
+        "questions": []
+      }
+    },
+    {
+      "name": "返回HTML字段",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        },
+        "mode": "development",
+        "html": "<b>模拟</b>"
+      }
+    },
+    {
+      "name": "风险含协议",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "risk_priority",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": "模拟协议",
+          "importantUnknowns": [],
+          "notices": [
+            {
+              "level": "urgent",
+              "text": "模拟风险提示，需法学院队友制定正式内容",
+              "citationIds": []
+            }
+          ],
+          "citations": []
+        },
+        "mode": "development"
+      }
+    },
+    {
+      "name": "风险无urgent提示",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "risk_priority",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        },
+        "mode": "development"
+      }
+    },
+    {
+      "name": "停止仍有协议",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "limited",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": "模拟协议",
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        },
+        "limitedReason": "stopped_by_rule",
+        "mode": "development"
+      }
+    },
+    {
+      "name": "引用ID未提供",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [
+            {
+              "title": "模拟问题",
+              "analysis": "模拟分析",
+              "citationIds": [
+                "UNKNOWN"
+              ]
+            }
+          ],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        },
+        "mode": "development"
+      },
+      "semantic": "response"
+    },
+    {
+      "name": "来源后台补齐",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": true,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [
+            {
+              "title": "模拟问题",
+              "analysis": "模拟分析",
+              "citationIds": [
+                "TEST-CASE"
+              ]
+            }
+          ],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": [
+            {
+              "id": "TEST-CASE",
+              "kind": "case",
+              "title": "虚构测试条目",
+              "locator": "开发测试夹具，不是真实来源",
+              "excerpt": "模拟短片段",
+              "sourceText": "模拟完整正文尾句无标点",
+              "metadata": {
+                "originalRecordId": "TEST-ORIGINAL"
+              }
+            }
+          ]
+        },
+        "mode": "development"
+      },
+      "semantic": "response"
+    },
+    {
+      "name": "重复引用定义",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [
+            {
+              "title": "模拟问题",
+              "analysis": "模拟分析",
+              "citationIds": [
+                "TEST-CASE"
+              ]
+            }
+          ],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": [
+            {
+              "id": "TEST-CASE",
+              "kind": "case",
+              "title": "虚构测试条目",
+              "locator": "开发测试夹具，不是真实来源",
+              "excerpt": "模拟短片段",
+              "sourceText": "模拟完整正文尾句无标点",
+              "metadata": {
+                "originalRecordId": "TEST-ORIGINAL"
+              }
+            },
+            {
+              "id": "TEST-CASE",
+              "kind": "case",
+              "title": "虚构测试条目",
+              "locator": "开发测试夹具，不是真实来源",
+              "excerpt": "模拟短片段",
+              "sourceText": "模拟完整正文尾句无标点",
+              "metadata": {
+                "originalRecordId": "TEST-ORIGINAL"
+              }
+            }
+          ]
+        },
+        "mode": "development"
+      },
+      "semantic": "response"
+    },
+    {
+      "name": "案例缺完整展示正文",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [
+            {
+              "title": "模拟问题",
+              "analysis": "模拟分析",
+              "citationIds": [
+                "TEST-CASE"
+              ]
+            }
+          ],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": [
+            {
+              "id": "TEST-CASE",
+              "kind": "case",
+              "title": "虚构测试条目",
+              "locator": "开发测试夹具，不是真实来源",
+              "excerpt": "模拟短片段",
+              "metadata": {
+                "originalRecordId": "TEST-ORIGINAL"
+              }
+            }
+          ]
+        },
+        "mode": "development"
+      }
+    },
+    {
+      "name": "网页原文来源",
+      "schema": "api.schema.json#/definitions/Citation",
+      "valid": true,
+      "value": {
+        "id": "TEST-WEB",
+        "kind": "web",
+        "title": "模拟网页",
+        "locator": "https://example.invalid/source",
+        "url": "https://example.invalid/source",
+        "excerpt": "模拟原文",
+        "metadata": {
+          "retrievedAt": "2026-11-11T12:00:00+08:00"
+        }
+      }
+    },
+    {
+      "name": "网页缺获取日期",
+      "schema": "api.schema.json#/definitions/Citation",
+      "valid": false,
+      "value": {
+        "id": "TEST-WEB",
+        "kind": "web",
+        "title": "模拟网页",
+        "locator": "https://example.invalid/source",
+        "url": "https://example.invalid/source",
+        "excerpt": "模拟原文",
+        "metadata": {}
+      }
+    },
+    {
+      "name": "非法日期",
+      "schema": "api.schema.json#/definitions/Response",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "不是日期",
+        "caseSummary": "虚构输入整理，不是法律结论",
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        },
+        "mode": "development"
+      }
+    },
+    {
+      "name": "模型有限结果缺原因",
+      "schema": "api.schema.json#/definitions/ModelDecision",
+      "valid": false,
+      "value": {
+        "action": "finish",
+        "matchedRuleIds": [],
+        "status": "limited",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": []
+        }
+      }
+    },
+    {
+      "name": "模型伪造出处字段",
+      "schema": "api.schema.json#/definitions/ModelDecision",
+      "valid": false,
+      "value": {
+        "action": "finish",
+        "matchedRuleIds": [],
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": [
+            {
+              "id": "TEST-CASE",
+              "kind": "case",
+              "title": "虚构测试条目",
+              "locator": "开发测试夹具，不是真实来源",
+              "excerpt": "模拟短片段",
+              "sourceText": "模拟完整正文尾句无标点",
+              "metadata": {
+                "originalRecordId": "TEST-ORIGINAL"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "草稿资料",
+      "schema": "knowledge.schema.json",
+      "valid": true,
+      "value": {
+        "id": "TEST-DRAFT",
+        "kind": "guidance",
+        "status": "draft"
+      }
+    },
+    {
+      "name": "假审核缺必要项",
+      "schema": "knowledge.schema.json",
+      "valid": false,
+      "value": {
+        "id": "TEST-DRAFT",
+        "kind": "guidance",
+        "status": "reviewed"
+      }
+    },
+    {
+      "name": "模拟发布包",
+      "schema": "release.schema.json",
+      "valid": true,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "TEST-ONLY",
+        "knowledge": [
+          {
+            "id": "TEST-GUIDANCE",
+            "kind": "guidance",
+            "status": "reviewed",
+            "reviewedBy": "TEST-FIXTURE-ONLY",
+            "reviewedOn": "2026-11-11",
+            "title": "开发夹具，无正式业务效力",
+            "appliesTo": "模拟",
+            "content": "仅检验字段与引用，不是正式规则。",
+            "origin": "team_compiled"
+          }
+        ],
+        "rules": [
+          {
+            "id": "TEST-RULE",
+            "group": "clarification",
+            "title": "开发夹具，无正式业务效力",
+            "status": "reviewed",
+            "reviewedBy": "TEST-FIXTURE-ONLY",
+            "reviewedOn": "2026-11-11",
+            "appliesWhen": "模拟条件",
+            "instruction": "模拟动作",
+            "effect": "ask",
+            "whenUnknown": "模拟跳过",
+            "example": "模拟触发/反例",
+            "basisIds": [
+              "TEST-GUIDANCE"
+            ]
+          }
+        ]
+      },
+      "semantic": "release"
+    },
+    {
+      "name": "草稿进入发布",
+      "schema": "release.schema.json",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "TEST-ONLY",
+        "knowledge": [
+          {
+            "id": "TEST-GUIDANCE",
+            "kind": "guidance",
+            "status": "reviewed",
+            "reviewedBy": "TEST-FIXTURE-ONLY",
+            "reviewedOn": "2026-11-11",
+            "title": "开发夹具，无正式业务效力",
+            "appliesTo": "模拟",
+            "content": "仅检验字段与引用，不是正式规则。",
+            "origin": "team_compiled"
+          }
+        ],
+        "rules": [
+          {
+            "id": "TEST-RULE",
+            "group": "clarification",
+            "title": "开发夹具，无正式业务效力",
+            "status": "draft",
+            "reviewedBy": "TEST-FIXTURE-ONLY",
+            "reviewedOn": "2026-11-11",
+            "appliesWhen": "模拟条件",
+            "instruction": "模拟动作",
+            "effect": "ask",
+            "whenUnknown": "模拟跳过",
+            "example": "模拟触发/反例",
+            "basisIds": [
+              "TEST-GUIDANCE"
+            ]
+          }
+        ]
+      },
+      "semantic": "release"
+    },
+    {
+      "name": "依据关联缺失",
+      "schema": "release.schema.json",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "TEST-ONLY",
+        "knowledge": [
+          {
+            "id": "TEST-GUIDANCE",
+            "kind": "guidance",
+            "status": "reviewed",
+            "reviewedBy": "TEST-FIXTURE-ONLY",
+            "reviewedOn": "2026-11-11",
+            "title": "开发夹具，无正式业务效力",
+            "appliesTo": "模拟",
+            "content": "仅检验字段与引用，不是正式规则。",
+            "origin": "team_compiled"
+          }
+        ],
+        "rules": [
+          {
+            "id": "TEST-RULE",
+            "group": "clarification",
+            "title": "开发夹具，无正式业务效力",
+            "status": "reviewed",
+            "reviewedBy": "TEST-FIXTURE-ONLY",
+            "reviewedOn": "2026-11-11",
+            "appliesWhen": "模拟条件",
+            "instruction": "模拟动作",
+            "effect": "ask",
+            "whenUnknown": "模拟跳过",
+            "example": "模拟触发/反例",
+            "basisIds": [
+              "MISSING"
+            ]
+          }
+        ]
+      },
+      "semantic": "release"
+    },
+    {
+      "name": "资料重复编号",
+      "schema": "release.schema.json",
+      "valid": false,
+      "value": {
+        "schemaVersion": "1.0",
+        "releaseId": "TEST-ONLY",
+        "knowledge": [
+          {
+            "id": "TEST-GUIDANCE",
+            "kind": "guidance",
+            "status": "reviewed",
+            "reviewedBy": "TEST-FIXTURE-ONLY",
+            "reviewedOn": "2026-11-11",
+            "title": "开发夹具，无正式业务效力",
+            "appliesTo": "模拟",
+            "content": "仅检验字段与引用，不是正式规则。",
+            "origin": "team_compiled"
+          },
+          {
+            "id": "TEST-GUIDANCE",
+            "kind": "guidance",
+            "status": "reviewed",
+            "reviewedBy": "TEST-FIXTURE-ONLY",
+            "reviewedOn": "2026-11-11",
+            "title": "开发夹具，无正式业务效力",
+            "appliesTo": "模拟",
+            "content": "仅检验字段与引用，不是正式规则。",
+            "origin": "team_compiled"
+          }
+        ],
+        "rules": [
+          {
+            "id": "TEST-RULE",
+            "group": "clarification",
+            "title": "开发夹具，无正式业务效力",
+            "status": "reviewed",
+            "reviewedBy": "TEST-FIXTURE-ONLY",
+            "reviewedOn": "2026-11-11",
+            "appliesWhen": "模拟条件",
+            "instruction": "模拟动作",
+            "effect": "ask",
+            "whenUnknown": "模拟跳过",
+            "example": "模拟触发/反例",
+            "basisIds": [
+              "TEST-GUIDANCE"
+            ]
+          }
+        ]
+      },
+      "semantic": "release"
+    },
+    {
+      "name": "已审追问缺未知处理",
+      "schema": "rule.schema.json",
+      "valid": false,
+      "value": {
+        "id": "TEST-RULE",
+        "group": "clarification",
+        "title": "开发夹具，无正式业务效力",
+        "status": "reviewed",
+        "reviewedBy": "TEST-FIXTURE-ONLY",
+        "reviewedOn": "2026-11-11",
+        "appliesWhen": "模拟条件",
+        "instruction": "模拟动作",
+        "effect": "ask",
+        "example": "模拟触发/反例",
+        "basisIds": [
+          "TEST-GUIDANCE"
+        ]
+      }
+    },
+    {
+      "name": "空结果假充分",
+      "schema": "tool.schema.json#/definitions/Result",
+      "valid": false,
+      "value": {
+        "items": [],
+        "coverage": "sufficient",
+        "message": "模拟"
+      },
+      "semantic": "tool"
+    },
+    {
+      "name": "已审案例独立完整原文",
+      "schema": "knowledge.schema.json",
+      "value": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "valid": true
+    },
+    {
+      "name": "已审案例仅摘要无原文",
+      "schema": "knowledge.schema.json",
+      "value": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "valid": false
+    },
+    {
+      "name": "已审案例空原文",
+      "schema": "knowledge.schema.json",
+      "value": {
+        "status": "reviewed",
+        "reviewedBy": "TEST-ONLY",
+        "reviewedOn": "2026-11-12",
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "caseKind": "mediation",
+        "facts": "模拟案情摘录",
+        "issues": "【人工整理】模拟争点",
+        "outcome": "模拟结果摘要",
+        "sourceText": "",
+        "sourceLabel": "虚构资料源",
+        "sourceLocator": "测试原件第2页",
+        "applicabilityNote": "仅作结构演练，不作类案依据",
+        "originalCaseNo": "TEST-原案号",
+        "originalRecordId": "TEST-发布号"
+      },
+      "valid": false
+    },
+    {
+      "name": "草稿案例允许缺原文",
+      "schema": "knowledge.schema.json",
+      "value": {
+        "id": "TEST-DRAFT",
+        "kind": "case",
+        "status": "draft"
+      },
+      "valid": true
+    },
+    {
+      "name": "案例适用信息工具结果",
+      "schema": "tool.schema.json#/definitions/Result",
+      "value": {
+        "items": [
+          {
+            "id": "TEST-CASE-MAP",
+            "kind": "case",
+            "title": "【虚构】原文与摘要分开演练",
+            "locator": "测试原件第2页",
+            "excerpt": "【虚构完整原文】第一段为",
+            "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+            "metadata": {
+              "originalCaseNo": "TEST-原案号",
+              "originalRecordId": "TEST-发布号",
+              "caseKind": "mediation",
+              "applicabilityNote": "仅作结构演练，不作类案依据"
+            }
+          }
+        ],
+        "coverage": "partial",
+        "message": "模拟字段演练，不表示资料充分"
+      },
+      "valid": true,
+      "semantic": "tool"
+    },
+    {
+      "name": "模板适用信息引用",
+      "schema": "api.schema.json#/definitions/Citation",
+      "value": {
+        "id": "TEST-TEMPLATE-MAP",
+        "kind": "template",
+        "title": "【虚构】文书结构演练",
+        "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+        "excerpt": "【模拟模板】事项：【待填",
+        "sourceText": "【模拟模板】事项：【待填：事项】",
+        "metadata": {
+          "origin": "team_compiled",
+          "appliesTo": "仅适用于模拟填写",
+          "basisIds": [
+            "TEST-LAW-MAP"
+          ],
+          "fillNotes": "不代填尚未确认事项"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "非法案例性质",
+      "schema": "api.schema.json#/definitions/Citation",
+      "value": {
+        "id": "TEST-CASE-MAP",
+        "kind": "case",
+        "title": "【虚构】原文与摘要分开演练",
+        "locator": "测试原件第2页",
+        "excerpt": "【虚构完整原文】第一段为",
+        "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+        "metadata": {
+          "originalCaseNo": "TEST-原案号",
+          "originalRecordId": "TEST-发布号",
+          "caseKind": "invented",
+          "applicabilityNote": "仅作结构演练，不作类案依据"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "依据关联必须数组",
+      "schema": "api.schema.json#/definitions/Citation",
+      "value": {
+        "id": "TEST-TEMPLATE-MAP",
+        "kind": "template",
+        "title": "【虚构】文书结构演练",
+        "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+        "excerpt": "【模拟模板】事项：【待填",
+        "sourceText": "【模拟模板】事项：【待填：事项】",
+        "metadata": {
+          "origin": "team_compiled",
+          "appliesTo": "仅适用于模拟填写",
+          "basisIds": "TEST-LAW-MAP",
+          "fillNotes": "不代填尚未确认事项"
+        }
+      },
+      "valid": false
+    }
+  ]
+}
