@@ -105,6 +105,8 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
   task.lastAudit = audit;
   /** 有界修正：模型输出不合契约时，最多带修正提示重试一次 */
   let repairHint: string | undefined;
+  /** RR4：已达追问上限后，要求模型按现有事实成文（不再追问）；模型仍坚持追问则技术失败 */
+  let forceFinish = false;
 
   for (let hop = 0; hop <= MAX_TOOL_HOPS; hop += 1) {
     if (task.budget.modelCalls >= deps.config.maxModelCallsPerTask) {
@@ -142,7 +144,10 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
       }
       throw toAppError(err);
     }
-    repairHint = undefined;
+    // RR4：超轮强制成文期间保留提示，避免经 tools 中继后丢失「禁止再提问、直接成文」指令
+    repairHint = forceFinish
+      ? '已达到服务端追问轮数上限，禁止再提出任何问题，请直接 action=finish 基于已确认事实成文。'
+      : undefined;
     // 迟到结果隔离：模型调用耗时把任务推过截止时间后到达的结果不再采用，
     // 但已发生的调用照样计入预算。
     if (task.deadlineAt <= now()) {
@@ -187,7 +192,14 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
     if (decision.action === 'clarify') {
       // R5：追问轮数上限由后台强制，不信任模型自行遵守提示词
       if (task.round >= deps.config.maxClarificationRounds) {
-        return clarificationCapReport(task);
+        if (forceFinish) {
+          // RR4：已强制要求成文、模型仍坚持追问 → 视为无法在剩余预算内完成，技术失败
+          throw new AppError('MODEL_UNAVAILABLE', '已达追问上限且模型仍坚持追问，无法在剩余预算内成文。', false);
+        }
+        // RR4：超轮不直接判用户事实不足；要求模型按现有事实成文（不再追问），剩余预算内给一次 finish 机会
+        forceFinish = true;
+        repairHint = '已达到服务端追问轮数上限，禁止再提出任何问题；请基于已确认的当事人陈述与已取得材料，直接 action=finish 成文，确实无法判断的事项写入 importantUnknowns。';
+        continue;
       }
       task.caseSummary = decision.caseSummary;
       // R5：本轮问题 ID 必须唯一，且不得与已问过的问题重复
@@ -202,8 +214,14 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
         .slice(0, deps.config.maxQuestionsPerRound)
         .map((q) => ({ id: q.id, text: q.text, reason: q.reason }));
       if (questions.length === 0) {
-        // 模型未给出有效新问题：视为已达可问范围，按已确认事实收尾
-        return clarificationCapReport(task);
+        if (forceFinish) {
+          // RR4：已强制要求成文、模型仍未给出有效问题 → 技术失败
+          throw new AppError('MODEL_UNAVAILABLE', '已达追问上限且模型仍未给出有效问题，无法在剩余预算内成文。', false);
+        }
+        // RR4：模型未给出有效新问题，同样要求按现有事实成文，不再追问
+        forceFinish = true;
+        repairHint = '你未提出新的有效问题，请基于已确认的当事人陈述与已取得材料，直接 action=finish 成文，确实无法判断的事项写入 importantUnknowns。';
+        continue;
       }
       return {
         kind: 'clarify',
@@ -383,38 +401,6 @@ function ruleDrivenReport(
     ...(status === 'limited'
       ? { limitedReason: outcome.limitedReason ?? 'stopped_by_rule' as LimitedReason }
       : {}),
-  };
-}
-
-/**
- * R5：追问轮数达到服务端上限、或模型未给出有效新问题时，
- * 不再信任模型继续 clarify，而是按已确认事实收尾为 limited 终态。
- * 这与提示词自律无关——后台强制，模型无法靠「再问一轮」绕过上限。
- */
-function clarificationCapReport(task: Task): AdvanceResult {
-  if (!task.caseSummary) task.caseSummary = truncate(task.narrative, 60);
-  const report: Report = {
-    summary: `【事实不足】已按服务端上限完成追问，仍未能形成完整分析：${task.caseSummary}`,
-    issues: [],
-    options: [],
-    talkingPoints: [],
-    agreementDraft: null,
-    importantUnknowns: [],
-    notices: [
-      {
-        level: 'info',
-        text: '已按服务端上限完成多轮追问，模型仍未给出可成文的结论，暂以「事实不足」收尾；建议补充关键事实后重新发起分析。',
-        citationIds: [],
-      },
-    ],
-    citations: [],
-  };
-  return {
-    kind: 'report',
-    caseSummary: task.caseSummary,
-    status: 'limited',
-    report,
-    limitedReason: 'insufficient_information',
   };
 }
 

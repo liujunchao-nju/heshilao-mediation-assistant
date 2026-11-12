@@ -237,7 +237,7 @@ test('RR2-C: 旧版纯字符串话术/协议草案向后兼容，应原样保留
   t.diagnostic(JSON.stringify({ talkingPoints: body.report.talkingPoints, agreementDraft: body.report.agreementDraft }));
 });
 
-test('RR3: 首版最多一轮追问；答完 q-1 后模型再问 q-2 必须收尾为 limited，不再返回 needs_clarification', async (t) => {
+test('RR3: 首版最多一轮追问；答完 q-1 后模型再问 q-2 必须收尾成文，不再返回新一轮 needs_clarification', async (t) => {
   let calls = 0;
   const h = harness(
     async () => {
@@ -250,12 +250,22 @@ test('RR3: 首版最多一轮追问；答完 q-1 后模型再问 q-2 必须收�
           questions: [{ id: 'q-1', text: '问题一', reason: '理由一' }],
         };
       }
-      // 第二轮：模型试图再问 q-2，但首版只允许一轮（maxClarificationRounds 默认 1）
+      // 第二轮：模型试图再问 q-2，但首版只允许一轮（maxClarificationRounds 默认 1）；
+      // RR4：后端强制按现有事实成文，模型配合返回报告（不再给新一轮问题）
       return {
-        action: 'clarify',
+        action: 'finish',
         matchedRuleIds: [],
-        caseSummary: 'RR3 案情',
-        questions: [{ id: 'q-2', text: '问题二', reason: '理由二' }],
+        status: 'completed',
+        report: {
+          summary: 'RR3 终态摘要',
+          issues: [{ title: '争点', analysis: '基于已确认事实', citationIds: [] }],
+          options: [{ title: '方案', content: 'c', conditions: '', citationIds: [] }],
+          talkingPoints: [],
+          agreementDraft: null,
+          importantUnknowns: [],
+          notices: [],
+          citations: [],
+        },
       };
     },
   );
@@ -274,12 +284,105 @@ test('RR3: 首版最多一轮追问；答完 q-1 后模型再问 q-2 必须收�
   });
   assert.equal(ansRes.statusCode, 200, '补答应返回 200：' + JSON.stringify(ansRes.json()).slice(0, 300));
   const ansBody = ansRes.json();
-  assert.equal(
+  assert.notEqual(
     ansBody.status,
-    'limited',
-    '答完 q-1 后模型再追问必须收尾为 limited，而非再次 needs_clarification',
+    'needs_clarification',
+    '答完 q-1 后模型再追问不得返回新一轮 needs_clarification；应直接收尾成文',
   );
   assert.ok(ansBody.report, '应返回报告');
-  assert.equal(ansBody.limitedReason, 'insufficient_information', '超轮收尾原因应为 insufficient_information');
-  t.diagnostic(JSON.stringify({ calls, status: ansBody.status, limitedReason: ansBody.limitedReason }));
+  assert.equal(ansBody.caseSummary, 'RR3 终态摘要', '终态 caseSummary 应等于 report.summary');
+  t.diagnostic(JSON.stringify({ calls, status: ansBody.status, caseSummary: ansBody.caseSummary }));
+});
+
+test('RR4: 超轮后要求模型按现有事实成文，而非直接判事实不足；终态 caseSummary 统一取 report.summary', async (t) => {
+  let calls = 0;
+  const h = harness(
+    async () => {
+      calls++;
+      if (calls === 1) {
+        return {
+          action: 'clarify',
+          matchedRuleIds: [],
+          caseSummary: 'RR4 案情',
+          questions: [{ id: 'q-1', text: '已付多少', reason: '确认金额' }],
+        };
+      }
+      if (calls === 2) {
+        // 用户已回答后，模型仍追问同一事实（超轮）
+        return {
+          action: 'clarify',
+          matchedRuleIds: [],
+          caseSummary: 'RR4 案情',
+          questions: [{ id: 'q-2', text: '再确认已付多少', reason: '重复追问' }],
+        };
+      }
+      // 第三次：后端强制成文，模型基于已确认事实给出报告
+      return {
+        action: 'finish',
+        matchedRuleIds: [],
+        status: 'completed',
+        report: {
+          summary: 'RR4 终态摘要',
+          issues: [{ title: '已付款事实', analysis: '当事人已确认支付12345元', citationIds: [] }],
+          options: [{ title: '方案', content: '核对转账记录', conditions: '', citationIds: [] }],
+          talkingPoints: ['建议核对转账记录'],
+          agreementDraft: null,
+          importantUnknowns: [],
+          notices: [],
+          citations: [],
+        },
+      };
+    },
+  );
+
+  const createBody = await create(h);
+  assert.equal(createBody.status, 'needs_clarification', '首轮应返回 needs_clarification');
+  const ansRes = await h.app.inject({
+    method: 'POST',
+    url: `/api/analysis/${createBody.taskId}/answers`,
+    payload: { clarificationId: createBody.clarificationId, answers: [{ questionId: 'q-1', answer: '已付12345元' }] },
+  });
+  assert.equal(ansRes.statusCode, 200, '补答应返回 200：' + JSON.stringify(ansRes.json()).slice(0, 300));
+  const ansBody = ansRes.json();
+  assert.equal(ansBody.status, 'completed', '超轮后模型应基于已有事实成文，而不应直接判 limited/事实不足');
+  assert.equal(ansBody.caseSummary, 'RR4 终态摘要', '终态 caseSummary 应等于 report.summary');
+  assert.equal(ansBody.report.summary, 'RR4 终态摘要', 'report.summary 应与终态 caseSummary 一致');
+  assert.ok(
+    ansBody.report.issues.length >= 1 && ansBody.report.issues[0].analysis.includes('12345'),
+    '报告应包含基于已确认事实的分析，而非空分析',
+  );
+  t.diagnostic(JSON.stringify({ calls, status: ansBody.status, caseSummary: ansBody.caseSummary }));
+});
+
+test('RR4-b: 超轮后模型仍坚持追问且无有效问题 → 技术失败 503，不静默判事实不足', async (t) => {
+  let calls = 0;
+  const h = harness(
+    async () => {
+      calls++;
+      if (calls === 1) {
+        return {
+          action: 'clarify',
+          matchedRuleIds: [],
+          caseSummary: 'RR4b 案情',
+          questions: [{ id: 'q-1', text: '问题', reason: 'r' }],
+        };
+      }
+      // 之后一直 clarify（即便被强制也继续追问）
+      return {
+        action: 'clarify',
+        matchedRuleIds: [],
+        caseSummary: 'RR4b 案情',
+        questions: [{ id: `q-${calls}`, text: '再问', reason: 'r' }],
+      };
+    },
+  );
+
+  const createBody = await create(h);
+  const ansRes = await h.app.inject({
+    method: 'POST',
+    url: `/api/analysis/${createBody.taskId}/answers`,
+    payload: { clarificationId: createBody.clarificationId, answers: [{ questionId: 'q-1', answer: '是' }] },
+  });
+  assert.equal(ansRes.statusCode, 503, '模型无法在剩余预算内成文应返回技术失败 503');
+  t.diagnostic(JSON.stringify({ calls, statusCode: ansRes.statusCode }));
 });
