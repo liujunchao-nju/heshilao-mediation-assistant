@@ -31,6 +31,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
   const [copyError, setCopyError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const paper = useRef<HTMLElement>(null);
   const report = response.report;
   const canSettle = allowsSettlement(response);
   const available = sections.filter((s) => canSettle || (s.id !== 'options' && s.id !== 'agreement'));
@@ -40,6 +41,16 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
   useEffect(() => {
     if (citation && !dialog.current?.open) dialog.current?.showModal();
   }, [citation]);
+
+  // 切换目录时把视图拉回该段开头；首次渲染不滚动，避免打开页面就跳位
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    paper.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }, [current.id]);
 
   const closeCitation = () => {
     dialog.current?.close();
@@ -199,7 +210,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
             </select>
           </label>
 
-          <article className="dj-paper" aria-label={current.label}>
+          <article className="dj-paper" aria-label={current.label} ref={paper}>
             <div className="dj-paper-head">
               <h2 className="dj-paper-title">{current.label}</h2>
             </div>

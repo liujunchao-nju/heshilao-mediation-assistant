@@ -232,6 +232,8 @@
 .dj-paper {
   background: var(--dj-white);
   padding: 38px 44px 46px;
+  /* 切换左侧目录时滚回本段开头，留出顶部导航高度，避免标题被遮住 */
+  scroll-margin-top: 96px;
 }
 
 .dj-paper-head {
