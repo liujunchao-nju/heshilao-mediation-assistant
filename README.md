@@ -41,13 +41,13 @@ python 脚本/build_single_file.py
 
 > **重要：本仓库不含真实案例语料。** `demo/data/cases.js`、`typical.js`、`mediation.js` 是**占位示例数据**，各 1 条，仅用于说明字段契约、让程序可运行。法条库 `laws.js` 是完整可公开的官方法律文本。
 >
-> 因此仓库里的版本可以验证分类、法条、七段渲染与全部交互，但「同类纠纷处理倾向」只有占位条目。完整语料的获取方式见 [`语料补充/语料来源与合规说明.md`](语料补充/语料来源与合规说明.md)。参赛交付的单文件版向作者索取。
+> 因此仓库里的版本可以验证分类、法条、七段渲染与全部交互，但「同类纠纷处理倾向」只有占位条目。完整语料的获取方式见 [`archive/legacy-offline/语料补充/语料来源与合规说明.md`](archive/legacy-offline/语料补充/语料来源与合规说明.md)。参赛交付的单文件版向作者索取。
 
 结构与字段契约见 [`demo/data/语料说明.md`](demo/data/语料说明.md)。
 
 ## 架构
 
-五层，改动成本见 [`项目文档/01_架构设计.md`](项目文档/01_架构设计.md)：
+五层，改动成本见 [`archive/legacy-offline/项目文档/01_架构设计.md`](archive/legacy-offline/项目文档/01_架构设计.md)：
 
 ```
 展示层  静态 HTML + CSS
@@ -57,7 +57,7 @@ python 脚本/build_single_file.py
 数据层  laws.js / cases.js / typical.js / mediation.js
 ```
 
-![架构图](项目文档/架构图.svg)
+![架构图](archive/legacy-offline/项目文档/架构图.svg)
 
 关键约束：**数据与逻辑分离、逻辑不写 HTML、渲染不做判断**。这条边界使得新增 9 类纠纷时算法层一行未改。
 
@@ -100,7 +100,7 @@ Word / PDF 与架构图 PNG 属生成物，不入库；Markdown 为唯一源文�
 8. 识别不了必须拒答，不得硬编方案。
 9. **提交前运行 `python 脚本/check_before_commit.py`**，防止把真实语料误提交进仓库。
 
-完整清单与验证步骤见 [`00_交接说明_请先读我.md`](00_交接说明_请先读我.md)。
+完整清单与验证步骤见 [`archive/legacy-offline/00_交接说明_请先读我.md`](archive/legacy-offline/00_交接说明_请先读我.md)。
 
 ## 当前状态
 
