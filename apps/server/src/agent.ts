@@ -45,7 +45,7 @@ export type AdvanceResult =
       limitedReason?: LimitedReason;
     };
 
-const MAX_TOOL_HOPS = 3;
+const MAX_TOOL_HOPS = 4;
 
 /** 模型侧错误的已知码；其他异常一律按内部错误处理，不把上游原文透给前端 */
 const MODEL_ERROR_CODES = new Set([
@@ -118,6 +118,7 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
   task.lastAudit = audit;
   /** 有界修正：模型输出不合契约时，最多带修正提示重试一次 */
   let repairHint: string | undefined;
+  let schemaRetried = false;
   /** RR4：已达追问上限后，要求模型按现有事实成文（不再追问）；模型仍坚持追问则技术失败 */
   let forceFinish = false;
 
@@ -150,9 +151,10 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
       decision = await deps.model.decide(input);
     } catch (err) {
       const code = (err as { code?: string }).code;
-      if (!repairHint && (code === 'BAD_JSON' || code === 'BAD_DECISION')) {
-        // 一次有界重试：带上契约错误说明，重试照样计入预算
-        repairHint = `上一次输出不符合约定：${(err as { message?: string }).message ?? ''}。请只输出符合约定的一个 JSON 对象。`;
+      if (!schemaRetried && (code === 'BAD_JSON' || code === 'BAD_DECISION')) {
+        // 一次有界重试：带上契约错误说明（即使此前刚经过 tools 阶段也允许修一次），重试照样计入预算
+        schemaRetried = true;
+        repairHint = `上一次输出不符合约定：${(err as { message?: string }).message ?? ''}。请严格对照字段白名单，只输出符合约定的一个 JSON 对象。`;
         continue;
       }
       throw toAppError(err);
@@ -178,6 +180,9 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
     }
 
     if (decision.action === 'tools') {
+      if (hop >= MAX_TOOL_HOPS) {
+        throw new AppError('SERVICE_UNAVAILABLE', '工具调用轮次过多，已中止本次分析。', true);
+      }
       if (decision.requests.length > deps.config.maxToolRequestsPerCall) {
         throw new AppError('MODEL_UNAVAILABLE', '模型单次请求的工具条数超过上限。', false);
       }
@@ -198,10 +203,18 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
       }
       // R3：已取得材料（含规则依据登记）仍允许有理由的后续检索；
       // 防循环改由 task.budget.toolCalls 预算负责，不再以 materials 非空直接阻断。
-      // 仅在已存在材料时软提示模型评估充分性，不强制阻断检索。
-      if (materials.length > 0) {
-        repairHint = '你已经取得材料，请评估是否充分；如确需补充检索请说明必要性，否则用 action=finish 成文。';
-      }
+      // 仅在已存在材料时软提示模型评估充分性；检索为空时明确提示停止空转并按规则 9 成文。
+      const isLastHop = hop + 1 >= MAX_TOOL_HOPS;
+      const baseHint = isLastHop
+        ? (materials.length > 0
+          ? '【最后一步】已达到本次检索轮数上限，禁止再输出 action=tools；请立即基于现有材料输出 action=finish 成文' + (!forceFinish && task.round < limits.maxClarificationRounds ? '（或确有必要时输出 action=clarify）' : '') + '。'
+          : '【最后一步】已达到本次检索轮数上限且未命中任何资料，禁止再输出 action=tools；请直接输出 action=finish、status="limited"、limitedReason="insufficient_sources"。')
+        : (materials.length > 0
+          ? '你已经取得材料，请评估是否充分；如确需补充检索请说明必要性，否则用 action=finish 成文。'
+          : '本次检索未命中任何资料。请勿用同义词重复空转检索；若无其他必要检索角度，请直接输出 action=finish、status="limited"、limitedReason="insufficient_sources"。');
+      repairHint = forceFinish
+        ? `已达到服务端追问轮数上限，禁止再提出任何问题。${baseHint}`
+        : baseHint;
       continue;
     }
 

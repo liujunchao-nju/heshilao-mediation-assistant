@@ -151,9 +151,14 @@ button {
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.dj-nav-item:hover {
+.dj-nav-item:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.42);
   color: var(--dj-ink);
+}
+
+.dj-nav-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .dj-nav-item[aria-current="page"] {
@@ -1098,6 +1103,117 @@ button {
 /* =========================================================
    Modals (Help / Preview / Review / Confirm)
    ========================================================= */
+.ui-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ui-button-primary {
+  background: var(--dj-ink);
+  color: var(--dj-white);
+}
+
+.ui-button-primary:hover {
+  background: #30302d;
+}
+
+.ui-button-outline {
+  border-color: rgba(28, 28, 26, 0.24);
+  background: var(--dj-white);
+  color: var(--dj-ink);
+}
+
+.ui-button-outline:hover,
+.ui-button-ghost:hover {
+  background: var(--dj-stone-soft);
+}
+
+.ui-button-ghost {
+  background: transparent;
+  color: var(--dj-ink);
+}
+
+.ui-button-sm {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.ui-button-icon {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 28, 26, 0.36);
+  z-index: 60;
+}
+
+.dialog-content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100vw - 32px));
+  max-height: 85svh;
+  overflow: auto;
+  padding: 28px 30px;
+  background: var(--dj-white);
+  border: 1px solid var(--dj-hairline);
+  border-radius: 8px;
+  z-index: 61;
+  box-shadow: 0 24px 64px rgba(28, 28, 26, 0.2);
+}
+
+.dialog-header h2 {
+  font-family: var(--dj-serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--dj-ink);
+  margin: 0 32px 10px 0;
+}
+
+.dialog-header p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--dj-ink-muted);
+  margin: 0 0 18px;
+}
+
+.dialog-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dj-ink-muted);
+  display: grid;
+  place-items: center;
+}
+
+.dialog-x:hover {
+  background: var(--dj-stone-soft);
+  color: var(--dj-ink);
+}
+
 .dj-dialog-list {
   display: flex;
   flex-direction: column;
@@ -1218,7 +1334,10 @@ button {
 
 @media print {
   .dj-header,
-  .dj-footer {
+  .dj-footer,
+  .skip-link,
+  .dialog-overlay,
+  .dialog-content {
     display: none !important;
   }
   body,

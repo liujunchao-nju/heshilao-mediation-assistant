@@ -13,6 +13,14 @@ export default defineConfig({
       '/api': {
         target: apiTarget,
         changeOrigin: true,
+        timeout: 130_000,
+        proxyTimeout: 130_000,
+      },
+      '/health': {
+        target: apiTarget,
+        changeOrigin: true,
+        timeout: 10_000,
+        proxyTimeout: 10_000,
       },
     },
   },
@@ -23,6 +31,14 @@ export default defineConfig({
       '/api': {
         target: apiTarget,
         changeOrigin: true,
+        timeout: 130_000,
+        proxyTimeout: 130_000,
+      },
+      '/health': {
+        target: apiTarget,
+        changeOrigin: true,
+        timeout: 10_000,
+        proxyTimeout: 10_000,
       },
     },
   },

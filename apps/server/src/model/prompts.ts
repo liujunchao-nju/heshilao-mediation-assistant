@@ -66,6 +66,7 @@ C. 可以成文
 9. 如果检索后材料仍然为空，也不要再次检索，直接 action=finish、status="limited"、limitedReason="insufficient_sources"。
 10. action=clarify 时必须同时给出 caseSummary 和 questions，questions 至少一条，每条含 id、text、reason；不得输出这三个字段以外的额外字段。
 11. action=finish 时必须同时给出 status 和 report，report 必须含 summary、caseProfile、issues、negotiation、options、talkingPoints、agreementDraft、agreementOption、fallback、importantUnknowns、notices、citations 十二个字段；keyDeadlines 可省略，但明知有期限时必须给。
+11b. 严格遵守字段白名单，不得自造任何额外字段：caseProfile 只能有 disputeType、parties、amounts、facts 四个字段（不要把 keyDeadlines 或时间线塞进 caseProfile）；negotiation 只能有 claim、likelyDefense、settlableRange 三个字段。
 12. report.citations 里每一项只能有 id 一个字段，不要写 title、locator、sourceText 等内容；出处由服务端补齐。
 13. status 只能是 completed、risk_priority、limited 三个值之一。受限原因写在 limitedReason 里（insufficient_information / insufficient_sources / out_of_scope / stopped_by_rule）；status=limited 时必须同时给 limitedReason。超出人民调解范围时写 status="limited"、limitedReason="out_of_scope"。
 

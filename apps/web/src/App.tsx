@@ -89,6 +89,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [exampleGroup, setExampleGroup] = useState(0);
   const [replacement, setReplacement] = useState('');
+  const [restartTarget, setRestartTarget] = useState<'welcome' | 'describe' | 'sample'>('describe');
   const adapter = useRef<AnalysisAdapter>(makeAdapter('live'));
   const controller = useRef<AbortController | null>(null);
   const generation = useRef(0);
@@ -131,6 +132,35 @@ export default function App() {
     setPhase(targetPhase);
     setModal(null);
     adapter.current = makeAdapter(adapterMode);
+  };
+
+  const openRestart = (target: 'welcome' | 'describe' | 'sample' = 'describe') => {
+    setRestartTarget(target);
+    openModal('restart');
+  };
+
+  const goHome = () => {
+    if (phase === 'questions' || phase === 'waiting') {
+      openRestart('welcome');
+    } else {
+      setError(null);
+      setPhase('welcome');
+    }
+  };
+
+  const goDescribe = () => {
+    if (phase === 'questions' || phase === 'waiting') {
+      openRestart('describe');
+    } else {
+      setError(null);
+      setPhase('describe');
+    }
+  };
+
+  const goReport = () => {
+    if (!result) return;
+    setError(null);
+    setPhase('report');
   };
 
   const accept = (response: Response, answering: boolean) => {
@@ -260,14 +290,7 @@ export default function App() {
         <div className="dj-header-inner">
           <button
             className="dj-brand"
-            onClick={() => {
-              if (phase === 'describe' || phase === 'welcome') {
-                setPhase('welcome');
-                setError(null);
-              } else {
-                openModal('restart');
-              }
-            }}
+            onClick={goHome}
             aria-label="和事佬首页"
           >
             <PixelGlyph variant="c" color="#1C1C1A" />
@@ -278,14 +301,7 @@ export default function App() {
             <button
               className="dj-nav-item"
               aria-current={phase === 'welcome' ? 'page' : undefined}
-              onClick={() => {
-                if (phase === 'describe' || phase === 'welcome') {
-                  setPhase('welcome');
-                  setError(null);
-                } else {
-                  openModal('restart');
-                }
-              }}
+              onClick={goHome}
             >
               <span className="dj-nav-num">01</span>
               <span>首页概览</span>
@@ -294,14 +310,7 @@ export default function App() {
             <button
               className="dj-nav-item"
               aria-current={phase === 'describe' || phase === 'questions' || phase === 'waiting' ? 'page' : undefined}
-              onClick={() => {
-                if (phase === 'questions' || phase === 'waiting' || phase === 'report') {
-                  openModal('restart');
-                } else {
-                  setError(null);
-                  setPhase('describe');
-                }
-              }}
+              onClick={goDescribe}
             >
               <span className="dj-nav-num">02</span>
               <span>案情梳理</span>
@@ -309,12 +318,13 @@ export default function App() {
 
             <button
               className="dj-nav-item"
-              aria-current={phase === 'report' && result?.taskId.startsWith('preview-') ? 'page' : undefined}
-              disabled={busy}
-              onClick={() => void run(false, true)}
+              aria-current={phase === 'report' ? 'page' : undefined}
+              disabled={!result || busy}
+              title={result ? '查看本次调解参考报告' : '请先完成案情梳理生成报告'}
+              onClick={goReport}
             >
               <span className="dj-nav-num">03</span>
-              <span>示例报告</span>
+              <span>查看报告</span>
             </button>
           </nav>
 
@@ -326,7 +336,7 @@ export default function App() {
               className="dj-header-cta"
               onClick={() => {
                 if (phase === 'report' || phase === 'questions' || phase === 'waiting') {
-                  openModal('restart');
+                  openRestart('describe');
                 } else {
                   setError(null);
                   setPhase('describe');
@@ -745,7 +755,7 @@ export default function App() {
                   <button className="dj-btn-secondary dj-btn-sm" onClick={() => openModal('review')}>
                     回看已填内容
                   </button>
-                  <button className="dj-btn-secondary dj-btn-sm" onClick={() => openModal('restart')}>
+                  <button className="dj-btn-secondary dj-btn-sm" onClick={() => openRestart('describe')}>
                     重新开始
                   </button>
                 </div>
@@ -756,7 +766,7 @@ export default function App() {
 
         {/* ================= 05 报告页 (Report Workspace) ================= */}
         {phase === 'report' && result && (
-          <ReportWorkspace response={result} onRestart={() => openModal('restart')} />
+          <ReportWorkspace response={result} onRestart={() => openRestart('describe')} />
         )}
       </main>
 
@@ -784,27 +794,17 @@ export default function App() {
                 <h3>页面</h3>
                 <ul>
                   <li>
-                    <button
-                      onClick={() => {
-                        if (phase === 'describe' || phase === 'welcome') setPhase('welcome');
-                        else openModal('restart');
-                      }}
-                    >
+                    <button onClick={goHome}>
                       首页概览
                     </button>
                   </li>
                   <li>
-                    <button
-                      onClick={() => {
-                        if (phase === 'questions' || phase === 'waiting' || phase === 'report') openModal('restart');
-                        else setPhase('describe');
-                      }}
-                    >
+                    <button onClick={goDescribe}>
                       案情梳理
                     </button>
                   </li>
                   <li>
-                    <button disabled={busy} onClick={() => void run(false, true)}>示例报告</button>
+                    <button disabled={!result || busy} title={result ? '查看本次调解参考报告' : '请先完成案情梳理生成报告'} onClick={goReport}>查看报告</button>
                   </li>
                 </ul>
               </div>
@@ -937,8 +937,14 @@ export default function App() {
               </Button>
               <Button
                 onClick={() => {
-                  if (modal === 'restart') reset('describe');
-                  else {
+                  if (modal === 'restart') {
+                    if (restartTarget === 'sample') {
+                      reset('describe');
+                      void run(false, true);
+                    } else {
+                      reset(restartTarget);
+                    }
+                  } else {
                     setNarrative(replacement);
                     setError(null);
                     setModal(null);
