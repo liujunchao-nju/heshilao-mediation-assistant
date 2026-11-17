@@ -158,6 +158,11 @@
           "key": "applicabilityNote",
           "label": "参考限制",
           "hint": "有重要区别或不可类推事项才填"
+        },
+        {
+          "key": "keywords",
+          "label": "关键词",
+          "hint": "多个用中文分号分隔；供检索召回使用，不得编造"
         }
       ]
     },

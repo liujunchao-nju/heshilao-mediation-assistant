@@ -212,7 +212,7 @@ const ENTRY_KEYS: Record<Kind, string[]> = {
     'sourceLabel', 'sourceLocator', 'effectStatus', 'effectiveFrom', 'effectiveUntil', 'jurisdiction'],
   case: ['id', 'kind', 'status', 'reviewedBy', 'reviewedOn', 'title', 'originalCaseNo', 'originalRecordId',
     'caseKind', 'sourceText', 'facts', 'issues', 'outcome', 'sourceLabel', 'sourceLocator',
-    'publishedOn', 'jurisdiction', 'applicabilityNote'],
+    'publishedOn', 'jurisdiction', 'applicabilityNote', 'keywords'],
   guidance: ['id', 'kind', 'status', 'reviewedBy', 'reviewedOn', 'title', 'appliesTo', 'content',
     'origin', 'basisIds', 'sourceLabel', 'sourceLocator'],
   template: ['id', 'kind', 'status', 'reviewedBy', 'reviewedOn', 'title', 'appliesTo', 'content',
@@ -310,6 +310,12 @@ export function mapSheet(opts: {
       const raw = cells[key] ?? '';
       if (!raw) continue;
       if (key === 'kind') continue;
+
+      // 关键词是多值字段：维护表用中文分号或英文分号分隔，入库转数组，供检索层建索引
+      if (key === 'keywords') {
+        entry[key] = raw.split(/[；;]/).map((s) => s.trim()).filter((s) => s.length > 0);
+        continue;
+      }
 
       if (TEXT_KEYS[kind].includes(key) && raw.startsWith('@file:')) {
         const resolved = resolvePrivateText(privateRoot, raw);
@@ -501,6 +507,7 @@ export function importLegacy(opts: {
         发布日期: String(meta.publishedOn ?? ''),
         适用地区: String(meta.jurisdiction ?? ''),
         参考限制: String(meta.applicabilityNote ?? ''),
+        关键词: (r.keywords ?? []).join('；'),
       };
       if (!r.sourceText) gaps += 1;
     } else if (r.kind === 'guidance' || r.kind === 'template') {

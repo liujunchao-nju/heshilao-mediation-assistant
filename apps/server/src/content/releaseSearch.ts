@@ -34,7 +34,7 @@ function toContentRecord(k: ReleasedKnowledge, releaseId: string): ContentRecord
     sourceText: k.sourceText,
     excerpt: k.excerpt,
     structured: k.structured ?? {},
-    keywords: k.keywords ?? [],
+    keywords: k.keywords ?? (k.metadata?.keywords as string[] | undefined) ?? [],
     metadata: (k.metadata ?? {}) as ContentRecord['metadata'],
     status: 'reviewed',
     gaps: [],
