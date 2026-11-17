@@ -183,6 +183,14 @@
         "sourceText": {
           "type": "string",
           "minLength": 1
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "检索关键词，供召回使用；可为空数组或省略"
         }
       },
       "required": [

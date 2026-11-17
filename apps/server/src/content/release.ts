@@ -235,7 +235,7 @@ function toKnowledge(raw: RawKnowledge, releaseId: string): ReleasedKnowledge {
   for (const key of [
     'effectStatus', 'effectiveFrom', 'effectiveUntil', 'jurisdiction', 'publishedOn',
     'origin', 'originalCaseNo', 'originalRecordId', 'retrievedAt', 'caseKind',
-    'applicabilityNote', 'appliesTo', 'basisIds', 'fillNotes',
+    'applicabilityNote', 'appliesTo', 'basisIds', 'fillNotes', 'keywords',
   ]) {
     const v = raw[key];
     if (v !== undefined && v !== null && v !== '') metadata[key] = v;
