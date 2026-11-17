@@ -15,7 +15,6 @@ import { buildApp } from './app.js';
 import { DEV_RELEASE } from './content/devRelease.js';
 import type { Release } from './content/devRelease.js';
 import { loadApprovedRelease } from './content/approvedRelease.js';
-import { registerStatic } from './static.js';
 import type { ReleaseBundle } from './content/release.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -41,13 +40,6 @@ if (config.mode === 'production' || config.useApprovedRelease) {
 }
 
 const { app, store, rateLimiter, observability, purgeExpired } = buildApp({ config, release });
-
-// 生产部署：同进程托管前端静态文件（平台只给一个服务时用）。本地开发不设该变量。
-const webDir = process.env.HESHILAO_WEB_DIR?.trim();
-if (webDir) {
-  registerStatic(app, path.resolve(REPO_ROOT, webDir));
-  console.log(`[启动] 静态托管已启用：${path.resolve(REPO_ROOT, webDir)}`);
-}
 
 /** 定时清理：过期任务与限额空桶，都是计数，不打印任何身份或案情 */
 const purge = setInterval(() => {
