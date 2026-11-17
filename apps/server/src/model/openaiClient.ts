@@ -77,8 +77,8 @@ export function createChatClient(opts: ClientOptions) {
           messages: req.messages,
           temperature: req.temperature,
           max_tokens: req.maxTokens,
-          // 关闭思维链：会占输出预算并显著拖慢响应
-          enable_thinking: false,
+          // 仅对百炼 DashScope 传入关闭思维链参数，避免 DeepSeek 官方接口拒收未知字段
+          ...(opts.baseUrl.includes('dashscope') ? { enable_thinking: false } : {}),
           ...(req.jsonMode ? { response_format: { type: 'json_object' } } : {}),
         }),
         signal: ac.signal,

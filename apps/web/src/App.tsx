@@ -1,31 +1,95 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, FileText, HelpCircle, LoaderCircle, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, LoaderCircle, RotateCcw } from 'lucide-react';
 import { Button } from './components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './components/ui/dialog';
-import { createPreviewAdapter, previewScenarios, type PreviewScenario } from './lib/preview';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './components/ui/dialog';
+import { createHttpAdapter, ApiClientError } from './lib/api';
+import { createPreviewAdapter, previewScenarios, type AnalysisAdapter, type PreviewScenario } from './lib/preview';
 import { exampleGroups } from './lib/examples';
-import type { Response, AnswerRequest } from './types/api';
+import type { AnswerRequest, Response } from './types/api';
 import { ReportWorkspace } from './components/ReportWorkspace';
 
 type Phase = 'welcome' | 'describe' | 'questions' | 'waiting' | 'report';
 type Questions = Extract<Response, { status: 'needs_clarification' }>;
 type Result = Exclude<Response, { status: 'needs_clarification' }>;
 type Modal = 'help' | 'preview' | 'restart' | 'replace' | 'review' | null;
+type AdapterMode = 'live' | PreviewScenario;
+
+const BARCODE_WIDTHS = [
+  4, 2, 5, 3, 2, 6, 2, 4, 5, 2, 4, 3, 6, 2, 4, 3, 5, 2, 4, 6, 2, 4, 3, 5, 2, 4, 6, 2, 4, 3, 5, 2, 4, 6, 2, 4, 3,
+];
+const LAV_TOP = new Set([8, 19, 30]);
+const LAV_BOT = new Set([12, 27]);
+const PREVIEW_DISABLED = import.meta.env.VITE_DISABLE_PREVIEW === 'true';
+
+function makeAdapter(mode: AdapterMode): AnalysisAdapter {
+  if (mode === 'live' || PREVIEW_DISABLED) return createHttpAdapter();
+  return createPreviewAdapter(mode);
+}
+
+function PixelGlyph({ variant, color = '#9482F6' }: { variant: 'a' | 'b' | 'c' | 'd'; color?: string }) {
+  const maps = {
+    a: ['10101', '01010', '10101', '01010', '10101'],
+    b: ['11011', '10001', '00100', '10001', '11011'],
+    c: ['01110', '11011', '10001', '11011', '01110'],
+    d: ['10001', '01010', '00100', '01010', '10001'],
+  } as const;
+  return (
+    <svg width="19" height="19" viewBox="0 0 19 19" fill="none" aria-hidden="true">
+      {maps[variant].map((row, r) =>
+        [...row].map((cell, c) =>
+          cell === '1' ? <rect key={`${r}-${c}`} x={c * 4} y={r * 4} width="3" height="3" fill={color} /> : null,
+        ),
+      )}
+    </svg>
+  );
+}
+
+function Stepper({ active }: { active: 1 | 2 | 3 }) {
+  const steps = [
+    { num: '01', label: '描述案情' },
+    { num: '02', label: '补问确认' },
+    { num: '03', label: '调解参考报告' },
+  ] as const;
+
+  return (
+    <div className="dj-stepper" aria-label="梳理步骤">
+      {steps.map((s, idx) => {
+        const n = idx + 1;
+        const isDone = n < active;
+        const isActive = n === active;
+        return (
+          <div key={s.num} style={{ display: 'contents' }}>
+            <div
+              className={`dj-step-item ${isActive ? 'dj-step-item--active' : ''} ${isDone ? 'dj-step-item--done' : ''}`}
+            >
+              <span className="dj-step-badge">{isDone ? '✓' : s.num}</span>
+              <span className="dj-step-label">{s.label}</span>
+            </div>
+            {idx < steps.length - 1 && (
+              <div className={`dj-step-line ${isDone ? 'dj-step-line--active' : ''}`} aria-hidden="true" />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('welcome');
   const [narrative, setNarrative] = useState('');
-  const [scenario, setScenario] = useState<PreviewScenario>('standard');
+  const [adapterMode, setAdapterMode] = useState<AdapterMode>('live');
   const [modal, setModal] = useState<Modal>(null);
   const [questions, setQuestions] = useState<Questions | null>(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | null>>({});
   const [answerDraft, setAnswerDraft] = useState('');
   const [result, setResult] = useState<Result | null>(null);
-  const [error, setError] = useState<{ message: string; retryable: boolean } | null>(null);
+  const [error, setError] = useState<{ message: string; code?: string; retryable: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
   const [exampleGroup, setExampleGroup] = useState(0);
   const [replacement, setReplacement] = useState('');
-  const adapter = useRef(createPreviewAdapter());
+  const adapter = useRef<AnalysisAdapter>(makeAdapter('live'));
   const controller = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const lock = useRef(false);
@@ -39,167 +103,854 @@ export default function App() {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('main h1')?.focus());
     }
   }, [phase]);
+
   useEffect(() => () => { controller.current?.abort(); }, []);
 
   const openModal = (value: Modal) => {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setModal(value);
   };
-  const reset = () => {
+
+  const clearTaskState = (keepNarrative = false) => {
     generation.current++;
     controller.current?.abort();
     lock.current = false;
+    setBusy(false);
     request.current = null;
-    setResult(null); setQuestions(null); setAnswers({}); setAnswerDraft(''); setError(null);
-    setNarrative(''); setQuestionIndex(0); setPhase('describe'); setModal(null);
-    adapter.current = createPreviewAdapter(scenario);
+    setResult(null);
+    setQuestions(null);
+    setAnswers({});
+    setAnswerDraft('');
+    setQuestionIndex(0);
+    if (!keepNarrative) setNarrative('');
   };
+
+  const reset = (targetPhase: Phase = 'describe') => {
+    clearTaskState(false);
+    setError(null);
+    setPhase(targetPhase);
+    setModal(null);
+    adapter.current = makeAdapter(adapterMode);
+  };
+
   const accept = (response: Response, answering: boolean) => {
     if (response.status === 'needs_clarification') {
       if (answering || response.questions.length > 2 || response.questions.length === 0) {
-        throw new Error('返回的问题不符合本轮流程，请重新开始。');
+        throw new ApiClientError(
+          {
+            code: 'SERVICE_UNAVAILABLE',
+            message: '服务端返回了不符合首版单轮规则的问题，请重新开始。',
+            retryable: false,
+          },
+          502,
+        );
       }
-      setQuestions(response); setQuestionIndex(0); setAnswers({}); setAnswerDraft(''); setPhase('questions');
+      setQuestions(response);
+      setQuestionIndex(0);
+      setAnswers({});
+      setAnswerDraft('');
+      request.current = null;
+      setPhase('questions');
     } else {
-      setResult(response); setPhase('report');
+      request.current = null;
+      setResult(response);
+      setPhase('report');
     }
   };
-  const run = async (answering = false, direct = false) => {
+
+  const run = async (answering = false, directSample = false) => {
     if (lock.current) return;
-    if (!answering && !direct && !narrative.trim()) { setError({ message: '请先填写案件描述。', retryable: false }); return; }
+    if (!answering && !directSample && !narrative.trim()) {
+      setError({ message: '请先填写案件描述。', code: 'INVALID_REQUEST', retryable: false });
+      return;
+    }
     lock.current = true;
+    setBusy(true);
     const id = ++generation.current;
     controller.current?.abort();
-    const abort = new AbortController(); controller.current = abort;
-    setError(null); setPhase('waiting');
+    const abort = new AbortController();
+    controller.current = abort;
+    setError(null);
+    setPhase('waiting');
     try {
       const response = answering && request.current
         ? await adapter.current.answer(request.current.taskId, request.current.payload, abort.signal)
-        : await (direct ? createPreviewAdapter('direct') : adapter.current).create({ narrative: direct ? exampleGroups[0]![0]!.text : narrative }, abort.signal);
+        : await (directSample ? createPreviewAdapter('direct', 250) : adapter.current).create(
+            { narrative: directSample ? exampleGroups[0]![0]!.text : narrative },
+            abort.signal,
+          );
       if (id !== generation.current) return;
       accept(response, answering);
     } catch (e) {
       if (id !== generation.current || (e instanceof DOMException && e.name === 'AbortError')) return;
-      const fault = e as Error & { retryable?: boolean };
-      setError({ message: fault.message || '暂时无法完成，请稍后再试。', retryable: fault.retryable === true });
+      const fault = e as Error & { code?: string; retryable?: boolean };
+      if (fault.code === 'TASK_EXPIRED') {
+        // 410：清除失效任务，保留用户已填写的原始描述方便重新发起
+        clearTaskState(true);
+        setError({
+          message: fault.message || '当前分析任务已过期或服务已重启，已清除旧任务，请重新提交。',
+          code: 'TASK_EXPIRED',
+          retryable: false,
+        });
+        setPhase('describe');
+        return;
+      }
+      setError({
+        message: fault.message || '暂时无法完成，请稍后再试。',
+        code: fault.code,
+        retryable: fault.retryable === true,
+      });
       setPhase(answering ? 'questions' : 'describe');
     } finally {
-      if (id === generation.current) lock.current = false;
+      if (id === generation.current) {
+        lock.current = false;
+        setBusy(false);
+      }
     }
   };
+
   const submitAnswers = (next: Record<string, string | null>, skip = false) => {
-    if (!questions) return;
-    request.current = { taskId: questions.taskId, payload: { clarificationId: questions.clarificationId,
-      answers: skip ? [] : questions.questions.map(q => ({ questionId: q.id, answer: next[q.id] ?? null })) as AnswerRequest['answers'] } };
+    if (!questions || lock.current) return;
+    request.current = {
+      taskId: questions.taskId,
+      payload: {
+        clarificationId: questions.clarificationId,
+        answers: skip
+          ? []
+          : (questions.questions.map((q) => ({ questionId: q.id, answer: next[q.id] ?? null })) as AnswerRequest['answers']),
+      },
+    };
     void run(true);
   };
+
   const advanceQuestion = (unknown = false) => {
-    if (!questions) return;
+    if (!questions || lock.current) return;
     const q = questions.questions[questionIndex]!;
     const next = { ...answers, [q.id]: unknown ? null : answerDraft.trim() || null };
     setAnswers(next);
     if (questionIndex + 1 < questions.questions.length) {
-      setQuestionIndex(i => i + 1); setAnswerDraft('');
+      setQuestionIndex((i) => i + 1);
+      setAnswerDraft('');
+      setError(null);
       requestAnimationFrame(() => document.getElementById('answer')?.focus());
-    } else submitAnswers(next);
+    } else {
+      submitAnswers(next);
+    }
   };
+
   const useExample = (text: string) => {
-    if (narrative.trim() && narrative !== text) { setReplacement(text); openModal('replace'); }
-    else { setNarrative(text); setError(null); document.getElementById('narrative')?.focus(); }
+    if (narrative.trim() && narrative !== text) {
+      setReplacement(text);
+      openModal('replace');
+    } else {
+      setNarrative(text);
+      setError(null);
+      document.getElementById('narrative')?.focus();
+    }
   };
+
   const currentQuestion = questions?.questions[questionIndex];
 
-  return <div className={`app app-${phase}`}>
-    <a className="skip-link" href="#main">跳到主要内容</a>
-    <header className="app-header wrap">
-      <button className="brand" onClick={() => {
-        if (phase === 'describe' || phase === 'welcome') { setPhase('welcome'); setError(null); }
-        else openModal('restart');
-      }} aria-label="调解助手首页"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span><span>调解助手</span></button>
-      <div className="header-actions">
-        <button className="preview-toggle" aria-haspopup="dialog" aria-expanded={modal === 'preview'} onClick={() => openModal('preview')}><span className="status-dot" />交互演示<SlidersHorizontal size={14} aria-hidden="true" /></button>
-        <button className="help-button" aria-label="使用说明" onClick={() => openModal('help')}><HelpCircle size={20} aria-hidden="true" /></button>
-      </div>
-    </header>
+  return (
+    <div className="dj-shell">
+      <a className="skip-link" href="#main">跳到主要内容</a>
 
-    <main id="main">
-      {phase === 'welcome' && <section className="welcome wrap" data-enter>
-        <div className="welcome-copy">
-          <h1 tabIndex={-1}>调解之前，<br />先理清案情。</h1>
-          <p className="welcome-intro">从当事人的陈述出发，梳理争议、核对依据，形成可供讨论的调解参考。</p>
-          <Button className="start-button" onClick={() => setPhase('describe')}>开始梳理<ArrowRight size={18} aria-hidden="true" /></Button>
-          <p className="welcome-note">供调解员核对参考，不能代替专业判断。</p>
-        </div>
-        <button className="sample-paper" onClick={() => void run(false, true)} aria-label="查看示例报告">
-          <div className="paper-top"><span>调解参考报告</span><FileText size={18} aria-hidden="true" /></div>
-          <strong className="paper-title">一起房屋渗水纠纷</strong>
-          <p>双方对渗水来源和维修安排存在分歧，愿意先共同查看，再逐项协商。</p>
-          <div className="paper-rule" />
-          <div className="paper-row"><span>01</span><div><strong>先理清争议</strong><p>渗水来源 · 维修范围 · 后续安排</p></div></div>
-          <div className="paper-row"><span>02</span><div><strong>再核对材料</strong><p>现场记录 · 双方陈述 · 相关凭证</p></div></div>
-          <div className="paper-bottom"><span>查看示例报告</span><ArrowRight size={18} aria-hidden="true" /></div>
-        </button>
-      </section>}
+      {/* Full-Width Lavender Top Header */}
+      <header className="dj-header">
+        <div className="dj-header-inner">
+          <button
+            className="dj-brand"
+            onClick={() => {
+              if (phase === 'describe' || phase === 'welcome') {
+                setPhase('welcome');
+                setError(null);
+              } else {
+                openModal('restart');
+              }
+            }}
+            aria-label="和事佬首页"
+          >
+            <PixelGlyph variant="c" color="#1C1C1A" />
+            <span>和事佬</span>
+          </button>
 
-      {phase === 'describe' && <section className="input-page stage-page" data-enter>
-        <button className="back-link" onClick={() => { setPhase('welcome'); setError(null); }}><ArrowLeft size={16} aria-hidden="true" />返回</button>
-        <h1 id="narrative-label" tabIndex={-1}>描述这起纠纷</h1>
-        <form onSubmit={e => { e.preventDefault(); void run(); }}>
-          <div className={`narrative-box ${error ? 'has-error' : ''}`}>
-            <textarea id="narrative" aria-labelledby="narrative-label" aria-describedby="privacy-note" value={narrative}
-              onChange={e => { setNarrative(e.target.value); setError(null); }} maxLength={12000}
-              placeholder="说说发生了什么、双方有哪些分歧，以及希望怎样解决。" />
-            <div className="input-bottom"><span id="privacy-note">请使用虚构或脱敏案情。</span><Button type="submit">继续<ArrowRight size={17} aria-hidden="true" /></Button></div>
+          <nav className="dj-nav" aria-label="主导航">
+            <button
+              className="dj-nav-item"
+              aria-current={phase === 'welcome' ? 'page' : undefined}
+              onClick={() => {
+                if (phase === 'describe' || phase === 'welcome') {
+                  setPhase('welcome');
+                  setError(null);
+                } else {
+                  openModal('restart');
+                }
+              }}
+            >
+              <span className="dj-nav-num">01</span>
+              <span>首页概览</span>
+            </button>
+
+            <button
+              className="dj-nav-item"
+              aria-current={phase === 'describe' || phase === 'questions' || phase === 'waiting' ? 'page' : undefined}
+              onClick={() => {
+                if (phase === 'questions' || phase === 'waiting' || phase === 'report') {
+                  openModal('restart');
+                } else {
+                  setError(null);
+                  setPhase('describe');
+                }
+              }}
+            >
+              <span className="dj-nav-num">02</span>
+              <span>案情梳理</span>
+            </button>
+
+            <button
+              className="dj-nav-item"
+              aria-current={phase === 'report' && result?.taskId.startsWith('preview-') ? 'page' : undefined}
+              disabled={busy}
+              onClick={() => void run(false, true)}
+            >
+              <span className="dj-nav-num">03</span>
+              <span>示例报告</span>
+            </button>
+          </nav>
+
+          <div className="dj-header-right">
+            <button className="dj-help-link" onClick={() => openModal('help')}>
+              使用说明
+            </button>
+            <button
+              className="dj-header-cta"
+              onClick={() => {
+                if (phase === 'report' || phase === 'questions' || phase === 'waiting') {
+                  openModal('restart');
+                } else {
+                  setError(null);
+                  setPhase('describe');
+                }
+              }}
+            >
+              {phase === 'report' || phase === 'questions' || phase === 'waiting' ? '新调解' : '开始梳理'}
+            </button>
           </div>
-          {error && <p className="form-error" role="alert">{error.message}</p>}
-        </form>
-        <div className="examples"><div className="example-options">{exampleGroups[exampleGroup]!.map(item =>
-          <button key={item.title} onClick={() => useExample(item.text)}>{item.title}<ArrowRight size={14} aria-hidden="true" /></button>)}</div>
-          <button className="change-examples" onClick={() => setExampleGroup(i => (i + 1) % exampleGroups.length)}><RotateCcw size={14} aria-hidden="true" />换一组</button>
         </div>
-        <p className="session-note">描述仅保留在本次页面中，刷新或关闭后需要重新填写。</p>
-      </section>}
+      </header>
 
-      {phase === 'questions' && currentQuestion && <section className="question-page stage-page" data-enter>
-        <div className="question-top"><span>{questionIndex + 1} / {questions!.questions.length}</span><button onClick={() => openModal('review')}>查看已填内容</button></div>
-        <h1 id="question-label" tabIndex={-1}>{currentQuestion.text}</h1>
-        <p id="question-reason" className="question-reason">{currentQuestion.reason}</p>
-        <form onSubmit={e => { e.preventDefault(); advanceQuestion(); }}>
-          <textarea className="answer-input" id="answer" aria-labelledby="question-label" aria-describedby="question-reason" value={answerDraft} maxLength={3000} onChange={e => setAnswerDraft(e.target.value)} placeholder="填写你了解的情况" />
-          {error && <div className="form-error" role="alert"><p>{error.message}</p>{error.retryable && <Button variant="outline" onClick={() => void run(true)}>重试本次提交</Button>}</div>}
-          <div className="question-actions"><Button variant="outline" onClick={() => advanceQuestion(true)}>不知道</Button>
-            <Button type="submit">{questionIndex + 1 < questions!.questions.length ? '确认并继续' : '提交补充'}<ArrowRight size={17} aria-hidden="true" /></Button></div>
-        </form>
-        <button className="text-button skip-questions" onClick={() => submitAnswers(answers, true)}>跳过补充</button>
-      </section>}
+      <main id="main" className="dj-main">
+        {/* ================= 01 首页 (Welcome) ================= */}
+        {phase === 'welcome' && (
+          <div className="dj-grid-wrap">
+            <section className="dj-box dj-hero">
+              <span className="dj-crosshair dj-crosshair--tl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--tr" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--bl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--br" aria-hidden="true" />
 
-      {phase === 'waiting' && <section className="waiting-page" aria-live="polite" aria-busy="true">
-        <div className="waiting-symbol"><LoaderCircle size={26} aria-hidden="true" /></div>
-        <h1 tabIndex={-1}>正在整理调解参考</h1>
-        <button className="text-button" onClick={() => openModal('review')}>回看已填内容</button>
-        <button className="back-link waiting-restart" onClick={() => openModal('restart')}>重新开始</button>
-      </section>}
+              <div>
+                <h1 className="dj-hero-title" tabIndex={-1}>
+                  让复杂的纠纷
+                  <br />
+                  变得清晰。
+                </h1>
+                <p className="dj-hero-subtitle">
+                  从当事人的陈述出发，梳理争议焦点并核对依据原文，生成可供讨论的调解参考报告。
+                </p>
+                <div className="dj-hero-actions">
+                  <button className="dj-btn-primary" onClick={() => setPhase('describe')}>
+                    开始梳理
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                  <button className="dj-btn-secondary" disabled={busy} onClick={() => void run(false, true)}>
+                    查看示例报告
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="dj-hero-note">
+                  <span className="dj-lav-sq" aria-hidden="true" />
+                  供调解员核对参考，不能代替专业判断。
+                </p>
+              </div>
 
-      {phase === 'report' && result && <ReportWorkspace response={result} onRestart={() => openModal('restart')} />}
-    </main>
+              <div className="dj-schematic" aria-hidden="true">
+                <span className="dj-crosshair dj-crosshair--tl" />
+                <span className="dj-crosshair dj-crosshair--tr" />
+                <span className="dj-crosshair dj-crosshair--bl" />
+                <span className="dj-crosshair dj-crosshair--br" />
 
-    <Dialog open={modal !== null} onOpenChange={open => { if (!open) setModal(null); }}>
-      <DialogContent onCloseAutoFocus={e => { e.preventDefault(); if (returnFocus.current?.isConnected) returnFocus.current.focus(); }}>
-        <DialogHeader><DialogTitle>{({ help: '使用说明', preview: '交互演示', restart: '开始新的调解？', replace: '替换当前描述？', review: '本次已填内容' } as const)[modal ?? 'help']}</DialogTitle>
-          <DialogDescription>{modal === 'preview' ? '当前使用固定模拟响应，未调用真实模型。可以切换场景查看界面状态。'
-            : modal === 'restart' ? '当前案情、回答和报告将从页面中清除。'
-            : modal === 'replace' ? '示例将替换你已填写的描述。'
-            : modal === 'review' ? '本次内容只在当前页面保留。' : '面向基层调解员的调解参考工具。'}</DialogDescription></DialogHeader>
-        {modal === 'help' && <div className="help-copy"><p>填写案情后，按需要补充最多两项情况，再查看报告及其依据。仍需核实的事项会保留在结果中。</p><p>请勿填写真实姓名、联系方式等可识别信息。正式接入模型后，提交内容将经服务端发送至模型服务方。</p><p>当前为交互演示，显示固定虚构样例，不能用于处理实际案件。</p></div>}
-        {modal === 'preview' && <div className="scenario-list">{previewScenarios.map(item => <button key={item.id} aria-pressed={scenario === item.id} onClick={() => {
-          setScenario(item.id); adapter.current = createPreviewAdapter(item.id); generation.current++; controller.current?.abort(); lock.current = false;
-          setQuestions(null); setResult(null); setError(null); setAnswers({}); setAnswerDraft(''); request.current = null; setPhase('describe'); setModal(null);
-        }}><span>{item.label}</span>{scenario === item.id && <Check size={17} aria-hidden="true" />}</button>)}</div>}
-        {modal === 'review' && <div className="review-copy"><h3>案件描述</h3><p>{narrative || '未填写，当前查看固定示例。'}</p>{questions?.caseSummary && <><h3>案情概括</h3><p>{questions.caseSummary}</p></>}{questions?.questions.map((q, i) => <div key={q.id}><h3>{q.text}</h3><p>{i === questionIndex && answerDraft ? answerDraft : (answers[q.id] ?? '未补充')}</p></div>)}</div>}
-        {(modal === 'restart' || modal === 'replace') && <div className="dialog-actions"><Button variant="outline" onClick={() => setModal(null)}>保留当前内容</Button><Button onClick={() => {
-          if (modal === 'restart') reset(); else { setNarrative(replacement); setError(null); setModal(null); }
-        }}>{modal === 'restart' ? '开始新调解' : '使用这个示例'}</Button></div>}
-      </DialogContent>
-    </Dialog>
-  </div>;
+                <div className="dj-sch-cell dj-sch-corner"><PixelGlyph variant="a" /></div>
+                <div className="dj-sch-cell dj-sch-label">调解参考生成路径</div>
+                <div className="dj-sch-cell dj-sch-corner"><PixelGlyph variant="b" /></div>
+
+                <div className="dj-sch-cell dj-sch-spacer" />
+                <div className="dj-sch-cell dj-sch-stage">
+                  <svg className="dj-sch-svg" viewBox="0 0 360 220" preserveAspectRatio="none">
+                    <path d="M 85 48 L 166 48 Q 180 48 180 62 L 180 90" stroke="#9482F6" strokeWidth="1" strokeDasharray="4 3" fill="none" />
+                    <path d="M 275 48 L 194 48 Q 180 48 180 62 L 180 90" stroke="#9482F6" strokeWidth="1" strokeDasharray="4 3" fill="none" />
+                    <path d="M 85 172 L 166 172 Q 180 172 180 158 L 180 130" stroke="#9482F6" strokeWidth="1" strokeDasharray="4 3" fill="none" />
+                    <path d="M 275 172 L 194 172 Q 180 172 180 158 L 180 130" stroke="#9482F6" strokeWidth="1" strokeDasharray="4 3" fill="none" />
+                  </svg>
+                  <div className="dj-sch-nodes">
+                    <span className="dj-sch-pill"><span className="dj-lav-sq" />当事人陈述</span>
+                    <span className="dj-sch-pill"><span className="dj-lav-sq" />规则与资料</span>
+                    <span className="dj-sch-pill"><span className="dj-lav-sq" />补问 0–2 题</span>
+                    <span className="dj-sch-pill"><span className="dj-lav-sq" />原文依据</span>
+                  </div>
+                  <div className="dj-sch-core">
+                    <span className="dj-lav-sq" />
+                    调解参考报告
+                  </div>
+                </div>
+                <div className="dj-sch-cell dj-sch-spacer" />
+
+                <div className="dj-sch-cell dj-sch-corner"><PixelGlyph variant="d" /></div>
+                <div className="dj-sch-cell dj-sch-foot">陈述 · 补问 · 规则 · 依据 → 调解参考报告</div>
+                <div className="dj-sch-cell dj-sch-corner"><PixelGlyph variant="c" /></div>
+              </div>
+            </section>
+
+            <section className="dj-box dj-box--stacked dj-motif-box" aria-hidden="true">
+              <span className="dj-crosshair dj-crosshair--bl" />
+              <span className="dj-crosshair dj-crosshair--br" />
+              <svg className="dj-motif-svg" viewBox="0 0 1200 170" preserveAspectRatio="none">
+                {BARCODE_WIDTHS.map((w, i) => (
+                  <g key={i}>
+                    <rect
+                      x={i * 32 + 10}
+                      y={0}
+                      width={w}
+                      height={78}
+                      fill={LAV_TOP.has(i) ? '#9482F6' : '#1C1C1A'}
+                      opacity={LAV_TOP.has(i) ? 0.92 : i % 3 === 0 ? 0.88 : 0.42}
+                    />
+                    <rect
+                      x={i * 32 + (i % 2 === 0 ? 18 : 6)}
+                      y={88}
+                      width={w}
+                      height={82}
+                      fill={LAV_BOT.has(i) ? '#9482F6' : '#1C1C1A'}
+                      opacity={LAV_BOT.has(i) ? 0.9 : i % 2 === 0 ? 0.85 : 0.38}
+                    />
+                  </g>
+                ))}
+                <line x1="165" y1="0" x2="195" y2="78" stroke="#1C1C1A" strokeWidth="2" opacity="0.75" />
+                <line x1="968" y1="88" x2="1000" y2="170" stroke="#1C1C1A" strokeWidth="3.5" opacity="0.85" />
+              </svg>
+            </section>
+
+            <section className="dj-box dj-box--stacked dj-principles">
+              <span className="dj-crosshair dj-crosshair--bl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--br" aria-hidden="true" />
+              <div className="dj-principle-cell">
+                <h2 className="dj-principle-head">核心约束</h2>
+                <p className="dj-principle-desc">克制提问、结构化输出，每条依据都能回到原文。</p>
+              </div>
+              <div className="dj-principle-cell">
+                <div className="dj-principle-num-row">
+                  <span className="dj-principle-num">01</span>
+                  <span className="dj-principle-unit">轮</span>
+                </div>
+                <p className="dj-principle-desc">整个任务最多补问一轮</p>
+              </div>
+              <div className="dj-principle-cell">
+                <div className="dj-principle-num-row">
+                  <span className="dj-principle-num">0–2</span>
+                  <span className="dj-principle-unit">题</span>
+                </div>
+                <p className="dj-principle-desc">可回答、可跳过，也可选“不知道”</p>
+              </div>
+              <div className="dj-principle-cell">
+                <div className="dj-principle-num-row">
+                  <span className="dj-principle-num">06</span>
+                  <span className="dj-principle-unit">项</span>
+                </div>
+                <p className="dj-principle-desc">从案情概括到风险与依据</p>
+              </div>
+            </section>
+
+            <section className="dj-box dj-box--stacked dj-how-box">
+              <span className="dj-crosshair dj-crosshair--bl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--br" aria-hidden="true" />
+              <h2 className="dj-how-title">从零散陈述，到可核对的调解参考。</h2>
+              <div className="dj-how-cols">
+                <article className="dj-how-col">
+                  <PixelGlyph variant="a" />
+                  <h3>理清事实与争议焦点</h3>
+                  <p>提炼双方陈述、关键金额、待核实材料与核心分歧，一屏掌握案情脉络。</p>
+                </article>
+                <article className="dj-how-col">
+                  <PixelGlyph variant="b" />
+                  <h3>最多两题的轻量补问</h3>
+                  <p>仅在关键信息缺失时补问一轮；不确定可选“不知道”，也可直接跳过。</p>
+                </article>
+                <article className="dj-how-col">
+                  <PixelGlyph variant="c" />
+                  <h3>每条依据都能回看原文</h3>
+                  <p>方案、话术与风险提示附带依据编号，点开即可核对引用片段与完整原文。</p>
+                </article>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ================= 02 案情输入 (Case Input) ================= */}
+        {phase === 'describe' && (
+          <div className="dj-grid-wrap">
+            <section className="dj-box dj-stage-box">
+              <span className="dj-crosshair dj-crosshair--tl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--tr" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--bl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--br" aria-hidden="true" />
+
+              <div className="dj-stage-inner">
+                <button
+                  className="dj-back-link"
+                  onClick={() => {
+                    setPhase('welcome');
+                    setError(null);
+                  }}
+                >
+                  <ArrowLeft size={15} aria-hidden="true" />
+                  返回首页
+                </button>
+
+                <Stepper active={1} />
+
+                <div className="dj-stage-header">
+                  <h1 id="narrative-label" className="dj-stage-title" tabIndex={-1}>
+                    描述这起纠纷
+                  </h1>
+                  <p className="dj-stage-subtitle">说说事情经过、双方分歧，以及希望怎样解决。</p>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void run();
+                  }}
+                >
+                  <div className={`dj-composer-card ${error ? 'has-error' : ''}`}>
+                    <span className="dj-crosshair dj-crosshair--outer-tl" aria-hidden="true" />
+                    <span className="dj-crosshair dj-crosshair--outer-tr" aria-hidden="true" />
+                    <span className="dj-crosshair dj-crosshair--outer-bl" aria-hidden="true" />
+                    <span className="dj-crosshair dj-crosshair--outer-br" aria-hidden="true" />
+
+                    <textarea
+                      id="narrative"
+                      className="dj-composer-textarea"
+                      aria-labelledby="narrative-label"
+                      aria-describedby="privacy-note"
+                      value={narrative}
+                      onChange={(e) => {
+                        setNarrative(e.target.value);
+                        setError(null);
+                      }}
+                      maxLength={12000}
+                      placeholder="说说发生了什么、双方有哪些分歧，以及希望怎样解决……&#10;&#10;例如：楼上近期装修后，我家客厅墙面出现水迹。双方对漏水来源说法不一，也没有一起查看过现场。我希望先查明原因，再商量维修安排。"
+                    />
+                    <div className="dj-composer-bar">
+                      <span id="privacy-note" className="dj-hint-dot">
+                        <span className="dj-dot-lav" aria-hidden="true" />
+                        {adapterMode === 'live' ? '请使用虚构或脱敏案情' : '当前为本地模拟演示'}
+                      </span>
+                      <div className="dj-composer-actions">
+                        {narrative && (
+                          <button
+                            type="button"
+                            className="dj-btn-secondary dj-btn-sm"
+                            disabled={busy}
+                            onClick={() => {
+                              setNarrative('');
+                              setError(null);
+                            }}
+                          >
+                            清空
+                          </button>
+                        )}
+                        <button type="submit" className="dj-btn-primary dj-btn-sm" disabled={busy}>
+                          开始分析
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  {error && (
+                    <div className="dj-form-error" role="alert">
+                      <span>{error.message}</span>
+                    </div>
+                  )}
+                </form>
+
+                <div className="dj-examples-row">
+                  <div className="dj-examples-chips">
+                    {exampleGroups[exampleGroup]!.map((item) => (
+                      <button key={item.title} className="dj-chip-pill" onClick={() => useExample(item.text)}>
+                        <span>{item.title}</span>
+                        <ArrowRight size={13} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    className="dj-ghost-btn"
+                    onClick={() => setExampleGroup((i) => (i + 1) % exampleGroups.length)}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    换一组示例
+                  </button>
+                </div>
+
+                <p className="dj-session-note">描述仅保留在本次页面中，刷新或关闭后需要重新填写。</p>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ================= 03 补问确认 (Questions) ================= */}
+        {phase === 'questions' && currentQuestion && questions && (
+          <div className="dj-grid-wrap">
+            <section className="dj-box dj-stage-box">
+              <span className="dj-crosshair dj-crosshair--tl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--tr" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--bl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--br" aria-hidden="true" />
+
+              <div className="dj-stage-inner">
+                <button className="dj-back-link" onClick={() => openModal('review')}>
+                  查看已填内容
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </button>
+
+                <Stepper active={2} />
+
+                <div className="dj-question-card">
+                  <span className="dj-crosshair dj-crosshair--outer-tl" aria-hidden="true" />
+                  <span className="dj-crosshair dj-crosshair--outer-tr" aria-hidden="true" />
+                  <span className="dj-crosshair dj-crosshair--outer-bl" aria-hidden="true" />
+                  <span className="dj-crosshair dj-crosshair--outer-br" aria-hidden="true" />
+
+                  <div className="dj-q-top">
+                    <span className="dj-q-pill">
+                      {questionIndex + 1} / {questions.questions.length}
+                    </span>
+                  </div>
+
+                  {questions.caseSummary && (
+                    <div className="dj-case-summary">
+                      <strong>案情梳理</strong>
+                      <span>{questions.caseSummary}</span>
+                    </div>
+                  )}
+
+                  <h1 id="question-label" className="dj-q-title" tabIndex={-1}>
+                    {currentQuestion.text}
+                  </h1>
+                  <p id="question-reason" className="dj-q-reason">
+                    {currentQuestion.reason}
+                  </p>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      advanceQuestion();
+                    }}
+                  >
+                    <textarea
+                      id="answer"
+                      className="dj-q-input"
+                      aria-labelledby="question-label"
+                      aria-describedby="question-reason"
+                      value={answerDraft}
+                      maxLength={3000}
+                      disabled={busy}
+                      onChange={(e) => setAnswerDraft(e.target.value)}
+                      placeholder="填写你了解的情况"
+                    />
+                    {error && (
+                      <div className="dj-form-error" role="alert">
+                        <span>{error.message}</span>
+                        <div className="dj-composer-actions">
+                          {error.retryable && request.current && (
+                            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(true)}>
+                              重试本次提交
+                            </Button>
+                          )}
+                          {!error.retryable && (
+                            <Button type="button" variant="outline" size="sm" onClick={() => reset('describe')}>
+                              重新开始
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    <div className="dj-q-actions">
+                      <button
+                        type="button"
+                        className="dj-ghost-btn"
+                        disabled={busy}
+                        onClick={() => submitAnswers(answers, true)}
+                      >
+                        跳过补充
+                      </button>
+
+                      <div className="dj-q-actions-right">
+                        <button
+                          type="button"
+                          className="dj-btn-secondary dj-btn-sm"
+                          disabled={busy}
+                          onClick={() => advanceQuestion(true)}
+                        >
+                          不知道
+                        </button>
+                        <button type="submit" className="dj-btn-primary dj-btn-sm" disabled={busy}>
+                          {questionIndex + 1 < questions.questions.length ? '确认并继续' : '提交补充'}
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ================= 04 整理等待 (Waiting - Honest F1 State) ================= */}
+        {phase === 'waiting' && (
+          <div className="dj-grid-wrap">
+            <section className="dj-box dj-waiting-box" aria-live="polite" aria-busy="true">
+              <span className="dj-crosshair dj-crosshair--tl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--tr" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--bl" aria-hidden="true" />
+              <span className="dj-crosshair dj-crosshair--br" aria-hidden="true" />
+
+              <div className="dj-waiting-card">
+                <span className="dj-crosshair dj-crosshair--outer-tl" aria-hidden="true" />
+                <span className="dj-crosshair dj-crosshair--outer-tr" aria-hidden="true" />
+                <span className="dj-crosshair dj-crosshair--outer-bl" aria-hidden="true" />
+                <span className="dj-crosshair dj-crosshair--outer-br" aria-hidden="true" />
+
+                <div className="dj-waiting-badge">
+                  <LoaderCircle size={22} aria-hidden="true" />
+                </div>
+                <h1 className="dj-stage-title" style={{ fontSize: '2rem' }} tabIndex={-1}>
+                  正在整理调解参考
+                </h1>
+                <p className="dj-stage-subtitle" style={{ marginTop: 0 }}>
+                  已提交给服务端分析，正在等待返回结果，请稍候。
+                </p>
+
+                <div className="dj-composer-actions">
+                  <button className="dj-btn-secondary dj-btn-sm" onClick={() => openModal('review')}>
+                    回看已填内容
+                  </button>
+                  <button className="dj-btn-secondary dj-btn-sm" onClick={() => openModal('restart')}>
+                    重新开始
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ================= 05 报告页 (Report Workspace) ================= */}
+        {phase === 'report' && result && (
+          <ReportWorkspace response={result} onRestart={() => openModal('restart')} />
+        )}
+      </main>
+
+      {/* Clean Light Architectural Footer */}
+      <footer className="dj-footer">
+        <div className="dj-footer-box">
+          <span className="dj-crosshair dj-crosshair--tl" aria-hidden="true" />
+          <span className="dj-crosshair dj-crosshair--tr" aria-hidden="true" />
+          <span className="dj-crosshair dj-crosshair--bl" aria-hidden="true" />
+          <span className="dj-crosshair dj-crosshair--br" aria-hidden="true" />
+
+          <div className="dj-footer-top">
+            <div>
+              <div className="dj-footer-brand">
+                <PixelGlyph variant="c" />
+                <span>和事佬</span>
+              </div>
+              <p className="dj-footer-desc">
+                面向基层调解场景的智能辅助工作台，供调解员核对参考。
+              </p>
+            </div>
+
+            <div className="dj-footer-cols">
+              <div className="dj-footer-col">
+                <h3>页面</h3>
+                <ul>
+                  <li>
+                    <button
+                      onClick={() => {
+                        if (phase === 'describe' || phase === 'welcome') setPhase('welcome');
+                        else openModal('restart');
+                      }}
+                    >
+                      首页概览
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => {
+                        if (phase === 'questions' || phase === 'waiting' || phase === 'report') openModal('restart');
+                        else setPhase('describe');
+                      }}
+                    >
+                      案情梳理
+                    </button>
+                  </li>
+                  <li>
+                    <button disabled={busy} onClick={() => void run(false, true)}>示例报告</button>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="dj-footer-col">
+                <h3>边界</h3>
+                <ul>
+                  <li>
+                    <button onClick={() => openModal('help')}>使用说明</button>
+                  </li>
+                  {!PREVIEW_DISABLED && (
+                    <li>
+                      <button onClick={() => openModal('preview')}>
+                        {adapterMode === 'live' ? '运行模式：实时接口' : '运行模式：本地模拟'}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div className="dj-footer-bottom">
+            <span>和事佬 · 请仅使用虚构或脱敏案情</span>
+            <span>不保留历史案件 · 不能代替专业判断</span>
+          </div>
+        </div>
+      </footer>
+
+      <Dialog open={modal !== null} onOpenChange={(open) => { if (!open) setModal(null); }}>
+        <DialogContent
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            if (returnFocus.current?.isConnected) returnFocus.current.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {
+                ({
+                  help: '使用说明',
+                  preview: '切换服务连接模式',
+                  restart: '开始新的调解？',
+                  replace: '替换当前描述？',
+                  review: '本次已填内容',
+                } as const)[modal ?? 'help']
+              }
+            </DialogTitle>
+            <DialogDescription>
+              {modal === 'preview'
+                ? '默认连接真实服务端（/api/analysis）；仅在测试界面边界时可切换固定模拟场景。'
+                : modal === 'restart'
+                  ? '当前案情、回答和报告将从页面中清除。'
+                  : modal === 'replace'
+                    ? '示例将替换你已填写的描述。'
+                    : modal === 'review'
+                      ? '本次内容只在当前页面保留（只读回看）。'
+                      : '面向基层调解员的调解参考工具。'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {modal === 'help' && (
+            <div className="dj-help-copy">
+              <p>填写案情后，按需要补充最多两项情况，再查看报告及其依据。仍需核实的事项会保留在结果中。</p>
+              <p>请勿填写真实姓名、身份证号、联系方式等可识别信息。本页面不保留历史案件，刷新即清空。</p>
+            </div>
+          )}
+
+          {modal === 'preview' && !PREVIEW_DISABLED && (
+            <div className="dj-dialog-list">
+              <button
+                className="dj-dialog-option"
+                aria-pressed={adapterMode === 'live'}
+                onClick={() => {
+                  setAdapterMode('live');
+                  adapter.current = makeAdapter('live');
+                  clearTaskState(true);
+                  setError(null);
+                  setPhase('describe');
+                  setModal(null);
+                }}
+              >
+                <span>实时后端服务（/api/analysis）</span>
+                {adapterMode === 'live' && <Check size={17} aria-hidden="true" />}
+              </button>
+              {previewScenarios.map((item) => (
+                <button
+                  key={item.id}
+                  className="dj-dialog-option"
+                  aria-pressed={adapterMode === item.id}
+                  onClick={() => {
+                    setAdapterMode(item.id);
+                    adapter.current = makeAdapter(item.id);
+                    clearTaskState(true);
+                    setError(null);
+                    setPhase('describe');
+                    setModal(null);
+                  }}
+                >
+                  <span>本地模拟 · {item.label}</span>
+                  {adapterMode === item.id && <Check size={17} aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {modal === 'review' && (
+            <div className="dj-review-copy">
+              <h3>案件描述</h3>
+              <p>{narrative || '未填写，当前查看固定示例。'}</p>
+              {questions?.caseSummary && (
+                <>
+                  <h3>案情梳理</h3>
+                  <p>{questions.caseSummary}</p>
+                </>
+              )}
+              {questions?.questions.map((q, i) => (
+                <div key={q.id}>
+                  <h3>{q.text}</h3>
+                  <p>{i === questionIndex && answerDraft ? answerDraft : (answers[q.id] ?? '未补充')}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {(modal === 'restart' || modal === 'replace') && (
+            <div className="dj-dialog-actions">
+              <Button variant="outline" onClick={() => setModal(null)}>
+                保留当前内容
+              </Button>
+              <Button
+                onClick={() => {
+                  if (modal === 'restart') reset('describe');
+                  else {
+                    setNarrative(replacement);
+                    setError(null);
+                    setModal(null);
+                  }
+                }}
+              >
+                {modal === 'restart' ? '开始新调解' : '使用这个示例'}
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
