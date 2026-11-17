@@ -46,3 +46,7 @@ apps/server/dist/
 tools/contracts/_vendor/
 content/private/
 content/releases/
+
+# 前端构建、浏览器验证和设计检查本机产物
+apps/web/dist/
+.taste-skill/
