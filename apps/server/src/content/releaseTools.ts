@@ -169,7 +169,11 @@ export function resolvePrivateText(root: string, ref: string): FileText {
   if (!raw.startsWith('@file:')) return { ok: true, text: raw };
   const rel = raw.slice('@file:'.length).trim();
   if (!rel) return { ok: false, reason: '@file 缺少相对路径' };
-  if (path.isAbsolute(rel)) return { ok: false, reason: '@file 不允许绝对路径' };
+  // Maintenance sheets move between Windows and Linux. Reject either platform's
+  // absolute syntax, plus Windows drive-relative references, before filesystem IO.
+  if (path.posix.isAbsolute(rel) || path.win32.isAbsolute(rel) || /^[A-Za-z]:/.test(rel)) {
+    return { ok: false, reason: '@file 不允许绝对路径或盘符路径' };
+  }
   if (rel.includes('\\')) return { ok: false, reason: '@file 路径必须使用正斜杠' };
   const segments = rel.split('/');
   if (segments.some((s) => s === '..' || s === '.' || s === '')) {
