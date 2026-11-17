@@ -1,6 +1,6 @@
 # v1 后端（apps/server）
 
-状态：**B0/B1/B2/B3/B4/B6 已完成，B7 可准备部分（脱敏可观测 + 限额 + 健康检查）已完成；B4 可接真实 DeepSeek，B6 提供正式发布包流程，但仓库不带任何正式资料或审核结论。**
+本页说明运行方式与接口行为；实际代码基点、验收结果与剩余工作统一记录在[当前进展](../../docs/协作约定/当前进展.md)。仓库不带正式资料或审核结论，开发模拟包不能用于正式服务。
 本目录不产生任何真实法律意见。本地开发态 `mode` 恒为 `development`，页面上必须持续显示开发提示。
 B1 的 `createKnowledgeTools().asToolPort()` 已备好；**B4 已把发布包接到 B1 的检索目录上**（`src/content/releaseSearch.ts`），检索只在同一 release 内进行。
 
@@ -19,20 +19,22 @@ B1 的 `createKnowledgeTools().asToolPort()` 已备好；**B4 已把发布包接
 
 ## 启动
 
-前置：Node >= 22（架构文档目标为 Node 24，本机只有 22.22.2，已在交接里记录偏差）。
+统一验收工具链：Node 24、npm 12.2.2。依赖版本以根lockfile为准。
 
 ```powershell
 # 仓库根目录
-npm install                 # 首次
+npm ci                      # 按lockfile安装
 npm --workspace @heshilao/server run dev       # 开发模式，tsx 直跑，默认 8788
 ```
 
-编译后运行（注意：`.gitignore` 目前没有 `dist` 规则，`git add -A` 会误暂存编译产物）：
+编译后运行（`apps/server/dist/`为忽略的构建产物）：
 
 ```powershell
 npm run build
 node apps/server/dist/index.js
 ```
+
+编译后可用`node apps/server/scripts/http_smoke.mjs`验证真实本机HTTP链路。脚本清除模型配置，只用虚构输入和内置假模型，检查补问、跳过、成文、成功重放及非法输入，结束时关闭监听，不记录案情、回答或任务凭据。
 
 环境变量：
 
@@ -46,8 +48,8 @@ node apps/server/dist/index.js
 | `HESHILAO_MAX_BODY_BYTES` | 65536 | 超出返回 413 |
 | `HESHILAO_MAX_MODEL_CALLS` | 8 | 单任务模型调用预算（重试也计入） |
 | `HESHILAO_MAX_TOOL_CALLS` | 8 | 单任务工具调用预算 |
-| `HESHILAO_MAX_QUESTIONS` | 2 | 每轮最多几问（业务上限待队友确认） |
-| `HESHILAO_MAX_ROUNDS` | 2 | 最多追问几轮 |
+| `HESHILAO_MAX_QUESTIONS` | 2 | 首版最多两题；只能收紧，0表示不补问 |
+| `HESHILAO_MAX_ROUNDS` | 1 | 首版最多一轮；历史配置及内部覆盖均不能放宽，0表示不补问 |
 | `HESHILAO_LLM_BASE_URL` | 百炼 compatible-mode | OpenAI 兼容接口地址 |
 | `HESHILAO_LLM_MODEL` | 空 | 模型标识；为空视为未配置模型，用假模型 |
 | `HESHILAO_LLM_KEY` | 空 | 密钥；只从环境变量读，不落盘、不入库、不进日志 |
@@ -69,12 +71,20 @@ node apps/server/dist/index.js
 ## 测试
 
 ```powershell
-npm --workspace @heshilao/server run test        # 106 项验收（B0-B4/B6 89 + B7 17）
+npm --workspace @heshilao/server run test        # 确定性行为测试，实际数量与结果看当前进展
 npm --workspace @heshilao/server run typecheck   # 含测试与脚本的类型检查
-python -B -X utf8 tools/contracts/check.py      # 仓库根执行，180 项契约/样例/链接检查
+python -B -X utf8 tools/contracts/check.py      # 仓库根执行，契约/样例/链接检查
 ```
 
-B4 的确定性验收用桩替身拦截网络，**不消耗模型额度**。
+确定性验收使用桩替身，统一工程检查会清除`HESHILAO_*`模型配置。直接运行上述npm测试前也须清除真实模型环境变量，避免默认依赖把本机密钥带入测试；真实模型检查单独显式启动。
+
+## 引用兼容与拒绝后的处置
+
+公开Report继续输出纯文本话术与协议，内部ModelReport兼容纯字符串及带`citationIds`对象。引用收集覆盖话术、协议和类案参考点；出处仍只从本任务取得的同一发布包材料补齐，不要求模型在其他字段重复ID。
+
+主报告出现不可用引用时，明确声明且全部有效的内容保留；无法证明独立于被拒依据的无引用内容一并移除，包括旧字符串、漏引用对象和v2自由文本。摘要退为标明“当事人陈述”的原输入摘要，并显示移除提示。无被拒主报告依赖时保持旧字符串兼容；候选类案注记自身无效时只丢弃该注记。此策略防止已发现的被拒义务换字段继续输出，不证明所有模型文字的法律适用正确。
+
+同文规则提示合并后台实际依据和最高提示级别；协议的方案名称只能指向最终保留的方案。任务时间或模型调用预算耗尽时，当次错误即不可重试；仍有剩余预算的临时故障保留原补问供重试。
 
 真实验收单独启动，必须显式 `--real`，否则退出码 2 并打印「未运行」：
 

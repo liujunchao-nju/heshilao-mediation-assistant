@@ -20,9 +20,9 @@ export interface Config {
   maxModelCallsPerTask: number;
   /** 单任务工具调用预算 */
   maxToolCallsPerTask: number;
-  /** 每轮最多几问（业务上限待队友确认，见需求基线第四节） */
+  /** 首版每轮最多 0–2 题；配置可收紧，不能放宽产品上限 */
   maxQuestionsPerRound: number;
-  /** 最多追问几轮，用尽后按现有信息成文 */
+  /** 首版最多 0–1 轮补问，用尽后按现有信息成文 */
   maxClarificationRounds: number;
 
   /* ---------- B4：真实模型 ---------- */
@@ -78,6 +78,25 @@ function floatFromEnv(name: string, fallback: number): number {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
+function nonNegativeIntFromEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw?.trim()) return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+}
+
+/** 配置入口与 Agent 运行时共用，直接构造 Config 也不能绕过首版补问策略。 */
+export function clarificationLimits(
+  config: Pick<Config, 'maxQuestionsPerRound' | 'maxClarificationRounds'>,
+): Pick<Config, 'maxQuestionsPerRound' | 'maxClarificationRounds'> {
+  const cap = (value: number, maximum: number): number =>
+    Number.isFinite(value) && value >= 0 ? Math.min(Math.floor(value), maximum) : maximum;
+  return {
+    maxQuestionsPerRound: cap(config.maxQuestionsPerRound, 2),
+    maxClarificationRounds: cap(config.maxClarificationRounds, 1),
+  };
+}
+
 export function loadConfig(overrides: Partial<Config> = {}): Config {
   const mode = (process.env.HESHILAO_MODE || 'development').toLowerCase() === 'production'
     ? 'production'
@@ -91,10 +110,10 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     maxBodyBytes: intFromEnv('HESHILAO_MAX_BODY_BYTES', 64 * 1024),
     maxModelCallsPerTask: intFromEnv('HESHILAO_MAX_MODEL_CALLS', 8),
     maxToolCallsPerTask: intFromEnv('HESHILAO_MAX_TOOL_CALLS', 8),
-    maxQuestionsPerRound: intFromEnv('HESHILAO_MAX_QUESTIONS', 2),
+    maxQuestionsPerRound: nonNegativeIntFromEnv('HESHILAO_MAX_QUESTIONS', 2),
     // RR3（R5 及产品交接）：首版整个任务最多一轮追问、共 0–2 题；回答/跳过后不再返回新一轮问题。
-    // 后台策略约束默认启动值与配置边界，故默认改为 1（如需放宽由 HESHILAO_MAX_ROUNDS 显式配置）。
-    maxClarificationRounds: intFromEnv('HESHILAO_MAX_ROUNDS', 1),
+    // 历史环境变量及内部 overrides 只能收紧上限，0 表示不补问。
+    maxClarificationRounds: nonNegativeIntFromEnv('HESHILAO_MAX_ROUNDS', 1),
     llmBaseUrl: (process.env.HESHILAO_LLM_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/+$/, ''),
     llmModel: process.env.HESHILAO_LLM_MODEL || '',
     llmApiKey: process.env.HESHILAO_LLM_KEY || '',
@@ -114,7 +133,8 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     rateLimitWindowMs: intFromEnv('HESHILAO_RATE_WINDOW_MS', 60_000),
     observabilityCapacity: intFromEnv('HESHILAO_OBSERVABILITY_CAPACITY', 200),
   };
-  return { ...base, ...overrides };
+  const config = { ...base, ...overrides };
+  return { ...config, ...clarificationLimits(config) };
 }
 
 /** 真实模型是否配置齐全；缺任一项都按「未配置」处理，不静默回落假模型 */

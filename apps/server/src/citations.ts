@@ -87,6 +87,15 @@ export function collectCitationIds(report: ModelReport): string[] {
   for (const i of report.issues) i.citationIds.forEach((id) => ids.add(id));
   for (const o of report.options) o.citationIds.forEach((id) => ids.add(id));
   for (const n of report.notices) n.citationIds.forEach((id) => ids.add(id));
+  // 内部对象可以独立申报依据，不要求在争点或顶层 citations 重复同一 ID。
+  // 这里只收集；能否引用仍由 buildCitations 校验本任务取得情况与发布包权威副本。
+  for (const point of report.talkingPoints) {
+    if (typeof point !== 'string') point.citationIds?.forEach((id) => ids.add(id));
+  }
+  if (report.agreementDraft && typeof report.agreementDraft !== 'string') {
+    report.agreementDraft.citationIds?.forEach((id) => ids.add(id));
+  }
+  for (const note of report.caseNotes ?? []) ids.add(note.citationId);
   for (const c of report.citations) if (c && typeof c.id === 'string') ids.add(c.id);
   return [...ids];
 }

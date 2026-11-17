@@ -38,10 +38,24 @@
         "status": "completed",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": []
@@ -63,10 +77,24 @@
         "status": "risk_priority",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [
             {
@@ -94,10 +122,24 @@
         "status": "limited",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": []
@@ -325,10 +367,24 @@
         "status": "completed",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": []
@@ -350,10 +406,24 @@
         "status": "completed",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": []
@@ -375,10 +445,24 @@
         "status": "risk_priority",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": "模拟协议",
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [
             {
@@ -405,10 +489,24 @@
         "status": "risk_priority",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": []
@@ -429,10 +527,24 @@
         "status": "limited",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": "模拟协议",
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": []
@@ -454,6 +566,13 @@
         "status": "completed",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [
             {
               "title": "模拟问题",
@@ -463,9 +582,16 @@
               ]
             }
           ],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": []
@@ -487,6 +613,13 @@
         "status": "completed",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [
             {
               "title": "模拟问题",
@@ -496,9 +629,16 @@
               ]
             }
           ],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": [
@@ -532,6 +672,13 @@
         "status": "completed",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [
             {
               "title": "模拟问题",
@@ -541,9 +688,16 @@
               ]
             }
           ],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": [
@@ -588,6 +742,13 @@
         "status": "completed",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [
             {
               "title": "模拟问题",
@@ -597,9 +758,16 @@
               ]
             }
           ],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": [
@@ -661,10 +829,24 @@
         "status": "completed",
         "report": {
           "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "keyDeadlines": [],
           "issues": [],
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
           "options": [],
           "talkingPoints": [],
           "agreementDraft": null,
+          "agreementOption": null,
+          "fallback": null,
           "importantUnknowns": [],
           "notices": [],
           "citations": []

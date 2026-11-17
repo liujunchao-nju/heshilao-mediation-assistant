@@ -9,7 +9,7 @@
  *     urgent / stop 立即短路，不等 finish；风险跨请求累积在 task.ruleState 上。
  */
 
-import type { Config } from './config.js';
+import { clarificationLimits, type Config } from './config.js';
 import type { Task } from './store.js';
 import { AppError } from './errors.js';
 import { getValidators } from './validation.js';
@@ -94,6 +94,8 @@ function validateToolRequest(req: { name: string; arguments: unknown }): void {
 export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResult> {
   const now = deps.now ?? (() => Date.now());
   const startedAt = now();
+  // 首版策略也在执行入口封顶，防止调用者直接构造或事后修改 Config 绕过 loadConfig。
+  const limits = clarificationLimits(deps.config);
   // RR8：处理时限改为**累计活跃处理预算**。跨创建/补答/失败重试累计在 task.processedMs，
   // 本次只使用「剩余额度」，不再每次重置完整时限；用户等待时间不计入（只统计 advance 内耗时）。
   const remaining = deps.config.taskDeadlineMs - task.processedMs;
@@ -137,8 +139,8 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
       narrative: task.narrative,
       answers: task.answers.map((a) => ({ round: a.round, questionId: a.questionId, answer: a.answer, questionText: a.questionText })),
       round: task.round,
-      maxQuestions: deps.config.maxQuestionsPerRound,
-      maxRounds: deps.config.maxClarificationRounds,
+      maxQuestions: limits.maxQuestionsPerRound,
+      maxRounds: limits.maxClarificationRounds,
       materials,
       ...(repairHint ? { repairHint } : {}),
     };
@@ -182,13 +184,16 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
       for (const req of decision.requests) {
         validateToolRequest(req);
         if (task.budget.toolCalls >= deps.config.maxToolCallsPerTask) {
-          throw new AppError('SERVICE_UNAVAILABLE', '本次任务的检索次数已达上限。', true);
+          throw new AppError('SERVICE_UNAVAILABLE', '本次任务的检索次数已达上限。', false);
         }
         task.budget.toolCalls += 1;
         const found = await deps.tools.run({
           name: req.name,
           arguments: req.arguments as unknown as Record<string, unknown>,
         });
+        if (task.deadlineAt <= now()) {
+          throw new AppError('SERVICE_UNAVAILABLE', '本次任务已超出技术时限，请新建任务重新开始。', false);
+        }
         registerMaterials(found, task, materials, audit);
       }
       // R3：已取得材料（含规则依据登记）仍允许有理由的后续检索；
@@ -202,7 +207,7 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
 
     if (decision.action === 'clarify') {
       // R5：追问轮数上限由后台强制，不信任模型自行遵守提示词
-      if (task.round >= deps.config.maxClarificationRounds) {
+      if (task.round >= limits.maxClarificationRounds || limits.maxQuestionsPerRound === 0) {
         if (forceFinish) {
           // RR4：已强制要求成文、模型仍坚持追问 → 视为无法在剩余预算内完成，技术失败
           throw new AppError('MODEL_UNAVAILABLE', '已达追问上限且模型仍坚持追问，无法在剩余预算内成文。', false);
@@ -222,7 +227,7 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
           seenIds.add(q.id);
           return true;
         })
-        .slice(0, deps.config.maxQuestionsPerRound)
+        .slice(0, limits.maxQuestionsPerRound)
         .map((q) => ({ id: q.id, text: q.text, reason: q.reason }));
       if (questions.length === 0) {
         if (forceFinish) {
@@ -247,6 +252,18 @@ export async function advance(task: Task, deps: AgentDeps): Promise<AdvanceResul
   }
 
   throw new AppError('SERVICE_UNAVAILABLE', '工具调用轮次过多，已中止本次分析。', true);
+  } catch (err) {
+    // 错误决定先于 finally 累计耗时，必须把本次已消耗时间一起判断。
+    // 上游的临时可重试错误不能恢复整任务已耗尽的时间或模型调用预算。
+    const exhausted = task.deadlineAt <= now()
+      || task.budget.modelCalls >= deps.config.maxModelCallsPerTask;
+    if (exhausted && err instanceof AppError && err.retryable) {
+      throw new AppError(err.code, err.message, false);
+    }
+    if (exhausted && !(err instanceof AppError)) {
+      throw new AppError('SERVICE_UNAVAILABLE', '本次任务的处理预算已耗尽，请新建任务重新开始。', false);
+    }
+    throw err;
   } finally {
     // RR8：无论成功 / 业务受限 / 技术失败 / 中止，都把本次实际处理耗时计入累计预算；
     // 只在 advance 内累计，用户补答之间的等待时间天然不计入。
@@ -285,6 +302,9 @@ function finishReport(
   // RR5：规则依据由后台受控读取并登记为本任务材料，纳入引用校验与公开 citations，不依赖模型重复引用
   const ids = [...collectCitationIds(modelReport), ...task.ruleState.basisIds];
   const { citations, validIds } = buildCitations(ids, materials, bundle, task, audit);
+  // caseNotes 是候选引用的注记，无效注记只丢该条；主报告中的失效依赖才触发全报告处置。
+  const hasRejectedDependencies = collectCitationIds({ ...modelReport, caseNotes: [] })
+    .some((id) => !validIds.has(id));
 
   // v2：类案参考点只按有效引用注入。模型给的 caseNotes 里，无效 ID、非案例类、重复 ID
   // 一律丢弃，保证 referenceNote 不会挂到法条或未取得的材料上；模型不能直接写入 citations。
@@ -301,9 +321,11 @@ function finishReport(
   }
 
   // RR1（R6 强化）：依赖被拒引用的结论不能「只删 id 当成功」，更不能靠其它有效引用替它背书。
-  // 规则：citationIds 为空（无引用依赖）→ 保留；否则「每一条」引用都必须有效才保留，
-  // 只要有一条被拒（含有效/无效混合）即整条结论移除，并记录审计。覆盖全部有效、全部无效、有效无效混合三种情况。
-  const supported = (ids: string[]) => ids.length === 0 || ids.every((id) => validIds.has(id));
+  // 已发现被拒依赖时，空引用不是独立性证明：所有未声明依赖的自由文本一并排除，
+  // 不能把同一义务改写到话术、协议或 v2 字段后继续输出。明确使用全部有效依据的内容仍保留。
+  // 无被拒依赖时兼容旧版纯文本，避免无条件删除正常报告。
+  const supported = (ids: string[]) => (!hasRejectedDependencies || ids.length > 0)
+    && ids.every((id) => validIds.has(id));
   for (const i of modelReport.issues) {
     if (!supported(i.citationIds)) {
       audit.rejected.push({ id: `issue:${i.title}`, reason: '争点结论引用的依据均不可用，已移除该结论而非仅删引用' });
@@ -322,13 +344,25 @@ function finishReport(
 
   // 协议草案与「基于哪一档方案」必须同进同退：草案被整份剔除时该说明也一并清空
   const agreementDraft = normalizeAgreement(modelReport.agreementDraft, supported);
+  const options = modelReport.options
+    .filter((o) => supported(o.citationIds))
+    .map((o) => ({
+      title: o.title,
+      content: o.content,
+      conditions: o.conditions,
+      citationIds: filterCitationIds(o.citationIds, validIds),
+    }));
+  if (hasRejectedDependencies) {
+    audit.rejected.push({ id: 'report:unattributed', reason: '报告含被拒依赖，未声明依据的内容已移除' });
+  }
 
   const report: Report = {
-    summary: modelReport.summary,
+    summary: hasRejectedDependencies ? `【当事人陈述】${truncate(task.narrative, 60)}` : modelReport.summary,
     // v2（报告结构_v2.md）：新增段一律由后端兜底，保证前端拿到的结构确定；
     // 模型没给就退化为空结构，不替它编事实、编诉求、编区间。
-    caseProfile: modelReport.caseProfile ?? { disputeType: '', parties: [], amounts: [], facts: [] },
-    keyDeadlines: modelReport.keyDeadlines ?? [],
+    caseProfile: (!hasRejectedDependencies && modelReport.caseProfile)
+      || { disputeType: '', parties: [], amounts: [], facts: [] },
+    keyDeadlines: hasRejectedDependencies ? [] : (modelReport.keyDeadlines ?? []),
     issues: modelReport.issues
       .filter((i) => supported(i.citationIds))
       .map((i) => ({
@@ -336,22 +370,17 @@ function finishReport(
         analysis: i.analysis,
         citationIds: filterCitationIds(i.citationIds, validIds),
       })),
-    negotiation: modelReport.negotiation ?? { claim: '', likelyDefense: '', settlableRange: '' },
-    options: modelReport.options
-      .filter((o) => supported(o.citationIds))
-      .map((o) => ({
-        title: o.title,
-        content: o.content,
-        conditions: o.conditions,
-        citationIds: filterCitationIds(o.citationIds, validIds),
-      })),
+    negotiation: (!hasRejectedDependencies && modelReport.negotiation)
+      || { claim: '', likelyDefense: '', settlableRange: '' },
+    options,
     // RR2（R6 强化）：话术与协议草案同样适用「任一引用被拒即整条移除」规则。
     // 依赖被拒引用的话术整条剔除；依赖被拒引用的协议草案整份置 null，不得残留被拒义务。
     talkingPoints: normalizeTalkingPoints(modelReport.talkingPoints, supported),
     agreementDraft,
-    agreementOption: agreementDraft === null ? null : (modelReport.agreementOption ?? null),
-    fallback: modelReport.fallback ?? null,
-    importantUnknowns: modelReport.importantUnknowns,
+    agreementOption: agreementDraft !== null && options.some((o) => o.title === modelReport.agreementOption)
+      ? modelReport.agreementOption! : null,
+    fallback: hasRejectedDependencies ? null : (modelReport.fallback ?? null),
+    importantUnknowns: hasRejectedDependencies ? [] : modelReport.importantUnknowns,
     notices: modelReport.notices
       .filter((n) => supported(n.citationIds))
       .map((n) => ({
@@ -361,6 +390,13 @@ function finishReport(
       })),
     citations,
   };
+  if (hasRejectedDependencies) {
+    report.notices.push({
+      level: 'important',
+      text: '部分引用未通过校验，相关内容及未声明依据的补充文字已移除，请核对后再使用。',
+      citationIds: [],
+    });
+  }
 
   let status = decision.status;
   let limitedReason: LimitedReason | undefined = decision.limitedReason;
@@ -376,15 +412,7 @@ function finishReport(
     // 即使模型未在 report.notices 中自带该规则提示也强制注入（按文案去重）。
     // RR5：注入的通知携带本通知对应规则的 basisIds（mergeRuleState 已填），而不是笼统的全部 basis，
     // 保证「各通知与其规则依据正确对应」，且不依赖模型重复引用。
-    for (const n of outcome.notices) {
-      if (!report.notices.some((x) => x.text === n.text)) {
-        report.notices.push({
-          level: n.level,
-          text: n.text,
-          citationIds: filterCitationIds(n.citationIds, validIds),
-        });
-      }
-    }
+    report.notices = mergeNotices(report.notices, noticesForOutcome(task.ruleState, outcome), validIds);
     if (status === 'limited') {
       limitedReason = decision.limitedReason ?? outcome.limitedReason ?? 'insufficient_sources';
     } else {
@@ -415,11 +443,7 @@ function ruleDrivenReport(
   if (!task.caseSummary) task.caseSummary = truncate(task.narrative, 60);
   const { citations, validIds } = buildCitations(state.basisIds, materials, bundle, task, audit);
   // RR5：每条规则通知携带其自身规则的 basisIds，保证通知与依据一一对应
-  const notices = outcome.notices.map((n) => ({
-    level: n.level,
-    text: n.text,
-    citationIds: filterCitationIds(n.citationIds, validIds),
-  }));
+  const notices = mergeNotices([], noticesForOutcome(state, outcome), validIds);
   if (outcome.status === 'risk_priority' && !notices.some((n) => n.level === 'urgent')) {
     notices.push({
       level: 'urgent',
@@ -460,6 +484,31 @@ function ruleDrivenReport(
 function truncate(s: string, n: number): string {
   const t = s.replace(/\s+/g, ' ').trim();
   return t.length <= n ? t : t.slice(0, n) + '…';
+}
+
+/** 同文通知合并全部有效依据，级别取最高值，模型复述不能遮蔽后台规则依据。 */
+function noticesForOutcome(state: RuleState, outcome: RuleOutcome): Report['notices'] {
+  const selectedText = new Set(outcome.notices.map((n) => n.text));
+  // 保持主动作及不同文案的既有筛选；同文的其他已命中规则也必须贡献依据与级别。
+  return [...outcome.notices, ...state.notices.filter((n) => selectedText.has(n.text))];
+}
+
+function mergeNotices(
+  existing: Report['notices'],
+  authoritative: Report['notices'],
+  validIds: Set<string>,
+): Report['notices'] {
+  const levels = { info: 0, important: 1, urgent: 2 };
+  const byText = new Map<string, Report['notices'][number]>();
+  for (const notice of [...existing, ...authoritative]) {
+    const previous = byText.get(notice.text);
+    byText.set(notice.text, {
+      text: notice.text,
+      level: previous && levels[previous.level] > levels[notice.level] ? previous.level : notice.level,
+      citationIds: filterCitationIds([...(previous?.citationIds ?? []), ...notice.citationIds], validIds),
+    });
+  }
+  return [...byText.values()];
 }
 
 /** RR2：话术归一为 {text, citationIds}，再按与 issues/options 相同的规则过滤（任一引用被拒即整条移除） */

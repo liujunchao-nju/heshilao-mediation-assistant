@@ -39,6 +39,13 @@
       "status": "completed",
       "report": {
         "summary": "模拟报告：用于检验字段，不是法律意见。",
+        "caseProfile": {
+          "disputeType": "",
+          "parties": [],
+          "amounts": [],
+          "facts": []
+        },
+        "keyDeadlines": [],
         "issues": [
           {
             "title": "模拟原文核对",
@@ -48,9 +55,16 @@
             ]
           }
         ],
+        "negotiation": {
+          "claim": "",
+          "likelyDefense": "",
+          "settlableRange": ""
+        },
         "options": [],
         "talkingPoints": [],
         "agreementDraft": null,
+        "agreementOption": null,
+        "fallback": null,
         "importantUnknowns": [],
         "notices": [],
         "citations": [
@@ -125,10 +139,24 @@
       "status": "risk_priority",
       "report": {
         "summary": "模拟报告：用于检验字段，不是法律意见。",
+        "caseProfile": {
+          "disputeType": "",
+          "parties": [],
+          "amounts": [],
+          "facts": []
+        },
+        "keyDeadlines": [],
         "issues": [],
+        "negotiation": {
+          "claim": "",
+          "likelyDefense": "",
+          "settlableRange": ""
+        },
         "options": [],
         "talkingPoints": [],
         "agreementDraft": null,
+        "agreementOption": null,
+        "fallback": null,
         "importantUnknowns": [],
         "notices": [
           {
@@ -150,10 +178,24 @@
       "status": "limited",
       "report": {
         "summary": "模拟报告：用于检验字段，不是法律意见。",
+        "caseProfile": {
+          "disputeType": "",
+          "parties": [],
+          "amounts": [],
+          "facts": []
+        },
+        "keyDeadlines": [],
         "issues": [],
+        "negotiation": {
+          "claim": "",
+          "likelyDefense": "",
+          "settlableRange": ""
+        },
         "options": [],
         "talkingPoints": [],
         "agreementDraft": null,
+        "agreementOption": null,
+        "fallback": null,
         "importantUnknowns": [],
         "notices": [],
         "citations": []

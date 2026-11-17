@@ -53,7 +53,7 @@ export function createFakeModel(): ModelPort {
         };
       }
 
-      if (answers.length === 0 && round < maxRounds && !hasAmount(narrative)) {
+      if (answers.length === 0 && round < maxRounds && maxQuestions > 0 && !hasAmount(narrative)) {
         const asked = Math.max(1, Math.min(maxQuestions, 2));
         const pool = [
           {
