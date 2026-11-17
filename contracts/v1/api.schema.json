@@ -7,13 +7,15 @@
         "narrative": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 20000
+          "maxLength": 20000,
+          "description": "当事人陈述，用口语描述纠纷经过。不需要法言法语；trim 后为空视为无效请求（400）。"
         }
       },
       "required": [
         "narrative"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "创建一次分析任务的请求体。只传当事人陈述，不要传轮次、预算或审核状态，那些由服务端保存。"
     },
     "AnswerRequest": {
       "type": "object",
@@ -25,14 +27,16 @@
             "properties": {
               "questionId": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "description": "要回答的问题 ID，必须属于当前任务的当前轮。未知、重复或跨轮 ID 返回 400。"
               },
               "answer": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "maxLength": 4000
+                "maxLength": 4000,
+                "description": "回答内容，最多 4000 字。null 表示当事人不知道；空白字符串按未知处理。不得替当事人填写事实。"
               }
             },
             "required": [
@@ -41,18 +45,21 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 20
+          "maxItems": 20,
+          "description": "按问题 ID 提交的回答数组。answers=[] 表示跳过本轮全部问题；本轮未填写的问题一律记为未知。"
         },
         "clarificationId": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "当前这轮补问的标识，由服务端在上一次响应中给出。每轮新建、全任务不复用；换了轮次仍用旧值返回 409。"
         }
       },
       "required": [
         "answers",
         "clarificationId"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "提交某一轮补问回答的请求体。"
     },
     "Response": {
       "oneOf": [
@@ -60,43 +67,52 @@
           "type": "object",
           "properties": {
             "schemaVersion": {
-              "const": "1.0"
+              "const": "1.0",
+              "description": "契约版本，当前固定为 \"1.0\"。前端据此判断是否兼容。"
             },
             "taskId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "本次分析的临时任务编号，同时是免登录访问凭据。只放内存，不要写进 URL 或日志。"
             },
             "expiresAt": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "任务过期时间。过期或服务重启后返回 410，前端应清除当前任务并让用户重新开始。"
             },
             "caseSummary": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "系统对案情的概括，用于让用户确认理解是否准确。"
             },
             "status": {
-              "const": "needs_clarification"
+              "const": "needs_clarification",
+              "description": "四种业务状态之一，决定前端展示哪种界面：needs_clarification / completed / risk_priority / limited。"
             },
             "questions": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/Question"
               },
-              "minItems": 1
+              "minItems": 1,
+              "description": "本轮要问的问题，至少一条。仅 status=needs_clarification 出现。"
             },
             "releaseId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "本次任务使用的资料与规则发布版本。任务开始后固定，中途不切版本。"
             },
             "clarificationId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "本轮补问标识，提交回答时原样带回。仅 status=needs_clarification 出现。"
             },
             "mode": {
               "enum": [
                 "development",
                 "production"
-              ]
+              ],
+              "description": "development 表示使用模拟模型或模拟资料，页面必须持续显示开发提示；production 为正式服务。"
             }
           },
           "required": [
@@ -116,35 +132,43 @@
           "type": "object",
           "properties": {
             "schemaVersion": {
-              "const": "1.0"
+              "const": "1.0",
+              "description": "契约版本，当前固定为 \"1.0\"。前端据此判断是否兼容。"
             },
             "taskId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "本次分析的临时任务编号，同时是免登录访问凭据。只放内存，不要写进 URL 或日志。"
             },
             "expiresAt": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "任务过期时间。过期或服务重启后返回 410，前端应清除当前任务并让用户重新开始。"
             },
             "caseSummary": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "系统对案情的概括，用于让用户确认理解是否准确。"
             },
             "status": {
-              "const": "completed"
+              "const": "completed",
+              "description": "四种业务状态之一，决定前端展示哪种界面：needs_clarification / completed / risk_priority / limited。"
             },
             "report": {
-              "$ref": "#/definitions/Report"
+              "$ref": "#/definitions/Report",
+              "description": "结构化报告。completed / risk_priority / limited 时出现；数组字段不保证都有内容。"
             },
             "releaseId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "本次任务使用的资料与规则发布版本。任务开始后固定，中途不切版本。"
             },
             "mode": {
               "enum": [
                 "development",
                 "production"
-              ]
+              ],
+              "description": "development 表示使用模拟模型或模拟资料，页面必须持续显示开发提示；production 为正式服务。"
             }
           },
           "required": [
@@ -163,22 +187,27 @@
           "type": "object",
           "properties": {
             "schemaVersion": {
-              "const": "1.0"
+              "const": "1.0",
+              "description": "契约版本，当前固定为 \"1.0\"。前端据此判断是否兼容。"
             },
             "taskId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "本次分析的临时任务编号，同时是免登录访问凭据。只放内存，不要写进 URL 或日志。"
             },
             "expiresAt": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "任务过期时间。过期或服务重启后返回 410，前端应清除当前任务并让用户重新开始。"
             },
             "caseSummary": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "系统对案情的概括，用于让用户确认理解是否准确。"
             },
             "status": {
-              "const": "risk_priority"
+              "const": "risk_priority",
+              "description": "四种业务状态之一，决定前端展示哪种界面：needs_clarification / completed / risk_priority / limited。"
             },
             "report": {
               "allOf": [
@@ -208,17 +237,20 @@
                     }
                   }
                 }
-              ]
+              ],
+              "description": "结构化报告。completed / risk_priority / limited 时出现；数组字段不保证都有内容。"
             },
             "releaseId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "本次任务使用的资料与规则发布版本。任务开始后固定，中途不切版本。"
             },
             "mode": {
               "enum": [
                 "development",
                 "production"
-              ]
+              ],
+              "description": "development 表示使用模拟模型或模拟资料，页面必须持续显示开发提示；production 为正式服务。"
             }
           },
           "required": [
@@ -237,29 +269,36 @@
           "type": "object",
           "properties": {
             "schemaVersion": {
-              "const": "1.0"
+              "const": "1.0",
+              "description": "契约版本，当前固定为 \"1.0\"。前端据此判断是否兼容。"
             },
             "taskId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "本次分析的临时任务编号，同时是免登录访问凭据。只放内存，不要写进 URL 或日志。"
             },
             "expiresAt": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "任务过期时间。过期或服务重启后返回 410，前端应清除当前任务并让用户重新开始。"
             },
             "caseSummary": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "系统对案情的概括，用于让用户确认理解是否准确。"
             },
             "status": {
-              "const": "limited"
+              "const": "limited",
+              "description": "四种业务状态之一，决定前端展示哪种界面：needs_clarification / completed / risk_priority / limited。"
             },
             "report": {
-              "$ref": "#/definitions/Report"
+              "$ref": "#/definitions/Report",
+              "description": "结构化报告。completed / risk_priority / limited 时出现；数组字段不保证都有内容。"
             },
             "releaseId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "本次任务使用的资料与规则发布版本。任务开始后固定，中途不切版本。"
             },
             "limitedReason": {
               "enum": [
@@ -267,13 +306,15 @@
                 "insufficient_sources",
                 "out_of_scope",
                 "stopped_by_rule"
-              ]
+              ],
+              "description": "受限原因：insufficient_information 事实不足 / insufficient_sources 依据不足 / out_of_scope 超出范围 / stopped_by_rule 被规则停止。"
             },
             "mode": {
               "enum": [
                 "development",
                 "production"
-              ]
+              ],
+              "description": "development 表示使用模拟模型或模拟资料，页面必须持续显示开发提示；production 为正式服务。"
             }
           },
           "required": [
@@ -314,7 +355,8 @@
             }
           ]
         }
-      ]
+      ],
+      "description": "同步返回的成功响应。按 status 分四种形态，前端据此决定展示哪种界面。"
     },
     "Error": {
       "type": "object",
@@ -329,14 +371,17 @@
             "SERVICE_UNAVAILABLE",
             "TASK_CONFLICT",
             "REQUEST_TOO_LARGE"
-          ]
+          ],
+          "description": "机器可读的错误码，与 http.json 里的 HTTP 状态一一对应。"
         },
         "message": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "给用户看的中文提示。必须脱敏，不含堆栈、上游原始响应或密钥。"
         },
         "retryable": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "是否可重试。为 true 时前端仍须等用户主动点击重试，不自动重发。"
         }
       },
       "required": [
@@ -344,7 +389,8 @@
         "message",
         "retryable"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "失败响应。直接返回本对象，不再套一层 error 外壳。"
     },
     "ModelDecision": {
       "oneOf": [
@@ -352,25 +398,29 @@
           "type": "object",
           "properties": {
             "action": {
-              "const": "clarify"
+              "const": "clarify",
+              "description": "模型的下一步动作：clarify 需要补问 / tools 先查资料 / finish 可以成文。"
             },
             "matchedRuleIds": {
               "type": "array",
               "items": {
                 "type": "string",
                 "minLength": 1
-              }
+              },
+              "description": "模型认为命中的业务规则编号。后端按当前发布包解析，不信任模型自报已审核；未知编号拒绝。"
             },
             "caseSummary": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "模型对案情的概括。"
             },
             "questions": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/Question"
               },
-              "minItems": 1
+              "minItems": 1,
+              "description": "需要向用户补问的问题。仅 action=clarify 时出现。"
             }
           },
           "required": [
@@ -385,14 +435,16 @@
           "type": "object",
           "properties": {
             "action": {
-              "const": "tools"
+              "const": "tools",
+              "description": "模型的下一步动作：clarify 需要补问 / tools 先查资料 / finish 可以成文。"
             },
             "matchedRuleIds": {
               "type": "array",
               "items": {
                 "type": "string",
                 "minLength": 1
-              }
+              },
+              "description": "模型认为命中的业务规则编号。后端按当前发布包解析，不信任模型自报已审核；未知编号拒绝。"
             },
             "requests": {
               "type": "array",
@@ -432,7 +484,8 @@
                   }
                 ]
               },
-              "minItems": 1
+              "minItems": 1,
+              "description": "要调用的工具及参数。仅 action=tools 时出现，且只能从白名单里选。"
             }
           },
           "required": [
@@ -446,24 +499,28 @@
           "type": "object",
           "properties": {
             "action": {
-              "const": "finish"
+              "const": "finish",
+              "description": "模型的下一步动作：clarify 需要补问 / tools 先查资料 / finish 可以成文。"
             },
             "matchedRuleIds": {
               "type": "array",
               "items": {
                 "type": "string",
                 "minLength": 1
-              }
+              },
+              "description": "模型认为命中的业务规则编号。后端按当前发布包解析，不信任模型自报已审核；未知编号拒绝。"
             },
             "status": {
               "enum": [
                 "completed",
                 "risk_priority",
                 "limited"
-              ]
+              ],
+              "description": "拟返回的业务状态。仅 action=finish 时出现。"
             },
             "report": {
-              "$ref": "#/definitions/ModelReport"
+              "$ref": "#/definitions/ModelReport",
+              "description": "拟生成的报告。仅 action=finish 时出现。模型只给引用 ID，出处由后端补齐。"
             },
             "limitedReason": {
               "enum": [
@@ -471,7 +528,8 @@
                 "insufficient_sources",
                 "out_of_scope",
                 "stopped_by_rule"
-              ]
+              ],
+              "description": "受限原因。status=limited 时必填。"
             }
           },
           "required": [
@@ -560,14 +618,137 @@
             }
           ]
         }
-      ]
+      ],
+      "description": "模型每一步的决策。后端校验后执行，不直接透传给前端。"
     },
     "Report": {
       "type": "object",
       "properties": {
         "summary": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "一句话案情摘要，给用户确认系统理解得对不对。"
+        },
+        "caseProfile": {
+          "type": "object",
+          "properties": {
+            "disputeType": {
+              "type": "string",
+              "description": "纠纷类型，如「预付式消费服务合同」。判断不了就留空串，不得编造。"
+            },
+            "parties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "当事人角色，如「消费者」「经营者」。"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "当事人称呼，陈述中未提及时留空串。"
+                  }
+                },
+                "required": [
+                  "role",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "description": "当事人及角色。陈述中未区分当事人时为空数组。"
+            },
+            "amounts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "金额名称，如「卡内余额」「已付总额」。"
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "金额按原文写法，含单位，不做数值解析。"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "description": "涉及金额，一律文本形式，避免单位与口径歧义。未提及时为空数组。"
+            },
+            "facts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "关键事实，一句话。"
+                  },
+                  "evidenceStatus": {
+                    "type": "string",
+                    "enum": [
+                      "claim_only",
+                      "proof_available",
+                      "to_obtain"
+                    ],
+                    "description": "证据状态，只反映来源，不代表已核验：claim_only 仅当事人陈述 / proof_available 当事人表示持有凭证 / to_obtain 需向对方或第三方调取。当事人未明说持有凭证时一律 claim_only。"
+                  },
+                  "needMaterial": {
+                    "type": "string",
+                    "description": "确认该事实还需要什么材料，无则留空串。"
+                  }
+                },
+                "required": [
+                  "text",
+                  "evidenceStatus",
+                  "needMaterial"
+                ],
+                "additionalProperties": false
+              },
+              "description": "关键事实与证据状态。当事人单方陈述与有凭证支撑的事实必须分开记录。"
+            }
+          },
+          "required": [
+            "disputeType",
+            "parties",
+            "amounts",
+            "facts"
+          ],
+          "additionalProperties": false,
+          "description": "第 1 段案情与事实：纠纷类型、当事人、金额与证据状态。"
+        },
+        "keyDeadlines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "期限名称，如「司法确认申请」。"
+              },
+              "when": {
+                "type": "string",
+                "minLength": 1,
+                "description": "时间点或期间，如「协议生效后三十日内」。"
+              }
+            },
+            "required": [
+              "label",
+              "when"
+            ],
+            "additionalProperties": false
+          },
+          "description": "顶部条关键时限。只写名称与时间点，不写依据，依据由 citations 承担。无时限时为空数组。"
         },
         "issues": {
           "type": "array",
@@ -576,11 +757,13 @@
             "properties": {
               "title": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "description": "争点标题，一句话。"
               },
               "analysis": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "description": "对该争点的分析。首句必须是结论（法律上谁站得住、能主张什么），再写适用依据。禁止只罗列条文不给判断。"
               },
               "citationIds": {
                 "type": "array",
@@ -588,7 +771,8 @@
                   "type": "string",
                   "minLength": 1
                 },
-                "uniqueItems": true
+                "uniqueItems": true,
+                "description": "本争点引用的依据编号，指向 report.citations。"
               }
             },
             "required": [
@@ -597,7 +781,32 @@
               "citationIds"
             ],
             "additionalProperties": false
-          }
+          },
+          "description": "争议焦点列表，每项含标题、分析和引用的依据。"
+        },
+        "negotiation": {
+          "type": "object",
+          "properties": {
+            "claim": {
+              "type": "string",
+              "description": "申请人诉求。判断不了留空串，不得编造。"
+            },
+            "likelyDefense": {
+              "type": "string",
+              "description": "对方可能提出的抗辩。判断不了留空串。"
+            },
+            "settlableRange": {
+              "type": "string",
+              "description": "可谈区间。只能基于当事人陈述与已取得材料推算，判断不了留空串，不得编造数字。"
+            }
+          },
+          "required": [
+            "claim",
+            "likelyDefense",
+            "settlableRange"
+          ],
+          "additionalProperties": false,
+          "description": "第 4 段方案锚点：诉求、可能抗辩、可谈区间。三项均允许空串，宁缺不编。"
         },
         "options": {
           "type": "array",
@@ -606,14 +815,17 @@
             "properties": {
               "title": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "description": "方案名称，如「快速和解」「折中履行」「转介」。"
               },
               "content": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "description": "方案的具体做法与履行安排。"
               },
               "conditions": {
-                "type": "string"
+                "type": "string",
+                "description": "适用该方案的前提。不满足就不该推荐这一档。"
               },
               "citationIds": {
                 "type": "array",
@@ -621,7 +833,8 @@
                   "type": "string",
                   "minLength": 1
                 },
-                "uniqueItems": true
+                "uniqueItems": true,
+                "description": "本方案引用的依据编号。"
               }
             },
             "required": [
@@ -631,27 +844,67 @@
               "citationIds"
             ],
             "additionalProperties": false
-          }
+          },
+          "description": "调解方案列表，通常一到三档；不强行凑满三档。"
         },
         "talkingPoints": {
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "description": "可以直接照着说的话术，逐条一句。"
         },
         "agreementDraft": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "调解协议草案纯文本。未确认的要素写成【待填：事项】，不猜测；风险优先或规则停止时为 null。"
+        },
+        "agreementOption": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "第 5 段：协议草案基于哪一档方案生成，取 options 里的 title；未成文时为 null。"
+        },
+        "fallback": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "第 4 段：调解不成的处置告知（诉讼、行政投诉、行业调解）。只写处置路径，不评价胜败，不承诺结果；不适用时为 null。"
         },
         "importantUnknowns": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
-          }
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "minLength": 1,
+                "description": "仍然缺的具体事项。"
+              },
+              "whyItMatters": {
+                "type": "string",
+                "minLength": 1,
+                "description": "为什么影响结论，具体影响哪一个结论。"
+              },
+              "howToObtain": {
+                "type": "string",
+                "minLength": 1,
+                "description": "怎么取得：向谁要什么材料，或需要现场核实什么。"
+              }
+            },
+            "required": [
+              "item",
+              "whyItMatters",
+              "howToObtain"
+            ],
+            "additionalProperties": false
+          },
+          "description": "仍然缺、且会影响结论的信息。三要素分开写；已经通过补答确认的不得列入。"
         },
         "notices": {
           "type": "array",
@@ -664,11 +917,13 @@
                   "info",
                   "important",
                   "urgent"
-                ]
+                ],
+                "description": "提示级别：info 一般提示 / important 需注意 / urgent 必须处理。"
               },
               "text": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "description": "提示正文。urgent 用于人身暴力、遗弃虐待、未成年人受侵害、自伤、群体性等情形。"
               },
               "citationIds": {
                 "type": "array",
@@ -676,7 +931,8 @@
                   "type": "string",
                   "minLength": 1
                 },
-                "uniqueItems": true
+                "uniqueItems": true,
+                "description": "该提示的依据编号。urgent 可能为空，但必须给出转介要求。"
               }
             },
             "required": [
@@ -685,41 +941,51 @@
               "citationIds"
             ],
             "additionalProperties": false
-          }
+          },
+          "description": "提示与风险，按 level 区分严重程度。"
         },
         "citations": {
           "type": "array",
           "items": {
             "$ref": "#/definitions/Citation"
-          }
+          },
+          "description": "本报告用到的全部依据。正文通过 citationIds 指向这里。"
         }
       },
       "required": [
         "summary",
+        "caseProfile",
         "issues",
+        "negotiation",
         "options",
         "talkingPoints",
         "agreementDraft",
+        "agreementOption",
+        "fallback",
         "importantUnknowns",
         "notices",
         "citations"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "结构化报告（v2：六段加顶部条，见 docs/协作约定/报告结构_v2.md）。前端只负责排版，不在浏览器重新检索或补充法律意见。"
     },
     "Question": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "问题编号，本轮内唯一。前端提交回答时用它对应。"
         },
         "text": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "问题正文，用当事人听得懂的话提问，不用法条术语。"
         },
         "reason": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "为什么要问这一句，即这个信息会影响哪个结论。前端要和问题一起显示。"
         }
       },
       "required": [
@@ -727,14 +993,16 @@
         "text",
         "reason"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "一条补问。"
     },
     "Citation": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "引用编号。报告正文通过 citationIds 指向它。"
         },
         "kind": {
           "type": "string",
@@ -744,27 +1012,38 @@
             "guidance",
             "template",
             "web"
-          ]
+          ],
+          "description": "依据类型：law 法条 / case 案例 / guidance 调解指引 / template 文书模板 / web 网页（仅 B5 启用后出现）。"
         },
         "title": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "依据标题，如「民法典 第二百八十八条」或案例名称。"
         },
         "locator": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "定位串：法条为条号，案例为案号或入库编号，网页为小节标题。"
         },
         "url": {
           "type": "string",
-          "format": "uri"
+          "format": "uri",
+          "description": "网页依据的原始地址。仅 kind=web 出现，必须是实际取得并核对过的页面。"
         },
         "excerpt": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "报告里展示的短引用片段，可裁剪。"
+        },
+        "referenceNote": {
+          "type": "string",
+          "minLength": 1,
+          "description": "该依据对本案的参考点，目前只用于案例类：说明哪一点可以借鉴、哪一点需要区分。由后端从模型给出的 caseNotes 中按有效引用过滤后注入，模型不能直接写入任意 ID。"
         },
         "sourceText": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "完整可展示正文，供「查看原文」展开；不得被摘要覆盖，也不得丢尾句。"
         },
         "metadata": {
           "type": "object",
@@ -775,41 +1054,50 @@
                 "not_yet_effective",
                 "repealed",
                 "unknown"
-              ]
+              ],
+              "description": "法条效力状态：current 现行有效 / not_yet_effective 尚未生效 / repealed 已废止 / unknown 未核实。"
             },
             "effectiveFrom": {
               "type": "string",
-              "format": "date"
+              "format": "date",
+              "description": "施行日期。"
             },
             "effectiveUntil": {
               "type": "string",
-              "format": "date"
+              "format": "date",
+              "description": "失效日期。现行有效的条文不填。"
             },
             "jurisdiction": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "适用地域，如「全国」或具体省份。"
             },
             "publishedOn": {
               "type": "string",
-              "format": "date"
+              "format": "date",
+              "description": "发布或入库日期。"
             },
             "origin": {
               "enum": [
                 "official",
                 "team_compiled"
-              ]
+              ],
+              "description": "来源类型：official 官方发布（法院或政府网站原文）/ team_compiled 团队整理（自行采集或迁移的资料）。此处填类型，不填库名。"
             },
             "originalCaseNo": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "原始案号。与内部编号分开保存；缺失就留空，不编造。"
             },
             "originalRecordId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "原发布编号，如案例库入库编号。"
             },
             "retrievedAt": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "网页依据的取得时间。仅 kind=web 时出现。"
             },
             "caseKind": {
               "type": "string",
@@ -818,29 +1106,35 @@
                 "typical",
                 "guiding",
                 "mediation"
-              ]
+              ],
+              "description": "案例性质：judgment 裁判文书／typical 典型案例／guiding 指导性案例／mediation 调解案例。缺失时省略，不推测。"
             },
             "applicabilityNote": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "适用前提说明。说明该资料在什么条件下可参考，不拼进来源正文。"
             },
             "appliesTo": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "该指引或模板适用的纠纷范围。仅 guidance／template 使用。"
             },
             "basisIds": {
               "type": "array",
               "items": {
                 "type": "string",
                 "minLength": 1
-              }
+              },
+              "description": "关联资料的内部 ID 列表。只是关联，后台须实际取到并登记为本任务材料后才可引用。"
             },
             "fillNotes": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "模板填写限制与留白说明，提醒调解员据实填写，不预先替当事人作意思表示。"
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "该依据的附加信息。字段见下，前端按需展示，不要求全部出现。"
         }
       },
       "required": [
@@ -904,7 +1198,8 @@
             }
           }
         }
-      ]
+      ],
+      "description": "一条依据。由后端从本任务实际取得的材料补齐，模型只提供编号。"
     },
     "ModelReport": {
       "type": "object",
@@ -912,6 +1207,15 @@
         "summary": {
           "type": "string",
           "minLength": 1
+        },
+        "caseProfile": {
+          "$ref": "#/definitions/Report/properties/caseProfile"
+        },
+        "keyDeadlines": {
+          "$ref": "#/definitions/Report/properties/keyDeadlines"
+        },
+        "negotiation": {
+          "$ref": "#/definitions/Report/properties/negotiation"
         },
         "issues": {
           "type": "array",
@@ -979,23 +1283,53 @@
         },
         "talkingPoints": {
           "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
+          "items": { "$ref": "#/definitions/TalkingPoint" }
         },
         "agreementDraft": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "null" },
+            { "$ref": "#/definitions/AgreementDraftObj" }
+          ]
+        },
+        "agreementOption": {
           "type": [
             "string",
             "null"
           ]
         },
-        "importantUnknowns": {
+        "fallback": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "caseNotes": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
-          }
+            "type": "object",
+            "properties": {
+              "citationId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "案例依据编号，必须来自本次已取得材料。"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "该案例对本案的参考点，一句话。写清哪一点可以借鉴或需要区分。"
+              }
+            },
+            "required": [
+              "citationId",
+              "note"
+            ],
+            "additionalProperties": false
+          },
+          "description": "类案参考点。后端只把有效引用 ID 的 note 写入 citation.referenceNote，无效 ID 丢弃。"
+        },
+        "importantUnknowns": {
+          "$ref": "#/definitions/Report/properties/importantUnknowns"
         },
         "notices": {
           "type": "array",
@@ -1058,6 +1392,38 @@
         "notices",
         "citations"
       ],
+      "additionalProperties": false,
+      "description": "模型产出的报告草稿。与 Report 同名同结构，但 citations 只含编号，出处由后端补齐。"
+    },
+    "TalkingPoint": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string", "minLength": 1 },
+            "citationIds": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "uniqueItems": true
+            }
+          },
+          "required": ["text"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "AgreementDraftObj": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "citationIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      },
+      "required": ["text"],
       "additionalProperties": false
     }
   }

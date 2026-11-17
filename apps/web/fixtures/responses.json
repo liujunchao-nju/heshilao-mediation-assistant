@@ -1,0 +1,588 @@
+{
+  "simulationOnly": true,
+  "source": "contracts/v1/examples.json",
+  "sourceSha256": "baae4275a17a7fec4c2a55d4040de28b93c0b7b956257e33218aac03bc19d0ee",
+  "description": "F0页面预览的16组v2技术夹具；所有内容为开发模拟，payload才是API响应，不根据输入生成法律分析。",
+  "scenarios": [
+    {
+      "id": "clarification-one",
+      "title": "单轮1题",
+      "source": "responses[0]",
+      "httpStatus": 200,
+      "payload": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "【模拟案情】双方对房屋渗水来源和维修安排存在分歧。",
+        "status": "needs_clarification",
+        "questions": [
+          {
+            "id": "q1",
+            "text": "双方是否已经一起查看过渗水位置？",
+            "reason": "共同查看的情况有助于明确下一步需要核对的材料。"
+          }
+        ],
+        "clarificationId": "clarification-demo-1",
+        "mode": "development"
+      }
+    },
+    {
+      "id": "clarification-two",
+      "title": "单轮2题，前端收齐后一次提交",
+      "source": "responses[0]，增加一条明确标记的演练问题",
+      "httpStatus": 200,
+      "payload": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "【模拟案情】双方对房屋渗水来源和维修安排存在分歧。",
+        "status": "needs_clarification",
+        "questions": [
+          {
+            "id": "q1",
+            "text": "双方是否已经一起查看过渗水位置？",
+            "reason": "共同查看的情况有助于明确下一步需要核对的材料。"
+          },
+          {
+            "id": "q2",
+            "text": "目前有哪些现场记录或相关材料？",
+            "reason": "可以先记录已经具备的材料，把仍缺少的部分留待核实。"
+          }
+        ],
+        "clarificationId": "clarification-demo-1",
+        "mode": "development"
+      }
+    },
+    {
+      "id": "completed-full",
+      "title": "完整v2报告：案情、两争点、两项协商安排及四类虚构引用",
+      "source": "responses[1]，保留原虚构引用原文并补充明确标记的v2页面演练内容",
+      "httpStatus": 200,
+      "payload": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "【虚构案情】甲方反映楼上渗水后家中墙面受潮，乙方希望先查明来源。双方对原因和维修范围尚有分歧，愿意先共同查看现场，再协商后续安排。",
+        "status": "completed",
+        "report": {
+          "summary": "【虚构案情】甲方反映楼上渗水后家中墙面受潮，乙方希望先查明来源。双方对原因和维修范围尚有分歧，愿意先共同查看现场，再协商后续安排。",
+          "issues": [
+            {
+              "title": "渗水来源仍待核对",
+              "analysis": "双方对渗水原因的描述尚未一致，目前的材料不足以判断来源。可以先核对出现水迹的时间、位置和变化情况，并记录共同查看时各方的意见。",
+              "citationIds": [
+                "TEST-LAW-MAP",
+                "TEST-CASE-MAP"
+              ]
+            },
+            {
+              "title": "维修范围与安排尚未一致",
+              "analysis": "维修项目、时间和参与人仍待沟通。先区分双方已经确认的内容与尚有分歧的部分，再逐项讨论后续安排。",
+              "citationIds": [
+                "TEST-GUIDANCE-MAP"
+              ]
+            }
+          ],
+          "options": [
+            {
+              "title": "先共同核对",
+              "content": "先记录双方已经提供的资料，再在双方自愿的前提下约定一次共同查看。查看时间、参与人和记录方式分别填写，尚未确认的部分保留空白。",
+              "conditions": "双方愿意共同查看，具体时间与参与人另行确认。",
+              "citationIds": [
+                "TEST-GUIDANCE-MAP",
+                "TEST-CASE-MAP"
+              ]
+            },
+            {
+              "title": "再协商处理安排",
+              "content": "在事实和材料进一步清楚后，逐项讨论后续事项、联系人以及回看时间。把双方已确认和仍有分歧的内容分开记录，未确认的金额与责任不预先填入。",
+              "conditions": "先取得可以共同核对的材料，再讨论具体项目。",
+              "citationIds": [
+                "TEST-TEMPLATE-MAP",
+                "TEST-GUIDANCE-MAP"
+              ]
+            }
+          ],
+          "talkingPoints": [
+            "我们先分别记录双方的说法，再一起核对哪些材料已经具备、哪些还需要补充。",
+            "今天可以先确认下一次查看的时间；没有谈妥的事项先留在待核对清单里。"
+          ],
+          "agreementDraft": "【开发模拟·不可签署使用】\n\n一、共同核对事项\n甲方、乙方拟于【待填：时间】共同查看【待填：位置】，由【待填：参与人】记录所见情况。\n\n二、材料整理\n本次已提供材料：【待填：材料名称】。仍需核对材料：【待填：材料名称及取得方式】。\n\n三、后续联系\n双方下一次沟通时间：【待填：时间】；联系人及方式：【待填：由当事人确认】。\n\n四、尚未达成一致的事项\n【待填：具体事项】。本样例不认定责任，不填入未经确认的金额或安排，仅用于展示段落、换行与待填项。",
+          "importantUnknowns": [
+            {
+              "item": "水迹形成过程与现场情况",
+              "whyItMatters": "共同查看前，双方对原因的描述尚未对齐。",
+              "howToObtain": "经参与人同意，整理现场照片并记录共同查看情况。"
+            },
+            {
+              "item": "后续处理项目与相关材料",
+              "whyItMatters": "项目和材料尚未清楚，无法形成具体的协商安排。",
+              "howToObtain": "由参与人提供可核对的项目清单及相关报价，再逐项确认。"
+            }
+          ],
+          "notices": [
+            {
+              "level": "info",
+              "text": "本页为固定演示样例，未调用真实模型。",
+              "citationIds": []
+            },
+            {
+              "level": "important",
+              "text": "当事人陈述与材料状态尚待核对，请先完成现场查看和资料整理。",
+              "citationIds": []
+            }
+          ],
+          "citations": [
+            {
+              "id": "TEST-LAW-MAP",
+              "kind": "law",
+              "title": "虚构演练规范 模拟第一条",
+              "locator": "测试原件第1页",
+              "excerpt": "【模拟原文】仅用于字段映",
+              "sourceText": "【模拟原文】仅用于字段映射测试，末尾无标点",
+              "metadata": {
+                "effectStatus": "current",
+                "effectiveFrom": "2026-01-01",
+                "jurisdiction": "模拟地区"
+              }
+            },
+            {
+              "id": "TEST-CASE-MAP",
+              "kind": "case",
+              "title": "【虚构】原文与摘要分开演练",
+              "locator": "测试原件第2页",
+              "excerpt": "【虚构完整原文】第一段为",
+              "sourceText": "【虚构完整原文】第一段为完整事实。第二段包含未收入摘要的细节。最后一句无标点",
+              "metadata": {
+                "originalCaseNo": "TEST-原案号",
+                "originalRecordId": "TEST-发布号",
+                "caseKind": "mediation",
+                "applicabilityNote": "仅作结构演练，不作类案依据"
+              },
+              "referenceNote": "【开发模拟】演示案例摘要与原文分开展开，不表示该案例适用于输入案情。"
+            },
+            {
+              "id": "TEST-GUIDANCE-MAP",
+              "kind": "guidance",
+              "title": "【虚构】资料核验指引",
+              "locator": "DEVELOPMENT-EXAMPLE/TEST-GUIDANCE-MAP",
+              "excerpt": "【团队整理】核对输入，不",
+              "sourceText": "【团队整理】核对输入，不作法律判断",
+              "metadata": {
+                "origin": "team_compiled",
+                "appliesTo": "仅适用于模拟字段检查",
+                "basisIds": [
+                  "TEST-LAW-MAP"
+                ]
+              }
+            },
+            {
+              "id": "TEST-TEMPLATE-MAP",
+              "kind": "template",
+              "title": "【虚构】文书结构演练",
+              "locator": "DEVELOPMENT-EXAMPLE/TEST-TEMPLATE-MAP",
+              "excerpt": "【模拟模板】事项：【待填",
+              "sourceText": "【模拟模板】事项：【待填：事项】",
+              "metadata": {
+                "origin": "team_compiled",
+                "appliesTo": "仅适用于模拟填写",
+                "basisIds": [
+                  "TEST-LAW-MAP"
+                ],
+                "fillNotes": "不代填尚未确认事项"
+              }
+            }
+          ],
+          "caseProfile": {
+            "disputeType": "相邻居住纠纷展示样例",
+            "parties": [
+              {
+                "role": "提出问题的一方",
+                "name": "甲方（虚构）"
+              },
+              {
+                "role": "协商参与的另一方",
+                "name": "乙方（虚构）"
+              }
+            ],
+            "amounts": [],
+            "facts": [
+              {
+                "text": "甲方反映天花板出现水迹，尚未与乙方共同查看。",
+                "evidenceStatus": "claim_only",
+                "needMaterial": "带拍摄时间的现场照片与查看记录"
+              },
+              {
+                "text": "乙方表示愿意配合查看，水迹原因尚未核对。",
+                "evidenceStatus": "claim_only",
+                "needMaterial": "双方对查看时间和参与人的确认"
+              },
+              {
+                "text": "维修项目、报价与处理时间尚未协商。",
+                "evidenceStatus": "to_obtain",
+                "needMaterial": "维修项目清单与相关报价材料"
+              }
+            ]
+          },
+          "negotiation": {
+            "claim": "共同查看水迹并讨论后续处理。",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
+          "agreementOption": "先共同核对",
+          "fallback": null,
+          "keyDeadlines": []
+        },
+        "mode": "development"
+      }
+    },
+    {
+      "id": "completed-empty",
+      "title": "正常终态但各列表为空、草案为null",
+      "source": "responses[1]，清空可为空内容",
+      "httpStatus": 200,
+      "payload": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
+        "status": "completed",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [],
+          "citations": [],
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
+          "agreementOption": null,
+          "fallback": null,
+          "keyDeadlines": []
+        },
+        "mode": "development"
+      }
+    },
+    {
+      "id": "risk-priority",
+      "title": "风险优先，无普通方案或协议",
+      "source": "responses[2]",
+      "httpStatus": 200,
+      "payload": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
+        "status": "risk_priority",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [
+            {
+              "level": "urgent",
+              "text": "模拟风险提示，需法学院队友制定正式内容",
+              "citationIds": []
+            }
+          ],
+          "citations": [],
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
+          "agreementOption": null,
+          "fallback": null,
+          "keyDeadlines": []
+        },
+        "mode": "development"
+      }
+    },
+    {
+      "id": "limited-insufficient_information",
+      "title": "受限结果：信息不足",
+      "source": "responses[3]，按现有枚举变更limitedReason和演练提示",
+      "httpStatus": 200,
+      "payload": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
+        "status": "limited",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [
+            {
+              "level": "important",
+              "text": "【开发模拟】仅演练“信息不足”状态的展示，不代表正式业务判定。",
+              "citationIds": []
+            }
+          ],
+          "citations": [],
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
+          "agreementOption": null,
+          "fallback": null,
+          "keyDeadlines": []
+        },
+        "limitedReason": "insufficient_information",
+        "mode": "development"
+      }
+    },
+    {
+      "id": "limited-insufficient_sources",
+      "title": "受限结果：资料不足",
+      "source": "responses[3]，按现有枚举变更limitedReason和演练提示",
+      "httpStatus": 200,
+      "payload": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
+        "status": "limited",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [
+            {
+              "level": "important",
+              "text": "【开发模拟】仅演练“资料不足”状态的展示，不代表正式业务判定。",
+              "citationIds": []
+            }
+          ],
+          "citations": [],
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
+          "agreementOption": null,
+          "fallback": null,
+          "keyDeadlines": []
+        },
+        "limitedReason": "insufficient_sources",
+        "mode": "development"
+      }
+    },
+    {
+      "id": "limited-out_of_scope",
+      "title": "受限结果：超出范围",
+      "source": "responses[3]，按现有枚举变更limitedReason和演练提示",
+      "httpStatus": 200,
+      "payload": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
+        "status": "limited",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [
+            {
+              "level": "important",
+              "text": "【开发模拟】仅演练“超出范围”状态的展示，不代表正式业务判定。",
+              "citationIds": []
+            }
+          ],
+          "citations": [],
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
+          "agreementOption": null,
+          "fallback": null,
+          "keyDeadlines": []
+        },
+        "limitedReason": "out_of_scope",
+        "mode": "development"
+      }
+    },
+    {
+      "id": "limited-stopped_by_rule",
+      "title": "受限结果：规则停止",
+      "source": "responses[3]，按现有枚举变更limitedReason和演练提示",
+      "httpStatus": 200,
+      "payload": {
+        "schemaVersion": "1.0",
+        "releaseId": "DEVELOPMENT-EXAMPLE",
+        "taskId": "temporary-demo-id",
+        "expiresAt": "2099-01-01T00:00:00+08:00",
+        "caseSummary": "模拟报告：用于检验字段，不是法律意见。",
+        "status": "limited",
+        "report": {
+          "summary": "模拟报告：用于检验字段，不是法律意见。",
+          "issues": [],
+          "options": [],
+          "talkingPoints": [],
+          "agreementDraft": null,
+          "importantUnknowns": [],
+          "notices": [
+            {
+              "level": "important",
+              "text": "【开发模拟】仅演练“规则停止”状态的展示，不代表正式业务判定。",
+              "citationIds": []
+            }
+          ],
+          "citations": [],
+          "caseProfile": {
+            "disputeType": "",
+            "parties": [],
+            "amounts": [],
+            "facts": []
+          },
+          "negotiation": {
+            "claim": "",
+            "likelyDefense": "",
+            "settlableRange": ""
+          },
+          "agreementOption": null,
+          "fallback": null,
+          "keyDeadlines": []
+        },
+        "limitedReason": "stopped_by_rule",
+        "mode": "development"
+      }
+    },
+    {
+      "id": "error-invalid_request",
+      "title": "规范错误：INVALID_REQUEST",
+      "source": "errors，HTTP状态来自http.json",
+      "httpStatus": 400,
+      "payload": {
+        "code": "INVALID_REQUEST",
+        "message": "输入内容需要调整，请检查后再提交。",
+        "retryable": false
+      }
+    },
+    {
+      "id": "error-task_expired",
+      "title": "规范错误：TASK_EXPIRED",
+      "source": "errors，HTTP状态来自http.json",
+      "httpStatus": 410,
+      "payload": {
+        "code": "TASK_EXPIRED",
+        "message": "本次任务已过期，请重新开始。",
+        "retryable": false
+      }
+    },
+    {
+      "id": "error-model_unavailable",
+      "title": "规范错误：MODEL_UNAVAILABLE",
+      "source": "errors，HTTP状态来自http.json",
+      "httpStatus": 503,
+      "payload": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "暂时无法完成分析，请稍后重试。",
+        "retryable": true
+      }
+    },
+    {
+      "id": "error-rate_limited",
+      "title": "规范错误：RATE_LIMITED",
+      "source": "errors，HTTP状态来自http.json",
+      "httpStatus": 429,
+      "payload": {
+        "code": "RATE_LIMITED",
+        "message": "请求较多，请稍后再试。",
+        "retryable": true
+      }
+    },
+    {
+      "id": "error-service_unavailable",
+      "title": "规范错误：SERVICE_UNAVAILABLE",
+      "source": "errors，HTTP状态来自http.json",
+      "httpStatus": 503,
+      "payload": {
+        "code": "SERVICE_UNAVAILABLE",
+        "message": "服务暂时不可用，请稍后重试。",
+        "retryable": true
+      }
+    },
+    {
+      "id": "error-task_conflict",
+      "title": "规范错误：TASK_CONFLICT",
+      "source": "errors，HTTP状态来自http.json",
+      "httpStatus": 409,
+      "payload": {
+        "code": "TASK_CONFLICT",
+        "message": "本轮内容正在处理，请稍候。",
+        "retryable": false
+      }
+    },
+    {
+      "id": "error-request_too_large",
+      "title": "规范错误：REQUEST_TOO_LARGE",
+      "source": "errors，HTTP状态来自http.json",
+      "httpStatus": 413,
+      "payload": {
+        "code": "REQUEST_TOO_LARGE",
+        "message": "内容过长，请精简后再提交。",
+        "retryable": false
+      }
+    }
+  ]
+}

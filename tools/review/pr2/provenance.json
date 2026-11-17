@@ -1,0 +1,23 @@
+{
+  "reviewedHead": "1f4f1ab3a1df8424052a760f36b1dedb75f13d65",
+  "simulationOnly": true,
+  "testsCopiedWithoutAssertionChanges": true,
+  "files": [
+    {
+      "file": "review-repros.test.ts",
+      "sha256": "dd5d61da7dfd28192ca08b77e417429cd4070910b565b2dd27ba03f6f724faef"
+    },
+    {
+      "file": "rereview-boundaries.test.ts",
+      "sha256": "f1b02dbaac200286d2aa05aa6ab1a950e38a4631cb16849f066d317bbb3bfb28"
+    },
+    {
+      "file": "round3-boundaries.test.ts",
+      "sha256": "39fe243e082e1dc5949cd4f3b7b4eaa522988c9b66f642a15bd3b5e85e528f48"
+    },
+    {
+      "file": "round3-results.json",
+      "sha256": "ce80e43780e0557fa7cf6525fa6e006654df26429d4fa14d4510b627566d208c"
+    }
+  ]
+}

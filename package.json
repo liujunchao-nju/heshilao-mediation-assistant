@@ -1,0 +1,25 @@
+{
+  "name": "heshilao",
+  "private": true,
+  "version": "0.0.0",
+  "description": "在线调解助手：前后端npm workspace",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24 <25",
+    "npm": "12.2.2"
+  },
+  "scripts": {
+    "build": "npm --workspace @heshilao/server run build",
+    "typecheck": "npm --workspace @heshilao/server run typecheck",
+    "test": "npm --workspace @heshilao/server run test",
+    "dev": "npm --workspace @heshilao/server run dev",
+    "gen:types": "npm --workspace @heshilao/server run gen:types && npm --workspace @heshilao/web run gen:types",
+    "dev:web": "npm --workspace @heshilao/web run dev",
+    "build:web": "npm --workspace @heshilao/web run build",
+    "typecheck:web": "npm --workspace @heshilao/web run typecheck",
+    "test:web": "npm --workspace @heshilao/web run test"
+  },
+  "packageManager": "npm@12.2.2"
+}
