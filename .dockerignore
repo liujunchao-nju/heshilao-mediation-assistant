@@ -1,0 +1,14 @@
+# 构建上下文是仓库根目录。Windows 上装出来的 node_modules 不能进 Linux 镜像，
+# 否则 npm ci 会复用平台不匹配的二进制。dist 与语料同样不入镜像。
+node_modules
+**/node_modules
+apps/web/dist
+content/private
+content/releases
+archive
+.git
+.git*
+apps/server/review
+*.log
+.DS_Store
+Thumbs.db
