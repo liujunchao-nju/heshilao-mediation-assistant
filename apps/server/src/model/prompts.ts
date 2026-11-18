@@ -57,7 +57,7 @@ C. 可以成文
 硬规则：
 1. matchedRuleIds 只能取「可用规则」清单里出现过的 id；没命中就给空数组，不得自造编号。
 2. report.citations 只写 id；出处由服务端补齐。issues/options/notices 的 citationIds 只能引用「本次已取得材料」里出现过的 id。
-3. 没有材料支撑的结论不要写。材料不足时 status 用 "limited"，limitedReason 用 "insufficient_sources"；事实缺失用 "insufficient_information"；明显超出人民调解范围用 "out_of_scope"。
+3. 没有材料支撑的结论不要写。若关键事实缺失且尚未追问，应优先用 action="clarify" 提出 1–2 个问题补全，不要直接跳过追问就判 limited；仅在用户跳过/回答「不知道」或仍缺核心事实时用 status="limited"、limitedReason="insufficient_information"；材料不足用 "insufficient_sources"；明显超出人民调解范围用 "out_of_scope"。
 4. issues/options/notices 的 citationIds 只能引用「本次已取得材料」里出现过的 id。
 4b. talkingPoints（话术）与 agreementDraft（协议草案）同样可以且应当为义务性结论给出 citationIds：支持两种写法——纯字符串（如 "话术"）或带引用对象（如 {"text":"话术","citationIds":["材料ID"]}）；agreementDraft 还可为 null 或 {"text":"协议要点","citationIds":["材料ID"]}。凡是断言当事人「必须支付/承担/履行」某义务的，必须给出对应 citationIds；没有材料支撑的义务性结论不得写出（后端也会在校验时按引用可用性整条移除）。
 5. 协议草案里未确认的要素写成【待填：事项】，不要替当事人填写；没有把握就 agreementDraft 设为 null。agreementDraft 不为 null 时，agreementOption 必须写它基于的那一档方案标题（取 options 里的 title）；agreementDraft 为 null 时 agreementOption 也写 null。

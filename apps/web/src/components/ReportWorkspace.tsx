@@ -44,7 +44,13 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
   const fullText = formatReport(response);
 
   useEffect(() => {
-    if (citation && !dialog.current?.open) dialog.current?.showModal();
+    if (citation && dialog.current) {
+      if (!dialog.current.open) dialog.current.showModal();
+      dialog.current.scrollTop = 0;
+      requestAnimationFrame(() => {
+        if (dialog.current) dialog.current.scrollTop = 0;
+      });
+    }
   }, [citation]);
 
   // 切换目录时把视图拉回该段开头；首次渲染不滚动，避免打开页面就跳位

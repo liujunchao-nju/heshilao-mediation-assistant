@@ -47,6 +47,20 @@ function stripExtraModelProperties(decision: Record<string, unknown>): void {
     pickArrayItems(cp.parties, ['role', 'name']);
     pickArrayItems(cp.amounts, ['label', 'value']);
     pickArrayItems(cp.facts, ['text', 'evidenceStatus', 'needMaterial']);
+    if (Array.isArray(cp.facts)) {
+      for (const f of cp.facts) {
+        if (!f || typeof f !== 'object') continue;
+        const fact = f as Record<string, unknown>;
+        const st = String(fact.evidenceStatus ?? '');
+        if (!['claim_only', 'proof_available', 'to_obtain'].includes(st)) {
+          fact.evidenceStatus = st.includes('obtain') || st.includes('调取')
+            ? 'to_obtain'
+            : st.includes('proof') || st.includes('凭证')
+              ? 'proof_available'
+              : 'claim_only';
+        }
+      }
+    }
   }
   pickKeys(r.negotiation, ['claim', 'likelyDefense', 'settlableRange']);
   pickArrayItems(r.keyDeadlines, ['label', 'when']);
@@ -54,6 +68,20 @@ function stripExtraModelProperties(decision: Record<string, unknown>): void {
   pickArrayItems(r.options, ['title', 'content', 'conditions', 'citationIds']);
   pickArrayItems(r.importantUnknowns, ['item', 'whyItMatters', 'howToObtain']);
   pickArrayItems(r.notices, ['level', 'text', 'citationIds']);
+  if (Array.isArray(r.notices)) {
+    for (const n of r.notices) {
+      if (!n || typeof n !== 'object') continue;
+      const notice = n as Record<string, unknown>;
+      const lv = String(notice.level ?? '').toLowerCase();
+      if (!['info', 'important', 'urgent'].includes(lv)) {
+        notice.level = /urgent|critical|high|紧急/.test(lv)
+          ? 'urgent'
+          : /warn|important|注意|重要/.test(lv)
+            ? 'important'
+            : 'info';
+      }
+    }
+  }
   pickArrayItems(r.caseNotes, ['citationId', 'note']);
   pickArrayItems(r.lawNotes, ['citationId', 'note']);
   pickKeys(r, [

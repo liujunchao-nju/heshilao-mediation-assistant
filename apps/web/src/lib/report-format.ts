@@ -4,8 +4,8 @@ export type ReportResponse = Exclude<Response, { status: 'needs_clarification' }
 export type Report = ReportResponse['report'];
 
 const limitedLabels: Record<Extract<ReportResponse, { status: 'limited' }>['limitedReason'], string> = {
-  insufficient_information: '现有事实还不足以完成分析',
-  insufficient_sources: '现有依据还不足以完成分析',
+  insufficient_information: '部分事实待核实（已按现有信息生成参考）',
+  insufficient_sources: '部分依据待补充（已按现有信息生成参考）',
   out_of_scope: '本次事项超出服务范围',
   stopped_by_rule: '本次分析已按规则停止',
 };
