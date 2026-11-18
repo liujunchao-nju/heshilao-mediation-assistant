@@ -167,7 +167,7 @@ def main():
               validate('api.schema.json#/definitions/CreateRequest', scenario['input']))
 
     # Local links must resolve within the repository. External links aren't fetched.
-    pages = [ROOT / 'AGENTS.md', ROOT / 'CODEBUDDY.md', ROOT / 'README.md'] + sorted((ROOT / 'docs').rglob('*.md'))
+    pages = [ROOT / 'AGENTS.md', ROOT / 'README.md'] + sorted((ROOT / 'docs').rglob('*.md'))
     pages += sorted((ROOT / 'content-templates').glob('*.md')) + [ROOT / 'tools/contracts/README.md']
     for page in pages:
         for target in re.findall(r'(?<!!)\[[^\]]*\]\(([^)]+)\)', page.read_text(encoding='utf-8')):

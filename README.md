@@ -2,7 +2,7 @@
 
 > 第一届「苏法杯」驻苏高校大学生法学素养系列竞赛 · 法律 AI 智能体开发竞赛参赛作品（基层社会治理方向）。
 >
-> 当前版本已演进为**前后端分离的在线 AI 系统**（React 前端 + Fastify 后端 + 服务端受控模型调用 + 本地契约校验）。协作入口见 [docs/协作约定/README.md](docs/协作约定/README.md)，当前进度与验收基线以 [docs/协作约定/当前进展.md](docs/协作约定/当前进展.md) 为准。
+> 当前版本为**前后端分离的在线 AI 系统**（React 前端 + Fastify 后端 + 服务端受控模型调用 + 契约校验）。协作与维护入口见 [docs/协作约定/README.md](docs/协作约定/README.md)，当前基线状态见 [docs/协作约定/当前进展.md](docs/协作约定/当前进展.md)。
 
 ---
 
@@ -45,21 +45,21 @@
 
 ```text
 apps/
-  web/                新版 React 前端（V4 DeepJudge 风格界面与真实 HTTP 客户端）
-  server/             新版 Fastify 后端（状态机、规则引擎、引用审计、模型与发布包工具）
+  web/                React 前端（DeepJudge 风格工作台与真实 HTTP 客户端）
+  server/             Fastify 后端（状态机、规则引擎、引用审计、模型与发布包工具）
 contracts/v1/         接口、工具、规则、知识库与 HTTP 映射 Schema（唯一字段来源）
-docs/协作约定/        团队协作规范、产品范围、接口文档、工程检查与当前进展
+docs/协作约定/        团队协作手册、产品/接口/架构文档、资料与规则维护规范
 tools/
   checks/             统一工程检查入口（check.py）
-  contracts/          契约与文档链接校验工具
-  content/            资料与发布包维护说明
-  review/pr2/         版本化审查回归反例
-content-templates/    法学院队友使用的便携空表模板
-demo/                早期离线单文件 HTML 原型（仅作历史参照）
-archive/legacy-offline/  早期离线原型服务、文档与历史脚本归档
+  contracts/          契约、样例与文档链接校验工具
+  content/            资料补录与发布包维护说明
+  review/pr2/         版本化后端审查回归反例
+content-templates/    资料与业务规则维护空白模板
+content/              本地私有工作目录（private/ 与 releases/ 已忽略，不入库）
+demo/data/            仓库占位测试夹具（供开发测试使用，不含真实案例整库）
 ```
 
-> **数据与合规说明**：仓库仅包含公开法条、脱敏/虚构示例及字段契约，**不包含未经授权的第三方案例整库、真实个人案情、API 密钥或私有发布包**。完整语料与合规边界见 [语料来源与合规说明](archive/legacy-offline/语料补充/语料来源与合规说明.md)。
+> **数据与合规说明**：仓库仅包含公开法条、脱敏/虚构示例及字段契约，**不包含未经授权的第三方案例整库、真实个人案情、API 密钥或私有发布包**。详见 [tools/content/README.md](tools/content/README.md)。
 
 ---
 
@@ -103,36 +103,14 @@ npm run dev
 npm run dev:web
 ```
 
-Vite 会自动将 `/api` 和 `/health` 请求代理到 `VITE_API_TARGET`（默认为 `http://127.0.0.1:8788`）。更多前端说明见 [apps/web/README.md](apps/web/README.md)。
-
-### 4. 构建与生产启动
-
-```powershell
-npm run build       # 构建后端 -> apps/server/dist
-npm run build:web   # 构建前端 -> apps/web/dist
-```
-
 ---
 
-## 工程检查
+## 工程检查与部署
 
-统一检查入口会依次校验契约、样例、文档链接、前后端类型一致性、构建与测试（会自动隔离真实模型密钥）：
+提交前统一执行全量检查（包含契约、前端夹具、类型派生一致性、前后端 typecheck/build/test 与审查回归）：
 
 ```powershell
 python -B -X utf8 tools/checks/check.py
 ```
 
-在干净目录或 CI 环境中可加 `--install` 按 `package-lock.json` 重新安装并验证：
-
-```powershell
-python -B -X utf8 tools/checks/check.py --install
-```
-
-详细检查项、CI 门槛与上线前证据要求见 [docs/协作约定/工程检查与发布.md](docs/协作约定/工程检查与发布.md)。
-
----
-
-## 历史原型与许可
-
-- 早期离线单文件原型（`demo/index.html`）与旧服务端/交接文档（已归档至 `archive/legacy-offline/`，如 [00_交接说明_请先读我.md](archive/legacy-offline/00_交接说明_请先读我.md)）保留在仓库中作为历史参照，不再作为新版业务开发入口。
-- 代码与文档采用 MIT 许可，见 [LICENSE](LICENSE)；许可不覆盖任何未入库的第三方案例语料。
+合并到 `main` 后，GitHub Actions（[.github/workflows/deploy.yml](.github/workflows/deploy.yml)）会自动运行全量检查、构建产物并部署到云服务器。
