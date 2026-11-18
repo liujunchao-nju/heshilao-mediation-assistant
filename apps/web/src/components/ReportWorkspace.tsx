@@ -543,6 +543,9 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
 
       <div className="rw-print">
         <pre>{fullText}</pre>
+        <footer className="dj-print-footer">
+          生成时间：{new Date().toLocaleString('zh-CN', { hour12: false })} · 本报告仅供基层调解员核对参考，不能代替专业判断，请勿留存真实个人敏感信息。
+        </footer>
       </div>
     </div>
   );

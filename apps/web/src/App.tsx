@@ -80,6 +80,7 @@ export default function App() {
   const [narrative, setNarrative] = useState('');
   const [adapterMode, setAdapterMode] = useState<AdapterMode>('live');
   const [modal, setModal] = useState<Modal>(null);
+  const [waitingSec, setWaitingSec] = useState(0);
   const [questions, setQuestions] = useState<Questions | null>(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | null>>({});
@@ -106,6 +107,18 @@ export default function App() {
   }, [phase]);
 
   useEffect(() => () => { controller.current?.abort(); }, []);
+
+  useEffect(() => {
+    if (phase !== 'waiting') {
+      setWaitingSec(0);
+      return;
+    }
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      setWaitingSec(Math.floor((Date.now() - started) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [phase]);
 
   const openModal = (value: Modal) => {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -657,7 +670,7 @@ export default function App() {
                     {currentQuestion.text}
                   </h1>
                   <p id="question-reason" className="dj-q-reason">
-                    {currentQuestion.reason}
+                    {currentQuestion.reason.replace(/[（(]RULE-[A-Za-z0-9_-]+[）)]/g, '').trim()}
                   </p>
 
                   <form
@@ -748,7 +761,12 @@ export default function App() {
                   正在整理调解参考
                 </h1>
                 <p className="dj-stage-subtitle" style={{ marginTop: 0 }}>
-                  已提交给服务端分析，正在等待返回结果，请稍候。
+                  {waitingSec < 4
+                    ? '正在理解案情与争议焦点'
+                    : waitingSec < 10
+                      ? '正在检索相关法条与调解案例'
+                      : '正在核验原文依据并生成调解参考报告'}
+                  {`（已用时 ${waitingSec} 秒，通常需 10–20 秒）`}
                 </p>
 
                 <div className="dj-composer-actions">
@@ -818,7 +836,7 @@ export default function App() {
                   {!PREVIEW_DISABLED && (
                     <li>
                       <button onClick={() => openModal('preview')}>
-                        {adapterMode === 'live' ? '运行模式：实时接口' : '运行模式：本地模拟'}
+                        {adapterMode === 'live' ? '服务状态：在线分析' : '服务状态：本地演示'}
                       </button>
                     </li>
                   )}
