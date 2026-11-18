@@ -266,14 +266,27 @@ export default function App() {
     void run(true);
   };
 
+  const previousQuestion = () => {
+    if (!questions || lock.current || questionIndex <= 0) return;
+    const cur = questions.questions[questionIndex]!;
+    const prev = questions.questions[questionIndex - 1]!;
+    const next = { ...answers, [cur.id]: answerDraft.trim() || null };
+    setAnswers(next);
+    setQuestionIndex((i) => i - 1);
+    setAnswerDraft(next[prev.id] ?? '');
+    setError(null);
+    requestAnimationFrame(() => document.getElementById('answer')?.focus());
+  };
+
   const advanceQuestion = (unknown = false) => {
     if (!questions || lock.current) return;
     const q = questions.questions[questionIndex]!;
     const next = { ...answers, [q.id]: unknown ? null : answerDraft.trim() || null };
     setAnswers(next);
     if (questionIndex + 1 < questions.questions.length) {
+      const nextQ = questions.questions[questionIndex + 1]!;
       setQuestionIndex((i) => i + 1);
-      setAnswerDraft('');
+      setAnswerDraft(next[nextQ.id] ?? '');
       setError(null);
       requestAnimationFrame(() => document.getElementById('answer')?.focus());
     } else {
@@ -708,14 +721,27 @@ export default function App() {
                       </div>
                     )}
                     <div className="dj-q-actions">
-                      <button
-                        type="button"
-                        className="dj-ghost-btn"
-                        disabled={busy}
-                        onClick={() => submitAnswers(answers, true)}
-                      >
-                        跳过补充
-                      </button>
+                      <div className="dj-composer-actions">
+                        {questionIndex > 0 && (
+                          <button
+                            type="button"
+                            className="dj-btn-secondary dj-btn-sm"
+                            disabled={busy}
+                            onClick={previousQuestion}
+                          >
+                            <ArrowLeft size={14} aria-hidden="true" />
+                            修改上一题
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="dj-ghost-btn"
+                          disabled={busy}
+                          onClick={() => submitAnswers(answers, true)}
+                        >
+                          跳过补充
+                        </button>
+                      </div>
 
                       <div className="dj-q-actions-right">
                         <button

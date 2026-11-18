@@ -169,7 +169,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
     });
     report.notices.forEach((notice, idx) => {
       if (notice.citationIds.includes(citationId)) {
-        usages.push(`风险提示 ${idx + 1}：${sanitizeNoticeText(notice.text).slice(0, 32)}${notice.text.length > 32 ? '…' : ''}`);
+        usages.push(`风险提示 ${idx + 1}：${sanitizeNoticeText(notice.text)}`);
       }
     });
     return usages;
