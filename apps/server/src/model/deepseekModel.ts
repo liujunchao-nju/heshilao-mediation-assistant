@@ -17,6 +17,52 @@ import {
 } from './openaiClient.js';
 import { buildDecisionPrompt, type RuleSummary } from './prompts.js';
 
+function pickKeys(obj: unknown, allowed: readonly string[]): void {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
+  const rec = obj as Record<string, unknown>;
+  for (const key of Object.keys(rec)) {
+    if (!allowed.includes(key)) delete rec[key];
+  }
+}
+
+function pickArrayItems(arr: unknown, allowed: readonly string[]): void {
+  if (!Array.isArray(arr)) return;
+  for (const item of arr) pickKeys(item, allowed);
+}
+
+/** 确定性裁剪模型偶发多吐的未定义字段，避免因 additionalProperties=false 整份拒收。 */
+function stripExtraModelProperties(decision: Record<string, unknown>): void {
+  if (decision.action === 'clarify') {
+    pickKeys(decision, ['action', 'matchedRuleIds', 'caseSummary', 'questions']);
+    pickArrayItems(decision.questions, ['id', 'text', 'reason']);
+    return;
+  }
+  if (decision.action !== 'finish' || !decision.report || typeof decision.report !== 'object') return;
+  pickKeys(decision, ['action', 'matchedRuleIds', 'status', 'limitedReason', 'report']);
+  const r = decision.report as Record<string, unknown>;
+  if (r.caseProfile && typeof r.caseProfile === 'object' && !Array.isArray(r.caseProfile)) {
+    const cp = r.caseProfile as Record<string, unknown>;
+    if (!r.keyDeadlines && Array.isArray(cp.keyDeadlines)) r.keyDeadlines = cp.keyDeadlines;
+    pickKeys(cp, ['disputeType', 'parties', 'amounts', 'facts']);
+    pickArrayItems(cp.parties, ['role', 'name']);
+    pickArrayItems(cp.amounts, ['label', 'value']);
+    pickArrayItems(cp.facts, ['text', 'evidenceStatus', 'needMaterial']);
+  }
+  pickKeys(r.negotiation, ['claim', 'likelyDefense', 'settlableRange']);
+  pickArrayItems(r.keyDeadlines, ['label', 'when']);
+  pickArrayItems(r.issues, ['title', 'analysis', 'citationIds']);
+  pickArrayItems(r.options, ['title', 'content', 'conditions', 'citationIds']);
+  pickArrayItems(r.importantUnknowns, ['item', 'whyItMatters', 'howToObtain']);
+  pickArrayItems(r.notices, ['level', 'text', 'citationIds']);
+  pickArrayItems(r.caseNotes, ['citationId', 'note']);
+  pickArrayItems(r.lawNotes, ['citationId', 'note']);
+  pickKeys(r, [
+    'summary', 'caseProfile', 'keyDeadlines', 'issues', 'negotiation', 'options',
+    'talkingPoints', 'agreementDraft', 'agreementOption', 'fallback',
+    'caseNotes', 'lawNotes', 'importantUnknowns', 'notices', 'citations',
+  ]);
+}
+
 export interface ModelMetrics {
   calls: number;
   totalMs: number;
@@ -107,6 +153,8 @@ export function createDeepSeekModel(opts: DeepSeekModelOptions): ModelPort {
           decision.status = 'limited';
         }
       }
+
+      stripExtraModelProperties(decision);
 
       const branch = decision.action === 'clarify'
         ? v.modelDecisionClarify
