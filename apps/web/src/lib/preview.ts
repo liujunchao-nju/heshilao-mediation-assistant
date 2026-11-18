@@ -67,6 +67,13 @@ function wait(delayMs: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+function safeUuid(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 /** Fixed, explicitly selected simulations. No network, storage, logging, or input classification. */
 export function createPreviewAdapter(scenario: PreviewScenario = 'standard', delayMs = 650): AnalysisAdapter {
   const tasks = new Map<string, PreviewTask>();
@@ -83,7 +90,7 @@ export function createPreviewAdapter(scenario: PreviewScenario = 'standard', del
         limited: 'limited-insufficient_information', stopped: 'limited-stopped_by_rule',
       }[scenario];
       const response = responseFixture(fixtureId);
-      response.taskId = `preview-${globalThis.crypto.randomUUID()}`;
+      response.taskId = `preview-${safeUuid()}`;
       if (response.status === 'needs_clarification') {
         response.clarificationId = `${response.taskId}-clarification`;
         tasks.set(response.taskId, {

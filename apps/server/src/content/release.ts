@@ -103,6 +103,21 @@ export function normalizeRelease(input: Release | ReleaseBundle | null | undefin
   return bundle;
 }
 
+function makeSentenceExcerpt(text: string, minLen = 120, maxLen = 200): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const head = clean.slice(0, maxLen);
+  const cut = Math.max(
+    head.lastIndexOf('。'),
+    head.lastIndexOf('；'),
+    head.lastIndexOf('！'),
+    head.lastIndexOf('？'),
+    head.lastIndexOf('.'),
+    head.lastIndexOf(';'),
+  );
+  return cut >= minLen - 1 ? head.slice(0, cut + 1) : `${head}…`;
+}
+
 function fromB2Release(r: Release): ReleaseBundle {
   const releaseId = r.releaseId;
   const knowledge: ReleasedKnowledge[] = [
@@ -111,7 +126,7 @@ function fromB2Release(r: Release): ReleaseBundle {
       kind: 'law' as const,
       title: `${l.name} ${l.article}`,
       locator: l.article,
-      excerpt: l.sourceText.slice(0, 120),
+      excerpt: makeSentenceExcerpt(l.sourceText),
       sourceText: l.sourceText,
       metadata: { effectStatus: l.effectStatus, origin: 'team_compiled' },
       releaseId,
@@ -245,7 +260,7 @@ function toKnowledge(raw: RawKnowledge, releaseId: string): ReleasedKnowledge {
     kind,
     title,
     locator,
-    excerpt: sourceText.slice(0, 120),
+    excerpt: makeSentenceExcerpt(sourceText),
     sourceText,
     releaseId,
   };

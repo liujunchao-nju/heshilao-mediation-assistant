@@ -42,6 +42,63 @@ export function safeSourceUrl(value: string | undefined): string | undefined {
   }
 }
 
+const caseKindLabels: Record<'judgment' | 'typical' | 'guiding' | 'mediation', string> = {
+  judgment: '裁判文书',
+  typical: '典型案例',
+  guiding: '指导性案例',
+  mediation: '调解案例',
+};
+
+/** 清理案例定位中的内部研发备注，统一对外展示定位。 */
+export function formatCitationLocator(citation: Citation): string {
+  const raw = (citation.locator ?? '').trim();
+  const cleaned = raw.replace(/\s*[｜|]\s*依据：[\s\S]*$/, '').trim();
+  const isInternalPlaceholder =
+    !cleaned
+    || cleaned === '人民法院多元解纷案例库条目正文（解纷要旨）'
+    || /数据扩充记录|\.md\b/.test(raw);
+  if (citation.kind === 'case' && isInternalPlaceholder) {
+    const kindLabel = citation.metadata?.caseKind ? caseKindLabels[citation.metadata.caseKind] : '调解案例';
+    return [kindLabel, citation.metadata?.publishedOn].filter(Boolean).join(' · ');
+  }
+  return cleaned || raw;
+}
+
+/** 去除模型在参考点正文前自带的重复标签前缀。 */
+export function cleanReferenceNote(note?: string): string {
+  return (note ?? '').trim().replace(/^(?:本案)?参考点[：:]\s*/, '');
+}
+
+/** 若服务端片段在非句末位置被硬截断且完整原文可用，则按句界延伸至 120–200 字。 */
+export function formatCitationExcerpt(citation: Citation): string {
+  const excerpt = (citation.excerpt ?? '').trim();
+  const source = (citation.sourceText ?? '').replace(/\s+/g, ' ').trim();
+  if (!excerpt) return source;
+  if (!source || source.length <= excerpt.length) return excerpt;
+  if (/[。；！？.;…]$/.test(excerpt) || !source.startsWith(excerpt)) return excerpt;
+  const maxLen = 200;
+  if (source.length <= maxLen) return source;
+  const head = source.slice(0, maxLen);
+  const cut = Math.max(
+    head.lastIndexOf('。'),
+    head.lastIndexOf('；'),
+    head.lastIndexOf('！'),
+    head.lastIndexOf('？'),
+    head.lastIndexOf('.'),
+    head.lastIndexOf(';'),
+  );
+  return cut >= 119 ? head.slice(0, cut + 1) : `${head}…`;
+}
+
+/** 将规则通知中的内部指令话术转换为面向调解员的直接提示。 */
+export function sanitizeNoticeText(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed.includes('在报告中置顶紧急提示') || trimmed.startsWith('立即停止常规调解流程')) {
+    return '本案涉及紧急人身安全风险，已暂停常规调解方案与协议生成。请立即核实当事人当前人身安全，并告知可拨打 110 报警、拨打 12338 妇联维权热线，或向人民法院申请人身安全保护令。';
+  }
+  return trimmed;
+}
+
 export function citationMetadataEntries(citation: Citation): [string, string][] {
   const metadata = citation.metadata;
   if (!metadata) return [];
@@ -139,18 +196,19 @@ export function formatReport(response: ReportResponse): string {
   lines.push('', '六、风险与依据', ...(report.notices.length
     ? report.notices.map(notice => {
         const level = { info: '提示', important: '注意', urgent: '紧急' }[notice.level];
-        return `${level}：${notice.text} ${referenceLabels(report, notice.citationIds)}`.trim();
+        return `${level}：${sanitizeNoticeText(notice.text)} ${referenceLabels(report, notice.citationIds)}`.trim();
       })
     : ['本次未列出其他风险提示。']));
 
   if (!report.citations.length) lines.push('', '本次未提供参考依据。');
   report.citations.forEach((citation, index) => {
+    const note = cleanReferenceNote(citation.referenceNote);
     lines.push('', `[${index + 1}] ${citation.title}`, `类型：${citationKindLabels[citation.kind]}`,
-      `依据编号：${citation.id}`, `定位：${filled(citation.locator)}`);
+      `依据编号：${citation.id}`, `定位：${filled(formatCitationLocator(citation))}`);
     if (citation.url) lines.push(`来源：${citation.url}`);
     lines.push(...citationMetadataEntries(citation).map(([label, value]) => `${label}：${value}`));
-    if (citation.referenceNote) lines.push(`本案参考点：${citation.referenceNote}`);
-    lines.push('引用片段：', filled(citation.excerpt, '本条依据未提供引用片段。'),
+    if (note) lines.push(`本案参考点：${note}`);
+    lines.push('引用片段：', filled(formatCitationExcerpt(citation), '本条依据未提供引用片段。'),
       '完整原文：', filled(citation.sourceText, '本条依据未提供完整原文。'));
   });
   return lines.join('\n');

@@ -5,10 +5,14 @@ import {
   allowsSettlement,
   citationKindLabels,
   citationMetadataEntries,
+  cleanReferenceNote,
   evidenceStatusLabels,
+  formatCitationExcerpt,
+  formatCitationLocator,
   formatReport,
   getReportStatusLabel,
   safeSourceUrl,
+  sanitizeNoticeText,
   type ReportResponse,
 } from '../lib/report-format';
 import './ReportWorkspace.css';
@@ -148,7 +152,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
             <strong>{getReportStatusLabel(response)}</strong>
             {report.notices.map((n, i) => (
               <p key={i}>
-                {n.text}
+                {sanitizeNoticeText(n.text)}
                 {references(n.citationIds)}
               </p>
             ))}
@@ -384,7 +388,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
                     {report.notices.map((n, i) => (
                       <div key={i} className={`dj-notice dj-notice-${n.level}`}>
                         <p>
-                          {n.text}
+                          {sanitizeNoticeText(n.text)}
                           {references(n.citationIds)}
                         </p>
                       </div>
@@ -410,11 +414,11 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
                   <div className="dj-source-card-top">
                     <span className="dj-citation-btn">[{i + 1}]</span>
                     <span>
-                      {citationKindLabels[c.kind]} · {c.locator}
+                      {citationKindLabels[c.kind]} · {formatCitationLocator(c)}
                     </span>
                   </div>
                   <strong>{c.title}</strong>
-                  <p className="dj-source-excerpt">{c.excerpt}</p>
+                  <p className="dj-source-excerpt">{formatCitationExcerpt(c)}</p>
                   <span className="dj-source-open">
                     查看原文 <ArrowRight size={13} aria-hidden="true" />
                   </span>
@@ -446,7 +450,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
               </button>
               <h2 id="citation-title">{citation.title}</h2>
               <p className="dj-secondary">
-                {citationKindLabels[citation.kind]} · {citation.locator}
+                {citationKindLabels[citation.kind]} · {formatCitationLocator(citation)}
               </p>
               {safeSourceUrl(citation.url) && (
                 <a
@@ -467,15 +471,15 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
                   </div>
                 ))}
               </dl>
-              {citation.referenceNote && (
+              {cleanReferenceNote(citation.referenceNote) && (
                 <section>
                   <h3>本案参考点</h3>
-                  <p>{citation.referenceNote}</p>
+                  <p>{cleanReferenceNote(citation.referenceNote)}</p>
                 </section>
               )}
               <section>
                 <h3>引用片段</h3>
-                <p>{citation.excerpt}</p>
+                <p>{formatCitationExcerpt(citation)}</p>
               </section>
               <section>
                 <h3>完整原文</h3>

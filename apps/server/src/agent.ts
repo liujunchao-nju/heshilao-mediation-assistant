@@ -466,7 +466,7 @@ function ruleDrivenReport(
   }
 
   const report: Report = {
-    summary: `【规则优先】${task.caseSummary}`,
+    summary: task.caseSummary,
     // 规则短路时模型未参与成文，结构化字段一律给空结构，宁缺不编
     caseProfile: { disputeType: '', parties: [], amounts: [], facts: [] },
     keyDeadlines: [],
