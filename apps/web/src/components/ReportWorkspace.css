@@ -726,7 +726,8 @@
 
 @media print {
   @page {
-    margin: 15mm 14mm;
+    size: A4;
+    margin: 14mm 14mm 16mm;
   }
   .dj-report-screen {
     display: none !important;
@@ -735,58 +736,149 @@
     display: block;
     width: 100%;
     max-width: 100%;
-    color: #111;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    font-size: 10.5pt;
-    line-height: 1.65;
+    color: #181816;
+    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+    font-size: 10.2pt;
+    line-height: 1.72;
     word-break: break-word;
     overflow-wrap: anywhere;
   }
+  .dj-print-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .dj-print-brand-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 10px 3px 4px;
+    border: 1.5px solid #9e2a22;
+    border-radius: 3px;
+    color: #9e2a22;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .dj-print-brand-seal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background: #9e2a22;
+    color: #fff;
+    border-radius: 2px;
+    font-size: 8pt;
+    font-weight: 700;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .dj-print-docno {
+    font-family: "IBM Plex Mono", "Consolas", monospace;
+    font-size: 8.2pt;
+    color: #5a5852;
+    text-align: right;
+    line-height: 1.4;
+  }
   .dj-print-head {
-    padding-bottom: 10px;
-    margin-bottom: 14px;
-    border-bottom: 2px solid #111;
+    text-align: center;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 2.5px solid #9e2a22;
+    position: relative;
+  }
+  .dj-print-head::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -5px;
+    border-bottom: 1px solid #9e2a22;
+  }
+  .dj-print-kicker {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 9pt;
+    letter-spacing: 0.24em;
+    color: #9e2a22;
+    font-weight: 600;
+    margin: 0 0 6px;
   }
   .dj-print-head h1 {
-    margin: 0 0 6px;
+    margin: 0 0 10px;
     font-size: 18pt;
     font-weight: 700;
-    color: #000;
+    letter-spacing: 0.04em;
+    color: #111;
   }
   .dj-print-meta {
     display: flex;
+    justify-content: center;
     flex-wrap: wrap;
-    gap: 6px 18px;
+    gap: 6px 20px;
     margin: 0;
-    font-size: 9.5pt;
-    color: #333;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 8.8pt;
+    color: #444;
   }
   .dj-print-dev {
-    margin: 4px 0 0;
-    font-size: 9pt;
-    color: #555;
+    margin: 6px 0 0;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 8.8pt;
+    color: #9e2a22;
   }
   .dj-print-section {
     margin-top: 16px;
   }
   .dj-print-section h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin: 0 0 8px;
     padding-bottom: 4px;
-    border-bottom: 1px solid #333;
-    font-size: 13pt;
+    border-bottom: 1px solid #d4cec4;
+    font-size: 12pt;
     font-weight: 700;
-    color: #000;
+    color: #111;
     break-after: avoid;
+  }
+  .dj-print-num {
+    display: inline-block;
+    padding: 1px 6px;
+    background: #1c1c1a;
+    color: #fff;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 8.5pt;
+    border-radius: 2px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .dj-print-section h3 {
     margin: 10px 0 4px;
-    font-size: 11pt;
+    font-size: 10.8pt;
     font-weight: 700;
     color: #111;
     break-after: avoid;
   }
   .dj-print-section p {
     margin: 4px 0;
+  }
+  .dj-print-kv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+    padding: 9px 12px;
+    background: #faf8f5;
+    border: 1px solid #e2ddd4;
+    margin: 8px 0;
+    font-size: 9.5pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .dj-print-kv-full {
+    grid-column: 1 / -1;
   }
   .dj-print-list {
     margin: 4px 0 8px;
@@ -796,41 +888,95 @@
     margin-bottom: 6px;
   }
   .dj-print-sub {
-    font-size: 9.5pt;
-    color: #444;
+    font-size: 9.2pt;
+    color: #555;
   }
   .dj-print-block {
     margin: 8px 0;
     break-inside: avoid;
   }
+  .dj-print-option {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-left: 3px solid #9e2a22;
+    background: #fcfbfa;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .dj-print-option h3 {
+    margin: 0 0 3px;
+  }
+  .dj-print-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 5px;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 8pt;
+    border: 1px solid #9e2a22;
+    color: #9e2a22;
+    border-radius: 2px;
+    font-weight: 600;
+  }
+  .dj-print-risk-list {
+    margin: 6px 0 10px;
+  }
+  .dj-print-risk {
+    margin: 6px 0;
+    padding: 7px 10px;
+    border: 1px solid #e6c5c2;
+    background: #fdf6f5;
+    font-size: 9.5pt;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   .dj-print-agreement {
-    margin-top: 6px;
-    padding: 10px 12px;
-    border: 1px solid #bbb;
-    border-radius: 4px;
-    background: #fafafa;
+    margin-top: 8px;
+    padding: 12px 14px;
+    border: 1px dashed #8a847b;
+    background: #fff;
     white-space: pre-wrap;
     word-break: break-word;
     overflow-wrap: anywhere;
+    line-height: 1.8;
+    font-size: 9.8pt;
+  }
+  .dj-print-sign-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px dotted #bbb;
+    font-size: 9.2pt;
+    color: #333;
+    break-inside: avoid;
   }
   .dj-print-card {
-    margin: 10px 0;
+    margin: 8px 0;
     padding: 8px 10px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
+    border-left: 2.5px solid #ccc;
+    border-top: 1px solid #ece8e0;
+    border-right: 1px solid #ece8e0;
+    border-bottom: 1px solid #ece8e0;
     break-inside: avoid;
   }
   .dj-print-card h4 {
     margin: 0 0 4px;
-    font-size: 10.5pt;
+    font-size: 10.2pt;
     font-weight: 700;
     color: #000;
   }
   .dj-print-footer {
-    margin-top: 20px;
+    margin-top: 22px;
     padding-top: 8px;
-    border-top: 1px solid #bbb;
-    font-size: 9pt;
-    color: #555;
+    border-top: 1px solid #1c1c1a;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 8.2pt;
+    color: #5a5852;
   }
 }

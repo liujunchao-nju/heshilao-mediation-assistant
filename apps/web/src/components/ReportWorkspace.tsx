@@ -595,11 +595,22 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
       </div>
 
       <div className="rw-print">
+        <div className="dj-print-topbar">
+          <div className="dj-print-brand-tag">
+            <span className="dj-print-brand-seal">和</span>
+            <span>和事佬 HESHILAO · 在线调解参考</span>
+          </div>
+          <div className="dj-print-docno">
+            <div>文书编号：HSL-{new Date().toISOString().slice(0, 10).replace(/-/g, '')}</div>
+            <div>生成时间：{new Date().toLocaleString('zh-CN', { hour12: false })}</div>
+          </div>
+        </div>
+
         <header className="dj-print-head">
+          <p className="dj-print-kicker">人民调解参考工作台</p>
           <h1>{report.caseProfile.disputeType || '调解参考报告'}</h1>
           <p className="dj-print-meta">
-            <span>调解参考报告</span>
-            <span>状态：{getReportStatusLabel(response)}</span>
+            <span>报告状态：{getReportStatusLabel(response)}</span>
             <span>当事双方：{partiesSummary}</span>
             <span>参考依据：{report.citations.length} 条</span>
           </p>
@@ -609,21 +620,23 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
         </header>
 
         <section className="dj-print-section">
-          <h2>一、案情概括</h2>
+          <h2><span className="dj-print-num">01</span>一、案情概括</h2>
           <p>{report.summary?.trim() || '本次未提供案情概括。'}</p>
           <h3>当事双方与涉及金额</h3>
-          <p>
-            当事人：
-            {report.caseProfile.parties.length
-              ? report.caseProfile.parties.map((p) => `${p.role}：${p.name || '未提供称呼'}`).join('；')
-              : '未提供当事人信息。'}
-          </p>
-          <p>
-            涉及金额：
-            {report.caseProfile.amounts.length
-              ? report.caseProfile.amounts.map((a) => `${a.label}：${a.value}`).join('；')
-              : '未提供金额。'}
-          </p>
+          <div className="dj-print-kv-grid">
+            <div>
+              <strong>当事人：</strong>
+              {report.caseProfile.parties.length
+                ? report.caseProfile.parties.map((p) => `${p.role}：${p.name || '未提供称呼'}`).join('；')
+                : '未提供当事人信息。'}
+            </div>
+            <div>
+              <strong>涉及金额：</strong>
+              {report.caseProfile.amounts.length
+                ? report.caseProfile.amounts.map((a) => `${a.label}：${a.value}`).join('；')
+                : '未提供金额。'}
+            </div>
+          </div>
           <h3>关键事实与材料</h3>
           {report.caseProfile.facts.length ? (
             <ul className="dj-print-list">
@@ -671,7 +684,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
         </section>
 
         <section className="dj-print-section">
-          <h2>二、争议焦点</h2>
+          <h2><span className="dj-print-num">02</span>二、争议焦点</h2>
           {report.issues.length ? (
             report.issues.map((issue, i) => (
               <div key={i} className="dj-print-block">
@@ -694,25 +707,30 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
         </section>
 
         <section className="dj-print-section">
-          <h2>三、调解方案</h2>
+          <h2><span className="dj-print-num">03</span>三、调解方案</h2>
           {canSettle ? (
             <>
-              <p>
-                <strong>申请人诉求：</strong>
-                {report.negotiation.claim?.trim() || '未提供'}
-              </p>
-              <p>
-                <strong>对方可能抗辩：</strong>
-                {report.negotiation.likelyDefense?.trim() || '未提供'}
-              </p>
-              <p>
-                <strong>可谈区间：</strong>
-                {report.negotiation.settlableRange?.trim() || '未提供'}
-              </p>
+              <div className="dj-print-kv-grid">
+                <div>
+                  <strong>申请人诉求：</strong>
+                  {report.negotiation.claim?.trim() || '未提供'}
+                </div>
+                <div>
+                  <strong>对方可能抗辩：</strong>
+                  {report.negotiation.likelyDefense?.trim() || '未提供'}
+                </div>
+                <div className="dj-print-kv-full">
+                  <strong>可谈区间：</strong>
+                  {report.negotiation.settlableRange?.trim() || '未提供'}
+                </div>
+              </div>
               {report.options.length ? (
                 report.options.map((opt, i) => (
-                  <div key={i} className="dj-print-block">
-                    <h3>{opt.title}</h3>
+                  <div key={i} className="dj-print-option">
+                    <h3>
+                      {opt.title}
+                      {i === 0 && <span className="dj-print-badge">参考方案</span>}
+                    </h3>
                     <p>{opt.content}</p>
                     <p className="dj-print-sub">
                       适用前提：{opt.conditions?.trim() || '未提供'}{' '}
@@ -740,7 +758,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
         </section>
 
         <section className="dj-print-section">
-          <h2>四、沟通建议</h2>
+          <h2><span className="dj-print-num">04</span>四、沟通建议</h2>
           {report.talkingPoints.length ? (
             <ol className="dj-print-list">
               {report.talkingPoints.map((pt, i) => (
@@ -753,11 +771,18 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
         </section>
 
         <section className="dj-print-section">
-          <h2>五、协议草案</h2>
+          <h2><span className="dj-print-num">05</span>五、协议草案</h2>
           {canSettle ? (
             <>
               <p className="dj-print-sub">基于方案：{report.agreementOption?.trim() || '本次未指定方案。'}</p>
               <div className="dj-print-agreement">{report.agreementDraft?.trim() || '本次未提供协议草案。'}</div>
+              {report.agreementDraft?.trim() && (
+                <div className="dj-print-sign-row">
+                  <div>甲方签字：________________</div>
+                  <div>乙方签字：________________</div>
+                  <div>调解员 / 日期：____________</div>
+                </div>
+              )}
             </>
           ) : (
             <p>本次按风险或停止状态处理，不提供协议草案。</p>
@@ -765,9 +790,9 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
         </section>
 
         <section className="dj-print-section">
-          <h2>六、风险与依据</h2>
+          <h2><span className="dj-print-num">06</span>六、风险与依据</h2>
           {report.notices.length ? (
-            <ul className="dj-print-list">
+            <div className="dj-print-risk-list">
               {report.notices.map((n, i) => {
                 const lv = { info: '提示', important: '注意', urgent: '紧急' }[n.level];
                 const refs = n.citationIds
@@ -778,13 +803,13 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
                   .filter(Boolean)
                   .join(' ');
                 return (
-                  <li key={i}>
-                    <strong>{lv}：</strong>
+                  <div key={i} className={`dj-print-risk dj-print-risk-${n.level}`}>
+                    <strong>【{lv}】</strong>
                     {sanitizeNoticeText(n.text)} {refs}
-                  </li>
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           ) : (
             <p>本次未列出其他风险提示。</p>
           )}
@@ -840,7 +865,8 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
         </section>
 
         <footer className="dj-print-footer">
-          生成时间：{new Date().toLocaleString('zh-CN', { hour12: false })} · 本报告仅供基层调解员核对参考，不能代替专业判断，请勿留存真实个人敏感信息。
+          <span>和事佬 · 在线调解参考工作台（heshilao）</span>
+          <span>本报告仅供基层调解员核对参考，不能代替专业判断，请勿留存真实个人敏感信息。</span>
         </footer>
       </div>
     </div>
