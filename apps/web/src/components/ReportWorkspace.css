@@ -727,7 +727,7 @@
 @media print {
   @page {
     size: A4;
-    margin: 14mm 14mm 16mm;
+    margin: 16mm 14mm 16mm;
   }
   .dj-report-screen {
     display: none !important;

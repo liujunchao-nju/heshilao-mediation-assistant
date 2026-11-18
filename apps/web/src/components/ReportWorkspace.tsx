@@ -595,6 +595,39 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
       </div>
 
       <div className="rw-print">
+        <style media="print">{`
+          @page {
+            size: A4;
+            margin: 16mm 14mm 16mm;
+            @top-left { content: ""; }
+            @top-center { content: ""; }
+            @top-right {
+              content: "${printTitle.replace(/["\\]/g, '')}";
+              font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+              font-size: 8.5pt;
+              color: #666666;
+              vertical-align: bottom;
+              padding-bottom: 5px;
+            }
+            @bottom-left {
+              content: "和事佬 · 在线调解参考工作台";
+              font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+              font-size: 8pt;
+              color: #888888;
+              vertical-align: top;
+              padding-top: 5px;
+            }
+            @bottom-center { content: ""; }
+            @bottom-right {
+              content: "第 " counter(page) " 页 / 共 " counter(pages) " 页";
+              font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+              font-size: 8pt;
+              color: #666666;
+              vertical-align: top;
+              padding-top: 5px;
+            }
+          }
+        `}</style>
         <div className="dj-print-topbar">
           <div className="dj-print-brand-tag">
             <span className="dj-print-brand-seal">和</span>
