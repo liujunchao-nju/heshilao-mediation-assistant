@@ -102,6 +102,26 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
       ? report.caseProfile.parties.map((p) => p.name || p.role).join(' / ')
       : '未提供具体称呼';
 
+  function citationUsages(citationId: string): string[] {
+    const usages: string[] = [];
+    report.issues.forEach((issue, idx) => {
+      if (issue.citationIds.includes(citationId)) {
+        usages.push(`争议焦点 ${idx + 1}：${issue.title}`);
+      }
+    });
+    report.options.forEach((option, idx) => {
+      if (option.citationIds.includes(citationId)) {
+        usages.push(`调解方案 ${idx + 1}：${option.title}`);
+      }
+    });
+    report.notices.forEach((notice, idx) => {
+      if (notice.citationIds.includes(citationId)) {
+        usages.push(`风险提示 ${idx + 1}：${sanitizeNoticeText(notice.text).slice(0, 32)}${notice.text.length > 32 ? '…' : ''}`);
+      }
+    });
+    return usages;
+  }
+
   return (
     <div className="dj-report-wrap">
       <div className="dj-report-screen">
@@ -477,14 +497,45 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
                   <p>{cleanReferenceNote(citation.referenceNote)}</p>
                 </section>
               )}
-              <section>
-                <h3>引用片段</h3>
-                <p>{formatCitationExcerpt(citation)}</p>
-              </section>
-              <section>
-                <h3>完整原文</h3>
-                <div className="dj-source-text">{citation.sourceText || '本条依据未提供完整原文。'}</div>
-              </section>
+              {(() => {
+                const excerptText = formatCitationExcerpt(citation);
+                const fullTextNorm = (citation.sourceText || '').replace(/\s+/g, ' ').trim();
+                const isSameAsFull = Boolean(fullTextNorm) && excerptText.replace(/\s+/g, ' ').trim() === fullTextNorm;
+                const usages = citationUsages(citation.id);
+                return (
+                  <>
+                    {citation.kind === 'law' && isSameAsFull ? (
+                      <>
+                        {usages.length > 0 && (
+                          <section>
+                            <h3>在本报告中的适用位置</h3>
+                            <ul className="dj-usage-list">
+                              {usages.map((u) => (
+                                <li key={u}>{u}</li>
+                              ))}
+                            </ul>
+                          </section>
+                        )}
+                        <section>
+                          <h3>法条原文</h3>
+                          <div className="dj-source-text">{citation.sourceText}</div>
+                        </section>
+                      </>
+                    ) : (
+                      <>
+                        <section>
+                          <h3>引用片段</h3>
+                          <p>{excerptText}</p>
+                        </section>
+                        <section>
+                          <h3>完整原文</h3>
+                          <div className="dj-source-text">{citation.sourceText || '本条依据未提供完整原文。'}</div>
+                        </section>
+                      </>
+                    )}
+                  </>
+                );
+              })()}
             </>
           )}
         </dialog>

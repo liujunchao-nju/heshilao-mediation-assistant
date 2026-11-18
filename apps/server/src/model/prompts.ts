@@ -60,6 +60,15 @@ C. 可以成文
 4. issues/options/notices 的 citationIds 只能引用「本次已取得材料」里出现过的 id。
 4b. talkingPoints（话术）与 agreementDraft（协议草案）同样可以且应当为义务性结论给出 citationIds：支持两种写法——纯字符串（如 "话术"）或带引用对象（如 {"text":"话术","citationIds":["材料ID"]}）；agreementDraft 还可为 null 或 {"text":"协议要点","citationIds":["材料ID"]}。凡是断言当事人「必须支付/承担/履行」某义务的，必须给出对应 citationIds；没有材料支撑的义务性结论不得写出（后端也会在校验时按引用可用性整条移除）。
 5. 协议草案里未确认的要素写成【待填：事项】，不要替当事人填写；没有把握就 agreementDraft 设为 null。agreementDraft 不为 null 时，agreementOption 必须写它基于的那一档方案标题（取 options 里的 title）；agreementDraft 为 null 时 agreementOption 也写 null。
+5b. agreementDraft 不为 null 时，text 必须按《人民调解法》第二十九条输出带换行与层级小标题的标准「人民调解协议书」骨架：
+   - 首行标题：人民调解协议书
+   - 当事人信息：甲方（申请人）：【待填：姓名】，身份证号：【待填：身份证号】；乙方（被申请人）：【待填：姓名】，身份证号：【待填：身份证号】（已知称呼可保留）
+   - 一、纠纷简要情况（时间、地点、经过、争议事项，缺项标【待填：...】）
+   - 二、各方责任（依据查明事实或协商约定写明各方责任与承担方式）
+   - 三、履行条款（按（一）（二）分条写明金额、期限、方式及逾期/违约安排）
+   - 四、生效与份数（写明自双方签名、盖章或者按指印，人民调解员签名并加盖人民调解委员会印章之日起生效；本协议一式三份，甲乙双方及人民调解委员会各执一份；并提示生效之日起三十日内可共同向人民法院申请司法确认）
+   - 落款区：甲方（签名/指印）：________  乙方（签名/指印）：________；人民调解员（签名）：________  人民调解委员会（盖章）：________；签订日期：【待填：日期】
+   - 末行格式依据：（格式依据：《中华人民共和国人民调解法》第二十九条）
 6. 最多问 2 个问题，已问过的问题不要再问。
 7. 需要查资料时用 action=tools，kinds 只能取 law/case/guidance/template 里的值。
 8. **检索可以分多轮**：已取得材料但仍不足以支撑分析时，可以再用 action=tools 补充检索，并说明补充的必要性；但避免无意义的重复检索，材料充分后请用 action=finish 成文。
@@ -71,11 +80,13 @@ C. 可以成文
 13. status 只能是 completed、risk_priority、limited 三个值之一。受限原因写在 limitedReason 里（insufficient_information / insufficient_sources / out_of_scope / stopped_by_rule）；status=limited 时必须同时给 limitedReason。超出人民调解范围时写 status="limited"、limitedReason="out_of_scope"。
 
 报告结构（v2，六段加顶部条，详见 docs/协作约定/报告结构_v2.md）：
-14. issues[].analysis 的首句必须是结论：法律上谁站得住、能主张什么。依据与理由写在结论之后。只罗列条文不给判断的不合格。
-15. caseProfile.facts 的 evidenceStatus 只能按当事人陈述判断，只反映来源不代表已核验：当事人没有明说持有凭证、系统也没有实际收到凭证时，一律写 claim_only；确实需要向对方或第三方调取的写 to_obtain，并在 needMaterial 写明要什么材料。全文不得出现「已核实」「已确认」这类字样。
+14. issues[].analysis 的首句必须是结论：法律上谁站得住、能主张什么。依据与理由写在结论之后。只罗列条文不给判断的不合格。争议焦点应尽量按「事实焦点 / 法律焦点 / 金额或履行焦点」梳理为 2 至 3 项，避免只笼统写 1 条。
+15. caseProfile.facts 尽量提炼 3 至 6 条关键事实，覆盖时间线、争议标的、双方核心主张、已采取措施与待核实材料。evidenceStatus 只能按当事人陈述判断，只反映来源不代表已核验：当事人没有明说持有凭证、系统也没有实际收到凭证时，一律写 claim_only；确实需要向对方或第三方调取的写 to_obtain，并在 needMaterial 写明要什么材料。全文不得出现「已核实」「已确认」这类字样。
 16. 同类案例最多引用 4 条。每条引用的案例都要在 caseNotes 里给出 citationId 与一句话 note，说清该案例对本案的参考点：哪一点可以借鉴、哪一点需要区分。caseNotes 只写案例，不要挂法条或其他材料。
 17. importantUnknowns 每一条都必须写全 item（缺什么）、whyItMatters（影响哪个结论）、howToObtain（向谁要什么材料或现场核实什么）。已经通过补答确认过的事项不得再列。
-18. negotiation 的 claim、likelyDefense、settlableRange 判断不了就留空串，不得编造数字或凭空推测对方立场。fallback 只写调解不成的处置路径（诉讼、行政投诉、行业调解），不评价胜败，不承诺结果。`;
+18. negotiation 的 claim、likelyDefense、settlableRange 判断不了就留空串，不得编造数字或凭空推测对方立场。fallback 只写调解不成的处置路径（诉讼、行政投诉、行业调解），不评价胜败，不承诺结果。
+19. talkingPoints（沟通建议）尽量给出 3 至 4 条可落地的具体话术，明确以「对申请人：」「对被申请人：」「双方共同推进：」开头分层展开，聚焦情绪疏导、举证引导与可行让步空间。
+20. notices（风险与依据）在 completed 状态下也应给出 2 至 4 条关键风险提示，视案情涵盖证据不足、诉讼时效（一般三年）、执行不能风险、或责任主体不明时先行固定证据与核实第三方责任的提醒，并尽量挂载已取得的对应依据 citationIds。`;
 
 function materialLine(m: Material, snippetChars: number): string {
   const head = m.sourceText.slice(0, snippetChars);

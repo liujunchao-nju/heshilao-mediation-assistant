@@ -647,6 +647,14 @@
   color: var(--dj-ink-muted);
 }
 
+.dj-usage-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--dj-ink);
+}
+
 .dj-source-text {
   padding: 14px 16px;
   border-radius: 10px;
