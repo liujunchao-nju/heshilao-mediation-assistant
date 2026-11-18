@@ -10,6 +10,7 @@ import {
   formatCitationExcerpt,
   formatCitationLocator,
   formatReport,
+  getLawAnalysisText,
   getReportStatusLabel,
   safeSourceUrl,
   sanitizeNoticeText,
@@ -537,10 +538,10 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
                   </div>
                 ))}
               </dl>
-              {cleanReferenceNote(citation.referenceNote) && (
+              {(citation.kind === 'law' ? getLawAnalysisText(citation, report) : cleanReferenceNote(citation.referenceNote)) && (
                 <section>
                   <h3>{citation.kind === 'law' ? 'AI 适用分析' : '本案参考点'}</h3>
-                  <p>{cleanReferenceNote(citation.referenceNote)}</p>
+                  <p>{citation.kind === 'law' ? getLawAnalysisText(citation, report) : cleanReferenceNote(citation.referenceNote)}</p>
                 </section>
               )}
               {(() => {
@@ -785,7 +786,9 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
           <h3>参考依据明细</h3>
           {report.citations.length ? (
             report.citations.map((c, idx) => {
-              const note = cleanReferenceNote(c.referenceNote);
+              const note = c.kind === 'law'
+                ? getLawAnalysisText(c, report)
+                : cleanReferenceNote(c.referenceNote);
               const excerptText = formatCitationExcerpt(c);
               const fullNorm = (c.sourceText || '').replace(/\s+/g, ' ').trim();
               const isSameAsFull = Boolean(fullNorm) && excerptText.replace(/\s+/g, ' ').trim() === fullNorm;

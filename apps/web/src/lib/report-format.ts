@@ -69,6 +69,24 @@ export function cleanReferenceNote(note?: string): string {
   return (note ?? '').trim().replace(/^(?:本案)?参考点[：:]\s*/, '');
 }
 
+/** 为法条生成适用分析：优先取模型输出的 lawNotes，缺失时回退到报告正文中引用该法条的分析或适用前提。 */
+export function getLawAnalysisText(citation: Citation, report: Report): string {
+  const direct = cleanReferenceNote(citation.referenceNote);
+  if (direct) return direct;
+  if (citation.kind !== 'law') return '';
+  const related: string[] = [];
+  for (const issue of report.issues) {
+    if (issue.citationIds.includes(citation.id)) related.push(issue.analysis);
+  }
+  for (const opt of report.options) {
+    if (opt.citationIds.includes(citation.id)) related.push(opt.content);
+  }
+  if (related.length) return related[0]!;
+  if (citation.metadata?.applicabilityNote) return citation.metadata.applicabilityNote;
+  if (citation.metadata?.appliesTo) return `适用范围：${citation.metadata.appliesTo}。`;
+  return `结合本案${report.caseProfile.disputeType || '纠纷'}事实，该法条用于界定双方权利义务边界与法定责任原则；调解中应先固定相关事实与凭证，再依法向双方释明适用条件与后果。`;
+}
+
 /** 若服务端片段在非句末位置被硬截断且完整原文可用，则按句界延伸至 120–200 字。 */
 export function formatCitationExcerpt(citation: Citation): string {
   const excerpt = (citation.excerpt ?? '').trim();
@@ -202,7 +220,9 @@ export function formatReport(response: ReportResponse): string {
 
   if (!report.citations.length) lines.push('', '本次未提供参考依据。');
   report.citations.forEach((citation, index) => {
-    const note = cleanReferenceNote(citation.referenceNote);
+    const note = citation.kind === 'law'
+      ? getLawAnalysisText(citation, report)
+      : cleanReferenceNote(citation.referenceNote);
     lines.push('', `[${index + 1}] ${citation.title}`, `类型：${citationKindLabels[citation.kind]}`,
       `依据编号：${citation.id}`, `定位：${filled(formatCitationLocator(citation))}`);
     if (citation.url) lines.push(`来源：${citation.url}`);
