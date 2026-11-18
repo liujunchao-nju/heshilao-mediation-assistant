@@ -315,14 +315,13 @@ function finishReport(
   // RR5：规则依据由后台受控读取并登记为本任务材料，纳入引用校验与公开 citations，不依赖模型重复引用
   const ids = [...collectCitationIds(modelReport), ...task.ruleState.basisIds];
   const { citations, validIds } = buildCitations(ids, materials, bundle, task, audit);
-  // caseNotes 是候选引用的注记，无效注记只丢该条；主报告中的失效依赖才触发全报告处置。
-  const hasRejectedDependencies = collectCitationIds({ ...modelReport, caseNotes: [] })
+  // caseNotes / lawNotes 是候选引用的注记，无效注记只丢该条；主报告中的失效依赖才触发全报告处置。
+  const hasRejectedDependencies = collectCitationIds({ ...modelReport, caseNotes: [], lawNotes: [] })
     .some((id) => !validIds.has(id));
 
-  // v2：类案参考点只按有效引用注入。模型给的 caseNotes 里，无效 ID、非案例类、重复 ID
-  // 一律丢弃，保证 referenceNote 不会挂到法条或未取得的材料上；模型不能直接写入 citations。
+  // v2：类案参考点与法条适用分析只按有效引用注入，防止无效 ID 污染主报告。
+  const byId = new Map(citations.map((c) => [c.id, c]));
   if (modelReport.caseNotes?.length) {
-    const byId = new Map(citations.map((c) => [c.id, c]));
     const noted = new Set<string>();
     for (const cn of modelReport.caseNotes) {
       if (!validIds.has(cn.citationId) || noted.has(cn.citationId)) continue;
@@ -330,6 +329,24 @@ function finishReport(
       if (!target || target.kind !== 'case') continue;
       noted.add(cn.citationId);
       target.referenceNote = cn.note;
+    }
+  }
+  if (modelReport.lawNotes?.length) {
+    const notedLaw = new Set<string>();
+    for (const ln of modelReport.lawNotes) {
+      if (!validIds.has(ln.citationId) || notedLaw.has(ln.citationId)) continue;
+      const target = byId.get(ln.citationId);
+      if (!target || target.kind !== 'law') continue;
+      notedLaw.add(ln.citationId);
+      target.referenceNote = ln.note;
+    }
+  }
+  for (const c of citations) {
+    if (c.kind === 'case' && !c.referenceNote?.trim()) {
+      const metaHint = c.metadata?.applicabilityNote || c.metadata?.appliesTo;
+      c.referenceNote = metaHint
+        ? `参考要点：${metaHint}（具体适用边界请核对案例原文）。`
+        : '本案例与本案同属同类纠纷，可参考其调解组织协同与情理法结合的沟通方法（具体适用边界请核对原文）。';
     }
   }
 

@@ -96,6 +96,7 @@ export function collectCitationIds(report: ModelReport): string[] {
     report.agreementDraft.citationIds?.forEach((id) => ids.add(id));
   }
   for (const note of report.caseNotes ?? []) ids.add(note.citationId);
+  for (const note of report.lawNotes ?? []) ids.add(note.citationId);
   for (const c of report.citations) if (c && typeof c.id === 'string') ids.add(c.id);
   return [...ids];
 }

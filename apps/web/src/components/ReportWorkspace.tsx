@@ -88,13 +88,59 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(fullText);
-      setCopied(true);
-      setCopyError('');
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(fullText);
+        setCopied(true);
+        setCopyError('');
+        return;
+      }
     } catch {
-      setCopied(false);
-      setCopyError('当前浏览器未允许复制，请使用打印保存完整报告。');
+      // HTTP 非安全上下文下 Clipboard API 可能被拒绝，回退到 execCommand
     }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = fullText;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, fullText.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) {
+        setCopied(true);
+        setCopyError('');
+        return;
+      }
+    } catch {
+      // ignore and fall through
+    }
+    setCopied(false);
+    setCopyError('当前浏览器未允许复制，请使用打印保存完整报告。');
+  };
+
+  const printTitle = `${(report.caseProfile.disputeType || '民事纠纷参考').replace(/[\\/:*?"<>|]/g, ' ').trim()} - 调解参考报告`;
+  useEffect(() => {
+    const onBeforePrint = () => {
+      document.title = printTitle;
+    };
+    const onAfterPrint = () => {
+      document.title = '和事佬 · 调解参考工作台';
+    };
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+      document.title = '和事佬 · 调解参考工作台';
+    };
+  }, [printTitle]);
+
+  const printReport = () => {
+    document.title = printTitle;
+    window.print();
   };
 
   const partiesSummary =
@@ -150,7 +196,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
               {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
               {copied ? '已复制全文' : '复制报告'}
             </button>
-            <button className="dj-action-btn" onClick={() => window.print()}>
+            <button className="dj-action-btn" onClick={printReport}>
               <Printer size={15} aria-hidden="true" />
               打印 / 导出
             </button>
@@ -493,7 +539,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
               </dl>
               {cleanReferenceNote(citation.referenceNote) && (
                 <section>
-                  <h3>本案参考点</h3>
+                  <h3>{citation.kind === 'law' ? 'AI 适用分析' : '本案参考点'}</h3>
                   <p>{cleanReferenceNote(citation.referenceNote)}</p>
                 </section>
               )}
@@ -542,7 +588,248 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
       </div>
 
       <div className="rw-print">
-        <pre>{fullText}</pre>
+        <header className="dj-print-head">
+          <h1>{report.caseProfile.disputeType || '调解参考报告'}</h1>
+          <p className="dj-print-meta">
+            <span>调解参考报告</span>
+            <span>状态：{getReportStatusLabel(response)}</span>
+            <span>当事双方：{partiesSummary}</span>
+            <span>参考依据：{report.citations.length} 条</span>
+          </p>
+          {response.mode === 'development' && (
+            <p className="dj-print-dev">开发模式报告，仅供演示与验证。</p>
+          )}
+        </header>
+
+        <section className="dj-print-section">
+          <h2>一、案情概括</h2>
+          <p>{report.summary?.trim() || '本次未提供案情概括。'}</p>
+          <h3>当事双方与涉及金额</h3>
+          <p>
+            当事人：
+            {report.caseProfile.parties.length
+              ? report.caseProfile.parties.map((p) => `${p.role}：${p.name || '未提供称呼'}`).join('；')
+              : '未提供当事人信息。'}
+          </p>
+          <p>
+            涉及金额：
+            {report.caseProfile.amounts.length
+              ? report.caseProfile.amounts.map((a) => `${a.label}：${a.value}`).join('；')
+              : '未提供金额。'}
+          </p>
+          <h3>关键事实与材料</h3>
+          {report.caseProfile.facts.length ? (
+            <ul className="dj-print-list">
+              {report.caseProfile.facts.map((f, i) => (
+                <li key={i}>
+                  <div>{f.text}</div>
+                  <div className="dj-print-sub">
+                    {evidenceStatusLabels[f.evidenceStatus]}；所需材料：{f.needMaterial?.trim() || '未提供'}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>未提供结构化事实。</p>
+          )}
+          {(report.keyDeadlines?.length ?? 0) > 0 && (
+            <>
+              <h3>关键时限</h3>
+              <ul className="dj-print-list">
+                {report.keyDeadlines!.map((d, i) => (
+                  <li key={i}>
+                    <strong>{d.label}：</strong>
+                    {d.when}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <h3>调解前须确认</h3>
+          {report.importantUnknowns.length ? (
+            <ul className="dj-print-list">
+              {report.importantUnknowns.map((u, i) => (
+                <li key={i}>
+                  <div>
+                    <strong>{u.item}</strong>
+                  </div>
+                  <div className="dj-print-sub">影响：{u.whyItMatters}</div>
+                  <div className="dj-print-sub">取得方式：{u.howToObtain}</div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>本次未列出待核实事项。</p>
+          )}
+        </section>
+
+        <section className="dj-print-section">
+          <h2>二、争议焦点</h2>
+          {report.issues.length ? (
+            report.issues.map((issue, i) => (
+              <div key={i} className="dj-print-block">
+                <h3>{issue.title}</h3>
+                <p>
+                  {issue.analysis}{' '}
+                  {issue.citationIds
+                    .map((id) => {
+                      const idx = report.citations.findIndex((c) => c.id === id);
+                      return idx >= 0 ? `[${idx + 1}]` : '';
+                    })
+                    .filter(Boolean)
+                    .join(' ')}
+                </p>
+              </div>
+            ))
+          ) : (
+            <p>本次未列出争议焦点。</p>
+          )}
+        </section>
+
+        <section className="dj-print-section">
+          <h2>三、调解方案</h2>
+          {canSettle ? (
+            <>
+              <p>
+                <strong>申请人诉求：</strong>
+                {report.negotiation.claim?.trim() || '未提供'}
+              </p>
+              <p>
+                <strong>对方可能抗辩：</strong>
+                {report.negotiation.likelyDefense?.trim() || '未提供'}
+              </p>
+              <p>
+                <strong>可谈区间：</strong>
+                {report.negotiation.settlableRange?.trim() || '未提供'}
+              </p>
+              {report.options.length ? (
+                report.options.map((opt, i) => (
+                  <div key={i} className="dj-print-block">
+                    <h3>{opt.title}</h3>
+                    <p>{opt.content}</p>
+                    <p className="dj-print-sub">
+                      适用前提：{opt.conditions?.trim() || '未提供'}{' '}
+                      {opt.citationIds
+                        .map((id) => {
+                          const idx = report.citations.findIndex((c) => c.id === id);
+                          return idx >= 0 ? `[${idx + 1}]` : '';
+                        })
+                        .filter(Boolean)
+                        .join(' ')}
+                    </p>
+                  </div>
+                ))
+              ) : (
+                <p>本次未提供调解方案。</p>
+              )}
+            </>
+          ) : (
+            <p>本次按风险或停止状态处理，不提供普通调解方案。</p>
+          )}
+          <p>
+            <strong>后续处置：</strong>
+            {report.fallback?.trim() || '本次未提供后续处置路径。'}
+          </p>
+        </section>
+
+        <section className="dj-print-section">
+          <h2>四、沟通建议</h2>
+          {report.talkingPoints.length ? (
+            <ol className="dj-print-list">
+              {report.talkingPoints.map((pt, i) => (
+                <li key={i}>{pt}</li>
+              ))}
+            </ol>
+          ) : (
+            <p>本次未提供沟通建议。</p>
+          )}
+        </section>
+
+        <section className="dj-print-section">
+          <h2>五、协议草案</h2>
+          {canSettle ? (
+            <>
+              <p className="dj-print-sub">基于方案：{report.agreementOption?.trim() || '本次未指定方案。'}</p>
+              <div className="dj-print-agreement">{report.agreementDraft?.trim() || '本次未提供协议草案。'}</div>
+            </>
+          ) : (
+            <p>本次按风险或停止状态处理，不提供协议草案。</p>
+          )}
+        </section>
+
+        <section className="dj-print-section">
+          <h2>六、风险与依据</h2>
+          {report.notices.length ? (
+            <ul className="dj-print-list">
+              {report.notices.map((n, i) => {
+                const lv = { info: '提示', important: '注意', urgent: '紧急' }[n.level];
+                const refs = n.citationIds
+                  .map((id) => {
+                    const idx = report.citations.findIndex((c) => c.id === id);
+                    return idx >= 0 ? `[${idx + 1}]` : '';
+                  })
+                  .filter(Boolean)
+                  .join(' ');
+                return (
+                  <li key={i}>
+                    <strong>{lv}：</strong>
+                    {sanitizeNoticeText(n.text)} {refs}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p>本次未列出其他风险提示。</p>
+          )}
+
+          <h3>参考依据明细</h3>
+          {report.citations.length ? (
+            report.citations.map((c, idx) => {
+              const note = cleanReferenceNote(c.referenceNote);
+              const excerptText = formatCitationExcerpt(c);
+              const fullNorm = (c.sourceText || '').replace(/\s+/g, ' ').trim();
+              const isSameAsFull = Boolean(fullNorm) && excerptText.replace(/\s+/g, ' ').trim() === fullNorm;
+              return (
+                <div key={c.id} className="dj-print-card">
+                  <h4>
+                    [{idx + 1}] {c.title}
+                  </h4>
+                  <p className="dj-print-sub">
+                    {citationKindLabels[c.kind]} · {formatCitationLocator(c)} · 编号：{c.id}
+                  </p>
+                  {note && (
+                    <p>
+                      <strong>{c.kind === 'law' ? 'AI 适用分析' : '本案参考点'}：</strong>
+                      {note}
+                    </p>
+                  )}
+                  {c.kind === 'law' && isSameAsFull ? (
+                    <p>
+                      <strong>法条原文：</strong>
+                      {c.sourceText}
+                    </p>
+                  ) : (
+                    <>
+                      <p>
+                        <strong>引用片段：</strong>
+                        {excerptText || '本条依据未提供引用片段。'}
+                      </p>
+                      {!isSameAsFull && c.sourceText && (
+                        <p>
+                          <strong>完整原文：</strong>
+                          {c.sourceText}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            <p>本次未提供参考依据。</p>
+          )}
+        </section>
+
         <footer className="dj-print-footer">
           生成时间：{new Date().toLocaleString('zh-CN', { hour12: false })} · 本报告仅供基层调解员核对参考，不能代替专业判断，请勿留存真实个人敏感信息。
         </footer>

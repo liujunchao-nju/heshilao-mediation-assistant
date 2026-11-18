@@ -207,7 +207,7 @@ export function formatReport(response: ReportResponse): string {
       `依据编号：${citation.id}`, `定位：${filled(formatCitationLocator(citation))}`);
     if (citation.url) lines.push(`来源：${citation.url}`);
     lines.push(...citationMetadataEntries(citation).map(([label, value]) => `${label}：${value}`));
-    if (note) lines.push(`本案参考点：${note}`);
+    if (note) lines.push(`${citation.kind === 'law' ? 'AI 适用分析' : '本案参考点'}：${note}`);
     lines.push('引用片段：', filled(formatCitationExcerpt(citation), '本条依据未提供引用片段。'),
       '完整原文：', filled(citation.sourceText, '本条依据未提供完整原文。'));
   });

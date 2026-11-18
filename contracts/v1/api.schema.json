@@ -1328,6 +1328,30 @@
           },
           "description": "类案参考点。后端只把有效引用 ID 的 note 写入 citation.referenceNote，无效 ID 丢弃。"
         },
+        "lawNotes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "citationId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "法条依据编号，必须来自本次已取得材料。"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "结合本案事实的法条适用分析（适用条件、与本案关联、注意事项）。"
+              }
+            },
+            "required": [
+              "citationId",
+              "note"
+            ],
+            "additionalProperties": false
+          },
+          "description": "法条适用分析。后端只把有效法条引用 ID 的 note 写入 citation.referenceNote，无效或非法条 ID 丢弃。"
+        },
         "importantUnknowns": {
           "$ref": "#/definitions/Report/properties/importantUnknowns"
         },

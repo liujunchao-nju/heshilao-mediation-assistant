@@ -2968,6 +2968,19 @@ export interface ModelReport {
      */
     note: string;
   }[];
+  /**
+   * 法条适用分析。后端只把有效法条引用 ID 的 note 写入 citation.referenceNote，无效或非法条 ID 丢弃。
+   */
+  lawNotes?: {
+    /**
+     * 法条依据编号，必须来自本次已取得材料。
+     */
+    citationId: string;
+    /**
+     * 结合本案事实的法条适用分析（适用条件、与本案关联、注意事项）。
+     */
+    note: string;
+  }[];
   importantUnknowns: ImportantUnknowns;
   notices: {
     level: 'info' | 'important' | 'urgent';
@@ -3015,6 +3028,19 @@ export interface ModelReport1 {
     citationId: string;
     /**
      * 该案例对本案的参考点，一句话。写清哪一点可以借鉴或需要区分。
+     */
+    note: string;
+  }[];
+  /**
+   * 法条适用分析。后端只把有效法条引用 ID 的 note 写入 citation.referenceNote，无效或非法条 ID 丢弃。
+   */
+  lawNotes?: {
+    /**
+     * 法条依据编号，必须来自本次已取得材料。
+     */
+    citationId: string;
+    /**
+     * 结合本案事实的法条适用分析（适用条件、与本案关联、注意事项）。
      */
     note: string;
   }[];
