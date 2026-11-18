@@ -78,10 +78,16 @@ jobs:
           cd /opt/heshilao
           npm ci --omit=dev
           systemctl restart heshilao
-          sleep 2
-          systemctl is-active --quiet heshilao
-          curl -fsS http://127.0.0.1:8788/api/health
-          echo ""
+          for i in $(seq 1 10); do
+            if curl -fsS http://127.0.0.1:8788/api/health; then
+              echo ""
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Health check failed; recent service logs:"
+          journalctl -u heshilao -n 30 --no-pager || true
+          exit 1
           EOF
 
       - name: Clean up SSH key
