@@ -51,14 +51,14 @@ function stripExtraModelProperties(decision: Record<string, unknown>): void {
       for (const f of cp.facts) {
         if (!f || typeof f !== 'object') continue;
         const fact = f as Record<string, unknown>;
-        const st = String(fact.evidenceStatus ?? '');
-        if (!['claim_only', 'proof_available', 'to_obtain'].includes(st)) {
-          fact.evidenceStatus = st.includes('obtain') || st.includes('调取')
+        const st = String(fact.evidenceStatus ?? '').trim().toLowerCase();
+        fact.evidenceStatus = ['claim_only', 'proof_available', 'to_obtain'].includes(st)
+          ? st
+          : st.includes('obtain') || st.includes('调取')
             ? 'to_obtain'
             : st.includes('proof') || st.includes('凭证')
               ? 'proof_available'
               : 'claim_only';
-        }
       }
     }
   }
@@ -72,14 +72,14 @@ function stripExtraModelProperties(decision: Record<string, unknown>): void {
     for (const n of r.notices) {
       if (!n || typeof n !== 'object') continue;
       const notice = n as Record<string, unknown>;
-      const lv = String(notice.level ?? '').toLowerCase();
-      if (!['info', 'important', 'urgent'].includes(lv)) {
-        notice.level = /urgent|critical|high|紧急/.test(lv)
+      const lv = String(notice.level ?? '').trim().toLowerCase();
+      notice.level = ['info', 'important', 'urgent'].includes(lv)
+        ? lv
+        : /urgent|critical|high|紧急/.test(lv)
           ? 'urgent'
           : /warn|important|注意|重要/.test(lv)
             ? 'important'
             : 'info';
-      }
     }
   }
   pickArrayItems(r.caseNotes, ['citationId', 'note']);
