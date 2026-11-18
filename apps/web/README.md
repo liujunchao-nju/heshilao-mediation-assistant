@@ -1,30 +1,43 @@
-# Web 交互演示
+# Web 前端（apps/web）
 
-基于 React、Vite、TypeScript、Tailwind CSS 和 Radix/shadcn 风格基础组件的单页前端。产品行为以[产品范围](../../docs/协作约定/前端产品范围_v1.md)及 contracts/v1 为准，实际交付与验证记录只在[当前进展](../../docs/协作约定/当前进展.md)维护。
+基于 React 19、Vite 7、TypeScript、Tailwind CSS 和 Radix UI 的单页前端。产品范围以 [docs/协作约定/前端产品范围_v1.md](../../docs/协作约定/前端产品范围_v1.md) 及 `contracts/v1` 为准，实际交付与验证记录只在 [docs/协作约定/当前进展.md](../../docs/协作约定/当前进展.md) 维护。
 
-当前入口使用固定虚构响应，页面持续显示“交互演示”。输入不会触发真实分析；场景由演示菜单显式选择，适配器不根据输入分类或生成法律建议。案情、问答和临时编号仅保存在内存，刷新清除。没有真实 HTTP 后端适配器、模型调用、账号或历史记录。
+## 功能与运行模式
 
-## 运行
+- **真实接口模式（默认）**：通过 `src/lib/api.ts` 调用后端 `/api/analysis` 与 `/api/analysis/{taskId}/answers`，支持案情输入、最多一轮 0–2 题补问（含“不知道”与跳过）、结果报告展示、依据原文抽屉、完整复制与打印。
+- **内置演示场景**：界面提供本地示例快速填入与固定演示预览（`src/lib/preview.ts`、`src/lib/examples.ts`），用于界面预览与回归测试；**真实请求失败时不会用固定模拟数据兜底**，会如实展示错误或重试提示。
+- **隐私边界**：案情、问答和临时 `taskId` 仅保存在浏览器内存中，刷新即清除；前端不持久化存储案件，不直接调用大模型，也不重新做法律分类或引用补全。
 
-在仓库根目录，使用 Node 24、npm 12.2.2：
+## 本地运行与构建
+
+在仓库根目录（Node 24、npm 12.2.2）：
 
 ```powershell
 npm ci
 npm run dev:web
 ```
 
-开发地址为 http://127.0.0.1:5173 。正式构建与本地预览：
+- 开发地址：`http://127.0.0.1:5173`
+- 代理目标：Vite 在开发与 `preview` 模式下均将 `/api` 和 `/health` 代理至 `VITE_API_TARGET`（默认 `http://127.0.0.1:8788`）。
+
+构建与本地预览：
 
 ```powershell
 npm run build:web
 npm --workspace @heshilao/web run preview
 ```
 
-构建写入忽略的 apps/web/dist。仅向浏览器提供前端资源，不能把该静态演示部署后当作真实分析服务。
+构建产物输出至 `apps/web/dist`（已 gitignore）。生产环境需配合反向代理（如 Nginx）或由后端统一托管，确保 `/api` 请求转发到 `@heshilao/server`。
 
-## 类型与检查
+## 类型同步与检查
 
-`src/types/api.ts`是后端现有 Schema 生成器产物的同步副本，仅作类型引用。根 `npm run gen:types` 先生成后端类型，再同步前端；前端 typecheck 同时检查两个产物一致。业务字段、状态和 HTTP 映射仍由 contracts/v1 唯一定义，前端不打包后端运行模块。
+`src/types/api.ts` 是后端 Schema 生成器产物的同步副本，**不要手改**。修改 `contracts/v1` 后应在根目录执行：
+
+```powershell
+npm run gen:types
+```
+
+常用验证命令：
 
 ```powershell
 python -B -X utf8 tools/checks/check.py
@@ -33,8 +46,6 @@ npm run test:web
 node apps/web/scripts/browser-smoke.mjs
 ```
 
-Python 校验依赖准备方式见[统一工程检查](../../docs/协作约定/工程检查与发布.md)。浏览器脚本使用本机 Chrome 或 Edge、独立临时配置及本机临时 HTTP 服务，自动结束自己的浏览器与服务；截图、打印 PDF 和结果写入忽略的 outputs/browser，不访问真实模型。剪贴板内容校验使用受控替身，不证明操作系统剪贴板权限已获准。
-
-模拟响应的来源、覆盖及限制见[夹具说明](fixtures/README.md)。报告按既有六组内容暂作映射，完整显示当前 v2 返回字段及依据原文，不代表最终报告导航数量已经确定。复制和打印都使用同一份完整文本，包含未打开的模块；风险和规则停止时不提供普通方案与协议。
-
-真实网络错误、超时、响应校验、任务过期及真实模型接入按 F1–F3 另行联调；固定模拟响应不得成为生产请求失败时的兜底结果。
+- `typecheck:web` 会同时校验 `src/types/api.ts` 与后端派生类型保持一致。
+- 浏览器冒烟脚本 `apps/web/scripts/browser-smoke.mjs` 使用本机 Chrome/Edge 与临时隔离配置验证交互与打印布局，结果写入忽略的 `outputs/browser/`。
+- 模拟夹具来源与覆盖说明见 [fixtures/README.md](fixtures/README.md)。
