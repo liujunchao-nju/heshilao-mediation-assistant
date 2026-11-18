@@ -1,0 +1,88 @@
+name: Deploy to Cloud Server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Select the verified npm version
+        run: npm install --global npm@12.2.2
+
+      - name: Install isolated Python check dependencies
+        run: python -m pip install -r tools/contracts/requirements.txt
+
+      - name: Run full contract and application checks
+        run: python -B -X utf8 tools/checks/check.py --install
+
+      - name: Build server and web bundles
+        run: |
+          npm run build
+          npm run build:web
+
+      - name: Configure SSH key
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          test -n "$DEPLOY_HOST" || { echo "Missing DEPLOY_HOST secret"; exit 1; }
+          test -n "$DEPLOY_SSH_KEY" || { echo "Missing DEPLOY_SSH_KEY secret"; exit 1; }
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          SSH_PORT="${DEPLOY_PORT:-22}"
+          ssh-keyscan -p "$SSH_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync build artifacts and restart service
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          test -n "$DEPLOY_USER" || { echo "Missing DEPLOY_USER secret"; exit 1; }
+          SSH_PORT="${DEPLOY_PORT:-22}"
+          SSH_CMD="ssh -i ~/.ssh/deploy_key -p $SSH_PORT -o StrictHostKeyChecking=yes"
+
+          $SSH_CMD "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p /opt/heshilao/apps/web/dist /opt/heshilao/apps/server/dist /opt/heshilao/contracts"
+
+          rsync -az --delete -e "$SSH_CMD" apps/web/dist/ "$DEPLOY_USER@$DEPLOY_HOST:/opt/heshilao/apps/web/dist/"
+          rsync -az --delete -e "$SSH_CMD" apps/server/dist/ "$DEPLOY_USER@$DEPLOY_HOST:/opt/heshilao/apps/server/dist/"
+          rsync -az --delete -e "$SSH_CMD" contracts/ "$DEPLOY_USER@$DEPLOY_HOST:/opt/heshilao/contracts/"
+          rsync -az -e "$SSH_CMD" package.json package-lock.json "$DEPLOY_USER@$DEPLOY_HOST:/opt/heshilao/"
+          rsync -az -e "$SSH_CMD" apps/server/package.json "$DEPLOY_USER@$DEPLOY_HOST:/opt/heshilao/apps/server/"
+          rsync -az -e "$SSH_CMD" apps/web/package.json "$DEPLOY_USER@$DEPLOY_HOST:/opt/heshilao/apps/web/"
+
+          $SSH_CMD "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<'EOF'
+          set -euo pipefail
+          cd /opt/heshilao
+          npm ci --omit=dev
+          systemctl restart heshilao
+          sleep 2
+          systemctl is-active --quiet heshilao
+          curl -fsS http://127.0.0.1:8788/api/health
+          echo ""
+          EOF
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
