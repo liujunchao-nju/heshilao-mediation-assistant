@@ -46,9 +46,9 @@ function PixelGlyph({ variant, color = '#9482F6' }: { variant: 'a' | 'b' | 'c' |
 
 function Stepper({ active }: { active: 1 | 2 | 3 }) {
   const steps = [
-    { num: '01', label: '描述案情' },
-    { num: '02', label: '补问确认' },
-    { num: '03', label: '调解参考报告' },
+    { num: '01', label: '案情陈述' },
+    { num: '02', label: '补充核实' },
+    { num: '03', label: '调解参考' },
   ] as const;
 
   return (
@@ -422,27 +422,36 @@ export default function App() {
 
                 <div className="dj-sch-cell dj-sch-spacer" />
                 <div className="dj-sch-cell dj-sch-stage">
-                  <svg className="dj-sch-svg" viewBox="0 0 360 220" preserveAspectRatio="none">
-                    <path d="M 85 48 L 166 48 Q 180 48 180 62 L 180 90" stroke="#9482F6" strokeWidth="1" strokeDasharray="4 3" fill="none" />
-                    <path d="M 275 48 L 194 48 Q 180 48 180 62 L 180 90" stroke="#9482F6" strokeWidth="1" strokeDasharray="4 3" fill="none" />
-                    <path d="M 85 172 L 166 172 Q 180 172 180 158 L 180 130" stroke="#9482F6" strokeWidth="1" strokeDasharray="4 3" fill="none" />
-                    <path d="M 275 172 L 194 172 Q 180 172 180 158 L 180 130" stroke="#9482F6" strokeWidth="1" strokeDasharray="4 3" fill="none" />
-                  </svg>
-                  <div className="dj-sch-nodes">
-                    <span className="dj-sch-pill"><span className="dj-lav-sq" />当事人陈述</span>
-                    <span className="dj-sch-pill"><span className="dj-lav-sq" />规则与资料</span>
-                    <span className="dj-sch-pill"><span className="dj-lav-sq" />补问 0–2 题</span>
-                    <span className="dj-sch-pill"><span className="dj-lav-sq" />原文依据</span>
-                  </div>
-                  <div className="dj-sch-core">
-                    <span className="dj-lav-sq" />
-                    调解参考报告
+                  <div className="dj-sch-flow">
+                    <div className="dj-sch-step">
+                      <span className="dj-sch-step-num">01</span>
+                      <strong>案情陈述</strong>
+                      <span>口语描述与要素抽取</span>
+                    </div>
+                    <ArrowRight size={14} className="dj-sch-arrow" aria-hidden="true" />
+                    <div className="dj-sch-step">
+                      <span className="dj-sch-step-num">02</span>
+                      <strong>规则筛查与核实</strong>
+                      <span>高危分流或补问 0–2 题</span>
+                    </div>
+                    <ArrowRight size={14} className="dj-sch-arrow" aria-hidden="true" />
+                    <div className="dj-sch-step">
+                      <span className="dj-sch-step-num">03</span>
+                      <strong>法条与类案检索</strong>
+                      <span>库内原文与依据匹配</span>
+                    </div>
+                    <ArrowRight size={14} className="dj-sch-arrow" aria-hidden="true" />
+                    <div className="dj-sch-step dj-sch-step--final">
+                      <span className="dj-sch-step-num">04</span>
+                      <strong>调解参考报告</strong>
+                      <span>六段方案与协议草案</span>
+                    </div>
                   </div>
                 </div>
                 <div className="dj-sch-cell dj-sch-spacer" />
 
                 <div className="dj-sch-cell dj-sch-corner"><PixelGlyph variant="d" /></div>
-                <div className="dj-sch-cell dj-sch-foot">陈述 · 补问 · 规则 · 依据 → 调解参考报告</div>
+                <div className="dj-sch-cell dj-sch-foot">01 陈述 → 02 筛查核实 → 03 检索依据 → 04 调解参考（依次递进）</div>
                 <div className="dj-sch-cell dj-sch-corner"><PixelGlyph variant="c" /></div>
               </div>
             </section>
@@ -788,12 +797,27 @@ export default function App() {
                 </h1>
                 <p className="dj-stage-subtitle" style={{ marginTop: 0 }}>
                   {waitingSec < 4
-                    ? '正在理解案情与争议焦点'
+                    ? '正在识别纠纷类型并筛查高危规则'
                     : waitingSec < 10
-                      ? '正在检索相关法条与调解案例'
-                      : '正在核验原文依据并生成调解参考报告'}
+                      ? '正在检索现行法条原文与同类调解案例'
+                      : '正在核验引用编号并生成六段式调解参考'}
                   {`（已用时 ${waitingSec} 秒，通常需 10–20 秒）`}
                 </p>
+
+                <div className="dj-waiting-steps" aria-label="生成进度">
+                  <div className={`dj-waiting-step ${waitingSec >= 0 ? 'is-active' : ''} ${waitingSec >= 4 ? 'is-done' : ''}`}>
+                    <span className="dj-waiting-dot">{waitingSec >= 4 ? '✓' : '1'}</span>
+                    <span>案情识别与规则筛查</span>
+                  </div>
+                  <div className={`dj-waiting-step ${waitingSec >= 4 ? 'is-active' : ''} ${waitingSec >= 10 ? 'is-done' : ''}`}>
+                    <span className="dj-waiting-dot">{waitingSec >= 10 ? '✓' : '2'}</span>
+                    <span>法条与类案原文检索</span>
+                  </div>
+                  <div className={`dj-waiting-step ${waitingSec >= 10 ? 'is-active' : ''}`}>
+                    <span className="dj-waiting-dot">3</span>
+                    <span>引用核验与报告成文</span>
+                  </div>
+                </div>
 
                 <div className="dj-composer-actions">
                   <button className="dj-btn-secondary dj-btn-sm" onClick={() => openModal('review')}>

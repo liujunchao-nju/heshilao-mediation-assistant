@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Copy, ExternalLink, Plus, Printer, X } from 'lucide-react';
+import { ArrowRight, BookmarkPlus, Check, Copy, ExternalLink, Plus, Printer, X } from 'lucide-react';
 import type { Citation } from '../types/api';
+import { archiveCaseDraft } from '../lib/api';
 import {
   allowsSettlement,
   citationKindLabels,
@@ -34,6 +35,8 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
   const [citation, setCitation] = useState<Citation | null>(null);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState('');
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [archiveFeedback, setArchiveFeedback] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const paper = useRef<HTMLElement>(null);
@@ -207,6 +210,30 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
               <Printer size={15} aria-hidden="true" />
               打印 / 导出
             </button>
+            <button
+              className="dj-action-btn"
+              disabled={archiveBusy}
+              onClick={() => {
+                setArchiveBusy(true);
+                setArchiveFeedback('');
+                void archiveCaseDraft(
+                  {
+                    disputeType: report.caseProfile.disputeType || '民间纠纷',
+                    summary: report.summary || '',
+                    issues: report.issues.map((i) => i.title),
+                    options: report.options.map((o) => o.title),
+                    citationIds: report.citations.map((c) => c.id),
+                  },
+                  response.taskId.startsWith('preview-'),
+                )
+                  .then((res) => setArchiveFeedback(`${res.message}（编号：${res.id}）`))
+                  .catch((err: Error) => setArchiveFeedback(err.message))
+                  .finally(() => setArchiveBusy(false));
+              }}
+            >
+              <BookmarkPlus size={15} aria-hidden="true" />
+              {archiveBusy ? '留存中…' : '脱敏留存案例'}
+            </button>
             <button className="dj-action-btn dj-action-btn--dark" onClick={onRestart}>
               <Plus size={15} aria-hidden="true" />
               新调解
@@ -214,9 +241,9 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
           </div>
         </div>
 
-        {(copyError || copied) && (
+        {(copyError || copied || archiveFeedback) && (
           <p className="dj-copy-feedback" role="status">
-            {copyError || '已复制完整报告，包含全部模块内容与参考依据。'}
+            {archiveFeedback || copyError || '已复制完整报告，包含全部模块内容与参考依据。'}
           </p>
         )}
 
@@ -359,7 +386,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
 
                 {!canSettle && report.fallback && (
                   <section className="dj-subsection">
-                    <h3>后续处置</h3>
+                    <h3>调解不成引导路径</h3>
                     <p className="dj-secondary">{report.fallback}</p>
                   </section>
                 )}
@@ -389,19 +416,19 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
                   <dl className="dj-facts-grid">
                     {report.negotiation.claim && (
                       <div>
-                        <dt>申请人诉求</dt>
+                        <dt>申请调解人诉求</dt>
                         <dd>{report.negotiation.claim}</dd>
                       </div>
                     )}
                     {report.negotiation.likelyDefense && (
                       <div>
-                        <dt>对方可能抗辩</dt>
+                        <dt>另一方主要异议与顾虑</dt>
                         <dd>{report.negotiation.likelyDefense}</dd>
                       </div>
                     )}
                     {report.negotiation.settlableRange && (
                       <div>
-                        <dt>可谈区间</dt>
+                        <dt>可协商区间</dt>
                         <dd>{report.negotiation.settlableRange}</dd>
                       </div>
                     )}
@@ -425,7 +452,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
 
                 {report.fallback && (
                   <section className="dj-subsection">
-                    <h3>后续处置</h3>
+                    <h3>调解不成引导路径</h3>
                     <p className="dj-secondary">{report.fallback}</p>
                   </section>
                 )}
@@ -745,15 +772,15 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
             <>
               <div className="dj-print-kv-grid">
                 <div>
-                  <strong>申请人诉求：</strong>
+                  <strong>申请调解人诉求：</strong>
                   {report.negotiation.claim?.trim() || '未提供'}
                 </div>
                 <div>
-                  <strong>对方可能抗辩：</strong>
+                  <strong>另一方主要异议与顾虑：</strong>
                   {report.negotiation.likelyDefense?.trim() || '未提供'}
                 </div>
                 <div className="dj-print-kv-full">
-                  <strong>可谈区间：</strong>
+                  <strong>可协商区间：</strong>
                   {report.negotiation.settlableRange?.trim() || '未提供'}
                 </div>
               </div>
@@ -785,8 +812,8 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
             <p>本次按风险或停止状态处理，不提供普通调解方案。</p>
           )}
           <p>
-            <strong>后续处置：</strong>
-            {report.fallback?.trim() || '本次未提供后续处置路径。'}
+            <strong>调解不成引导路径：</strong>
+            {report.fallback?.trim() || '本次未提供调解不成引导路径。'}
           </p>
         </section>
 

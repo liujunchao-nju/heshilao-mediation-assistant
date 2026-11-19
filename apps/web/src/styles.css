@@ -481,6 +481,123 @@ button {
   box-shadow: 0 8px 24px rgba(148, 130, 246, 0.28);
 }
 
+.dj-sch-flow {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dj-sch-step {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 8px;
+  background: var(--dj-white);
+  border: 1px solid rgba(28, 28, 26, 0.16);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.dj-sch-step strong {
+  font-size: 12px;
+  color: var(--dj-ink);
+}
+
+.dj-sch-step span:last-child {
+  font-size: 11px;
+  color: var(--dj-ink-muted);
+  line-height: 1.35;
+}
+
+.dj-sch-step-num {
+  font-family: var(--dj-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--dj-lavender-strong);
+}
+
+.dj-sch-step--final {
+  background: var(--dj-ink);
+  border-color: var(--dj-ink);
+}
+
+.dj-sch-step--final strong {
+  color: var(--dj-white);
+}
+
+.dj-sch-step--final span:last-child {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.dj-sch-arrow {
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--dj-lavender-strong);
+}
+
+.dj-waiting-steps {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 14px 0 22px;
+}
+
+.dj-waiting-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dj-ink-subtle);
+}
+
+.dj-waiting-step.is-active {
+  color: var(--dj-ink);
+  font-weight: 600;
+}
+
+.dj-waiting-step.is-done {
+  color: var(--dj-ink-muted);
+  font-weight: 500;
+}
+
+.dj-waiting-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 28, 26, 0.22);
+  font-family: var(--dj-mono);
+  font-size: 11px;
+}
+
+.dj-waiting-step.is-active .dj-waiting-dot {
+  background: var(--dj-lavender-strong);
+  border-color: var(--dj-lavender-strong);
+  color: var(--dj-white);
+}
+
+.dj-waiting-step.is-done .dj-waiting-dot {
+  background: var(--dj-ink);
+  border-color: var(--dj-ink);
+  color: var(--dj-white);
+}
+
+@media (max-width: 720px) {
+  .dj-sch-flow {
+    flex-direction: column;
+  }
+  .dj-sch-arrow {
+    transform: rotate(90deg);
+  }
+}
+
 /* Archive Barcode Motif */
 .dj-motif-box {
   padding: 26px 24px 30px;

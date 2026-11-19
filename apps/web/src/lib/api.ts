@@ -202,3 +202,38 @@ export function createHttpAdapter(options: HttpAdapterOptions = {}): AnalysisAda
     },
   };
 }
+
+export interface ArchiveDraftPayload {
+  disputeType: string;
+  summary: string;
+  issues: string[];
+  options: string[];
+  citationIds: string[];
+}
+
+export async function archiveCaseDraft(
+  payload: ArchiveDraftPayload,
+  isPreview = false,
+): Promise<{ ok: boolean; id: string; message: string }> {
+  if (isPreview) {
+    return {
+      ok: true,
+      id: 'DRAFT-PREVIEW',
+      message: '演示模式下已完成隐私脱敏模拟，正式服务将留存为待审案例草稿。',
+    };
+  }
+  const response = await fetch('/api/cases/archive-draft', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const raw = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!response.ok || !raw || raw.ok !== true) {
+    throw new Error((raw?.message as string) || '脱敏留存失败，请稍后重试。');
+  }
+  return {
+    ok: true,
+    id: String(raw.id || ''),
+    message: String(raw.message || '已脱敏留存为典型案例待审草稿。'),
+  };
+}

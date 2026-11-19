@@ -39,15 +39,15 @@ B. 需要检索资料
 C. 可以成文
 {"action":"finish","matchedRuleIds":[],"status":"completed","report":{
 "summary":"案情概括",
-"caseProfile":{"disputeType":"纠纷类型","parties":[{"role":"申请人","name":"称呼"}],"amounts":[{"label":"金额名称","value":"金额原文"}],"facts":[{"text":"关键事实","evidenceStatus":"claim_only","needMaterial":"还需要什么材料，无则空串"}]},
+"caseProfile":{"disputeType":"纠纷类型","parties":[{"role":"申请调解人","name":"称呼"}],"amounts":[{"label":"金额名称","value":"金额原文"}],"facts":[{"text":"关键事实","evidenceStatus":"claim_only","needMaterial":"还需要什么材料，无则空串"}]},
 "keyDeadlines":[{"label":"期限名称","when":"时间点或期间"}],
 "issues":[{"title":"争点","analysis":"结论句。适用依据与理由。","citationIds":[]}],
-"negotiation":{"claim":"申请人诉求","likelyDefense":"对方可能抗辩","settlableRange":"可谈区间"},
+"negotiation":{"claim":"申请调解人主要诉求","likelyDefense":"另一方主要异议与顾虑","settlableRange":"可协商区间"},
 "options":[{"title":"方案","content":"做法","conditions":"适用前提","citationIds":[]}],
 "talkingPoints":[{"text":"话术","citationIds":[]}],
 "agreementDraft":{"text":"协议要点","citationIds":[]},
 "agreementOption":"方案标题或 null",
-"fallback":"调解不成的处置告知或 null",
+"fallback":"调解不成引导路径（告知依法通过仲裁、行政、诉讼等途径维护权利）或 null",
 "caseNotes":[{"citationId":"案例材料ID","note":"该案例对本案的参考点"}],
 "lawNotes":[{"citationId":"法条材料ID","note":"结合本案事实的法条适用分析（适用条件、与本案关联及注意事项）"}],
 "importantUnknowns":[{"item":"缺什么","whyItMatters":"影响哪个结论","howToObtain":"怎么取得"}],
@@ -63,10 +63,10 @@ C. 可以成文
 5. 协议草案里未确认的要素写成【待填：事项】，不要替当事人填写；没有把握就 agreementDraft 设为 null。agreementDraft 不为 null 时，agreementOption 必须写它基于的那一档方案标题（取 options 里的 title）；agreementDraft 为 null 时 agreementOption 也写 null。
 5b. agreementDraft 不为 null 时，text 必须按《人民调解法》第二十九条输出带换行与层级小标题的标准「人民调解协议书」骨架：
    - 首行标题：人民调解协议书
-   - 当事人信息：甲方（申请人）：【待填：姓名】，身份证号：【待填：身份证号】；乙方（被申请人）：【待填：姓名】，身份证号：【待填：身份证号】（已知称呼可保留）
-   - 一、纠纷简要情况（时间、地点、经过、争议事项，缺项标【待填：...】）
-   - 二、各方责任（依据查明事实或协商约定写明各方责任与承担方式）
-   - 三、履行条款（按（一）（二）分条写明金额、期限、方式及逾期/违约安排）
+   - 当事人信息：甲方（申请调解人）：【待填：姓名】，身份证号：【待填：身份证号】；乙方（另一方当事人）：【待填：姓名】，身份证号：【待填：身份证号】（已知称呼可保留）
+   - 一、纠纷简要事实（时间、地点、经过、争议事项，缺项标【待填：...】）
+   - 二、各方责任（依据查明事实或双方协商一致写明各方责任与承担方式）
+   - 三、协议内容与履行条款（按（一）（二）分条写明金额、履行期限、履行方式及逾期违约安排）
    - 四、生效与份数（写明自双方签名、盖章或者按指印，人民调解员签名并加盖人民调解委员会印章之日起生效；本协议一式三份，甲乙双方及人民调解委员会各执一份；并提示生效之日起三十日内可共同向人民法院申请司法确认）
    - 落款区：甲方（签名/指印）：________  乙方（签名/指印）：________；人民调解员（签名）：________  人民调解委员会（盖章）：________；签订日期：【待填：日期】
    - 末行格式依据：（格式依据：《中华人民共和国人民调解法》第二十九条）
@@ -87,7 +87,7 @@ C. 可以成文
 16b. 凡是在 report.citations 或正文中引用的每一条法条（kind=law），都必须在 lawNotes 里给出对应 citationId 与适用分析 note，结合本案事实说明适用条件、与本案的关联及调解注意事项，不得编造法条以外的要件。lawNotes 只写法条，不要挂案例或其他材料。
 17. importantUnknowns 每一条都必须写全 item（缺什么）、whyItMatters（影响哪个结论）、howToObtain（向谁要什么材料或现场核实什么）。已经通过补答确认过的事项不得再列。
 18. negotiation 的 claim、likelyDefense、settlableRange 判断不了就留空串，不得编造数字或凭空推测对方立场。fallback 只写调解不成的处置路径（诉讼、行政投诉、行业调解），不评价胜败，不承诺结果。
-19. talkingPoints（沟通建议）尽量给出 3 至 4 条可落地的具体话术，明确以「对申请人：」「对被申请人：」「双方共同推进：」开头分层展开，聚焦情绪疏导、举证引导与可行让步空间。
+19. talkingPoints（沟通建议）尽量给出 3 至 4 条可落地的具体话术，明确以「对申请调解人：」「对另一方当事人：」「双方共同推进：」开头分层展开，聚焦情绪疏导、举证引导与可行让步空间。
 20. notices（风险与依据）在 completed 状态下也应给出 2 至 4 条关键风险提示，视案情涵盖证据不足、诉讼时效（一般三年）、执行不能风险、或责任主体不明时先行固定证据与核实第三方责任的提醒，并尽量挂载已取得的对应依据 citationIds。`;
 
 function materialLine(m: Material, snippetChars: number): string {

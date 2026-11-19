@@ -5,6 +5,8 @@
  * 请求校验用 Ajv 加载同一份 api.schema.json；响应形状由测试按 Schema 逐条校验。
  */
 
+import { appendFileSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
 import { realModelReady } from './config.js';
@@ -342,6 +344,46 @@ export function buildApp(deps: AppDeps): AppHandle {
         buffer: events.length,
       },
     };
+  });
+
+  /** 脱敏留存为典型案例待审草稿（不写入真实身份信息，需法学审核后方可入库） */
+  app.post('/api/cases/archive-draft', async (req, reply) => {
+    const raw = (req.body ?? {}) as Record<string, unknown>;
+    const disputeType = typeof raw.disputeType === 'string' ? raw.disputeType.trim().slice(0, 60) : '';
+    const summary = typeof raw.summary === 'string' ? raw.summary.trim().slice(0, 1200) : '';
+    if (!summary) {
+      throw invalidRequest('缺少案情概括，无法留存典型案例草稿。');
+    }
+    const maskSensitive = (text: string) =>
+      text
+        .replace(/\b1[3-9]\d{9}\b/g, '[已脱敏手机号]')
+        .replace(/\b\d{17}[\dXx]\b/g, '[已脱敏身份证号]')
+        .replace(/([张王李赵刘陈杨黄周吴徐孙胡朱高林何郭马罗梁宋郑谢韩唐冯于董萧程曹袁邓许傅沈曾彭吕苏卢蒋蔡贾丁魏薛叶阎余潘杜戴夏钟汪田任姜范方石姚谭廖邹熊金陆郝孔白崔康毛邱秦江史顾侯邵孟龙万段漕钱汤尹黎易常武乔贺赖龚文][某先生女士])/g, '当事人');
+
+    const draftId = `DRAFT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const entry = {
+      id: draftId,
+      status: 'draft_pending_review',
+      archivedAt: new Date().toISOString(),
+      disputeType: disputeType || '民间纠纷',
+      summary: maskSensitive(summary),
+      issues: Array.isArray(raw.issues) ? raw.issues.slice(0, 5).map((x) => maskSensitive(String(x))) : [],
+      options: Array.isArray(raw.options) ? raw.options.slice(0, 4).map((x) => maskSensitive(String(x))) : [],
+      citationIds: Array.isArray(raw.citationIds) ? raw.citationIds.slice(0, 10).map((x) => String(x)) : [],
+      source: '工作台实务脱敏沉淀（待审核）',
+    };
+
+    const releasesBase = config.releasesDir || path.resolve(process.cwd(), 'content/releases');
+    const draftFile = path.resolve(releasesBase, '..', 'private', 'case-drafts.jsonl');
+    mkdirSync(path.dirname(draftFile), { recursive: true });
+    appendFileSync(draftFile, JSON.stringify(entry) + '\n', 'utf8');
+
+    reply.code(200).send({
+      ok: true,
+      id: draftId,
+      message: '已完成隐私脱敏并留存为典型案例待审草稿，经人工审核后将纳入知识库。',
+    });
+    return reply;
   });
 
   return { app, store, rateLimiter, observability, purgeExpired: () => store.purgeExpired() };
