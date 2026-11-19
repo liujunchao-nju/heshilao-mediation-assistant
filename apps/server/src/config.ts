@@ -120,7 +120,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     llmTimeoutMs: intFromEnv('HESHILAO_LLM_TIMEOUT_MS', 20_000),
     llmComposeTimeoutMs: intFromEnv('HESHILAO_LLM_COMPOSE_TIMEOUT_MS', 90_000),
     llmMaxTokens: intFromEnv('HESHILAO_LLM_MAX_TOKENS', 4096),
-    llmTemperature: floatFromEnv('HESHILAO_LLM_TEMPERATURE', 0.2),
+    llmTemperature: floatFromEnv('HESHILAO_LLM_TEMPERATURE', 0),
     taskDeadlineMs: intFromEnv('HESHILAO_TASK_DEADLINE_MS', 120_000),
     maxMaterialsPerCall: intFromEnv('HESHILAO_MAX_MATERIALS', 8),
     maxMaterialSnippetChars: intFromEnv('HESHILAO_MAX_SNIPPET_CHARS', 600),

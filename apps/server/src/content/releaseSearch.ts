@@ -53,7 +53,7 @@ export function searchRelease(
   opts: ReleaseSearchOptions = {},
 ): ToolResult {
   const catalog = new Catalog(toContentRecords(bundle));
-  return buildToolResult(catalog.search(query, { kinds, limit: opts.limit ?? 6 }));
+  return buildToolResult(catalog.search(query, { kinds, limit: opts.limit ?? 8 }));
 }
 
 /**
@@ -70,7 +70,7 @@ export function createReleaseSearchTools(bundle: ReleaseBundle, opts: ReleaseSea
       const kinds = Array.isArray(req.arguments.kinds)
         ? (req.arguments.kinds as ContentKind[])
         : undefined;
-      const outcome = catalog.search(query, { kinds, limit: opts.limit ?? 6 });
+      const outcome = catalog.search(query, { kinds, limit: opts.limit ?? 8 });
       const result = buildToolResult(outcome);
       return result.items.map((i) => {
         const canonical = bundle.knowledge.find((k) => k.id === i.id);
