@@ -212,9 +212,9 @@ export function formatReport(response: ReportResponse): string {
   }
 
   lines.push('', '六、风险与依据', ...(report.notices.length
-    ? report.notices.map(notice => {
+    ? report.notices.map((notice, index) => {
         const level = { info: '提示', important: '注意', urgent: '紧急' }[notice.level];
-        return `${level}：${sanitizeNoticeText(notice.text)} ${referenceLabels(report, notice.citationIds)}`.trim();
+        return `风险提示 ${index + 1}【${level}】：${sanitizeNoticeText(notice.text)} ${referenceLabels(report, notice.citationIds)}`.trim();
       })
     : ['本次未列出其他风险提示。']));
 

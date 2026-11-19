@@ -162,17 +162,17 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
     const usages: string[] = [];
     report.issues.forEach((issue, idx) => {
       if (issue.citationIds.includes(citationId)) {
-        usages.push(`争议焦点 ${idx + 1}：${issue.title}`);
+        usages.push(`「争议焦点」第 ${idx + 1} 条：${issue.title}`);
       }
     });
     report.options.forEach((option, idx) => {
       if (option.citationIds.includes(citationId)) {
-        usages.push(`调解方案 ${idx + 1}：${option.title}`);
+        usages.push(`「调解方案」第 ${idx + 1} 项：${option.title}`);
       }
     });
     report.notices.forEach((notice, idx) => {
       if (notice.citationIds.includes(citationId)) {
-        usages.push(`风险提示 ${idx + 1}：${sanitizeNoticeText(notice.text)}`);
+        usages.push(`「风险与依据」第 ${idx + 1} 条：${sanitizeNoticeText(notice.text)}`);
       }
     });
     return usages;
@@ -488,6 +488,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
                     {report.notices.map((n, i) => (
                       <div key={i} className={`dj-notice dj-notice-${n.level}`}>
                         <p>
+                          <strong>风险提示 {i + 1}：</strong>
                           {sanitizeNoticeText(n.text)}
                           {references(n.citationIds)}
                         </p>
@@ -864,7 +865,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
                   .join(' ');
                 return (
                   <div key={i} className={`dj-print-risk dj-print-risk-${n.level}`}>
-                    <strong>【{lv}】</strong>
+                    <strong>风险提示 {i + 1}【{lv}】</strong>
                     {sanitizeNoticeText(n.text)} {refs}
                   </div>
                 );
