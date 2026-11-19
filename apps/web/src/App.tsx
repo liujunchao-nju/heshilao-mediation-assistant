@@ -689,10 +689,14 @@ export default function App() {
                   )}
 
                   <h1 id="question-label" className="dj-q-title" tabIndex={-1}>
-                    {currentQuestion.text}
+                    {currentQuestion.text
+                      .replace(/[（(]?(?:RULE|LAW|CASE|GUIDE|TPL)-[A-Za-z0-9_-]+(?:[、，,/\s和及与]*(?:RULE|LAW|CASE|GUIDE|TPL)-[A-Za-z0-9_-]+)*[）)]?/g, '')
+                      .trim()}
                   </h1>
                   <p id="question-reason" className="dj-q-reason">
-                    {currentQuestion.reason.replace(/[（(]RULE-[A-Za-z0-9_-]+[）)]/g, '').trim()}
+                    {currentQuestion.reason
+                      .replace(/[（(]?(?:RULE|LAW|CASE|GUIDE|TPL)-[A-Za-z0-9_-]+(?:[、，,/\s和及与]*(?:RULE|LAW|CASE|GUIDE|TPL)-[A-Za-z0-9_-]+)*[）)]?/g, '')
+                      .trim()}
                   </p>
 
                   <form

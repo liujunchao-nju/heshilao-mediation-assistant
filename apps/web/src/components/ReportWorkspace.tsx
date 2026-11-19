@@ -34,6 +34,7 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
   const [active, setActive] = useState<Section>('overview');
   const [citation, setCitation] = useState<Citation | null>(null);
   const [copied, setCopied] = useState(false);
+  const [agreementCopied, setAgreementCopied] = useState(false);
   const [copyError, setCopyError] = useState('');
   const [archiveBusy, setArchiveBusy] = useState(false);
   const [archiveFeedback, setArchiveFeedback] = useState('');
@@ -96,39 +97,55 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
     </span>
   );
 
-  const copy = async () => {
+  const writeClipboard = async (text: string): Promise<boolean> => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(fullText);
-        setCopied(true);
-        setCopyError('');
-        return;
+        await navigator.clipboard.writeText(text);
+        return true;
       }
     } catch {
       // HTTP 非安全上下文下 Clipboard API 可能被拒绝，回退到 execCommand
     }
     try {
       const ta = document.createElement('textarea');
-      ta.value = fullText;
+      ta.value = text;
       ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
       ta.style.left = '-9999px';
       ta.style.top = '0';
       document.body.appendChild(ta);
       ta.select();
-      ta.setSelectionRange(0, fullText.length);
+      ta.setSelectionRange(0, text.length);
       const ok = document.execCommand('copy');
       document.body.removeChild(ta);
-      if (ok) {
-        setCopied(true);
-        setCopyError('');
-        return;
-      }
+      if (ok) return true;
     } catch {
       // ignore and fall through
     }
+    return false;
+  };
+
+  const copy = async () => {
+    if (await writeClipboard(fullText)) {
+      setCopied(true);
+      setCopyError('');
+      return;
+    }
     setCopied(false);
     setCopyError('当前浏览器未允许复制，请使用打印保存完整报告。');
+  };
+
+  const copyAgreement = async () => {
+    const draft = report.agreementDraft?.trim();
+    if (!draft) return;
+    if (await writeClipboard(draft)) {
+      setAgreementCopied(true);
+      setCopyError('');
+      window.setTimeout(() => setAgreementCopied(false), 2500);
+      return;
+    }
+    setAgreementCopied(false);
+    setCopyError('当前浏览器未允许复制，请直接选中协议正文复制或使用打印导出。');
   };
 
   const printTitle = `${(report.caseProfile.disputeType || '民事纠纷参考').replace(/[\\/:*?"<>|]/g, ' ').trim()} - 调解参考报告`;
@@ -167,7 +184,8 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
     });
     report.options.forEach((option, idx) => {
       if (option.citationIds.includes(citationId)) {
-        usages.push(`「调解方案」第 ${idx + 1} 项：${option.title}`);
+        const hasPrefix = /^方案[一二三四五六七八九十\d]+/.test(option.title.trim());
+        usages.push(hasPrefix ? `「调解方案」${option.title}` : `「调解方案」第 ${idx + 1} 项：${option.title}`);
       }
     });
     report.notices.forEach((notice, idx) => {
@@ -472,7 +490,17 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
 
             {current.id === 'agreement' && canSettle && (
               <>
-                {report.agreementOption && <p className="dj-secondary">基于方案：{report.agreementOption}</p>}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                  {report.agreementOption ? (
+                    <p className="dj-secondary" style={{ margin: 0 }}>基于方案：{report.agreementOption}</p>
+                  ) : <span />}
+                  {report.agreementDraft?.trim() && (
+                    <button type="button" className="dj-action-btn" onClick={() => void copyAgreement()}>
+                      {agreementCopied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                      {agreementCopied ? '已复制协议草案' : '仅复制协议草案'}
+                    </button>
+                  )}
+                </div>
                 {report.agreementDraft?.trim() ? (
                   <div className="dj-agreement">{report.agreementDraft}</div>
                 ) : (

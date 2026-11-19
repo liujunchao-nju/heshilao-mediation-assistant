@@ -24,6 +24,8 @@ function makeApp(opts: { mode?: 'development' | 'production'; release?: typeof D
   const clock = () => now;
   const config = loadConfig({
     mode: opts.mode ?? 'development',
+    llmApiKey: '',
+    llmModel: '',
     taskTtlMs: 60_000,
     maxBodyBytes: 2048,
   });

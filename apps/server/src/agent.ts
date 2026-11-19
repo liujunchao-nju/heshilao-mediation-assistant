@@ -413,11 +413,20 @@ function finishReport(
     importantUnknowns: hasRejectedDependencies ? [] : modelReport.importantUnknowns,
     notices: modelReport.notices
       .filter((n) => supported(n.citationIds))
-      .map((n) => ({
-        level: n.level,
-        text: n.text,
-        citationIds: filterCitationIds(n.citationIds, validIds),
-      })),
+      .map((n) => {
+        const cids = filterCitationIds(n.citationIds, validIds);
+        if (cids.length === 0 && !hasRejectedDependencies && /司法确认|人民调解法|三十日内/.test(n.text)) {
+          const medLawIds = citations
+            .filter((c) => c.kind === 'law' && /人民调解法.*(第二十九条|第三十三条)/.test(`${c.title} ${c.locator}`))
+            .map((c) => c.id);
+          if (medLawIds.length > 0) return { level: n.level, text: n.text, citationIds: medLawIds };
+        }
+        return {
+          level: n.level,
+          text: n.text,
+          citationIds: cids,
+        };
+      }),
     citations,
   };
   if (hasRejectedDependencies) {
@@ -470,7 +479,7 @@ function ruleDrivenReport(
   outcome: RuleOutcome,
   audit: CitationAudit,
 ): AdvanceResult {
-  if (!task.caseSummary) task.caseSummary = truncate(task.narrative, 60);
+  if (!task.caseSummary) task.caseSummary = truncate(task.narrative, 100);
   const { citations, validIds } = buildCitations(state.basisIds, materials, bundle, task, audit);
   // RR5：每条规则通知携带其自身规则的 basisIds，保证通知与依据一一对应
   const notices = mergeNotices([], noticesForOutcome(state, outcome), validIds);
@@ -482,19 +491,88 @@ function ruleDrivenReport(
     });
   }
 
+  const isUrgent = outcome.status === 'risk_priority';
+  const matchedRules = bundle.rules.filter(
+    (r) => state.matchedIds.includes(r.id) && (r.effect === 'urgent' || r.effect === 'stop'),
+  );
+  const defaultBasis = [...validIds];
+  const issues: Report['issues'] = matchedRules.length > 0
+    ? matchedRules.map((r) => ({
+        title: `${r.effect === 'urgent' ? '安全风险阻断' : '受案边界阻断'}：${r.title}`,
+        analysis: r.instruction,
+        citationIds: filterCitationIds(r.basisIds, validIds),
+      }))
+    : [
+        {
+          title: isUrgent ? '安全风险阻断：优先保障当事人安全' : '受案边界阻断：超出人民调解常规处理范围',
+          analysis: notices[0]?.text ?? '本案命中发布包安全或受案边界规则，暂停常规调解方案与协议草案生成。',
+          citationIds: defaultBasis,
+        },
+      ];
+
+  const talkingPoints: Report['talkingPoints'] = isUrgent
+    ? [
+        '对受害或受威胁一方（单独沟通）：您的安全是第一位的。面临人身伤害或现实威胁时不必勉强同处一室协商；请先确保自身与未成年人处于安全环境，及时固定伤情照片、就医记录或聊天证据，必要时立即拨打 110 报警、拨打 12338 妇联维权热线，或向人民法院申请人身安全保护令。',
+        '对另一方或随行家属（分开释明）：家庭矛盾或民间纠纷绝不能靠暴力、殴打或威胁解决。存在人身安全风险时，按《反家庭暴力法》与人民调解规范必须先行止暴、依法处置，调解委员会不能在安全没有保障的情况下强行劝和。',
+        '现场处置与转介步骤：立即将双方当事人分开接待，避免当场发生言语刺激或肢体冲突；如实做好接访记录，协助联系辖区派出所、妇联、社区网格员或民政救助机构跟进。',
+      ]
+    : [
+        '对申请调解人：您反映的核心事项涉及法定专门程序或行政、司法职权范围，人民调解委员会无权直接作出确权、处罚或效力认定；建议先保存好现有合同、凭证与沟通记录，按法定渠道向有权机关申请处理。',
+        '对另一方当事人：虽然本项核心请求不由人民调解直接处理，但双方仍应保持理性克制，不得采取过激行为或私力救济激化矛盾，配合有关部门依法核查。',
+        '双方共同推进：若除专门程序事项外，双方还存在可依法协商的附随民事给付（如抚养费数额、探望安排或已查明损失的赔偿履行方式），可在法定程序明确边界后，再就具体履行安排进行协调，或联系法律援助机构获取指引。',
+      ];
+
+  const importantUnknowns: Report['importantUnknowns'] = isUrgent
+    ? [
+        {
+          item: '当事人及随行未成年人当前的人身安全与伤情状况',
+          whyItMatters: '决定是否需立即协助报警出警、紧急送医、临时庇护或代为申请人身安全保护令',
+          howToObtain: '将双方隔离后单独询问受害方，观察并记录外伤情况，核实是否已报警或就医',
+        },
+        {
+          item: '是否存在持续威胁、持械、同住报复风险或既往报警记录',
+          whyItMatters: '评估现实危险程度，防止当事人在离开调解场所后遭受二次伤害',
+          howToObtain: '向当事人、村（居）委会网格员及辖区派出所联动核实',
+        },
+      ]
+    : [
+        {
+          item: '公安、行政主管部门或人民法院是否已立案受理',
+          whyItMatters: '决定转介衔接方向及是否存在可附随协调的民事事项',
+          howToObtain: '向当事人核对受案回执、立案通知书或行政投诉记录',
+        },
+      ];
+
+  const primaryRuleTitle = matchedRules[0]?.title;
+  const disputeType = isUrgent
+    ? `高危风险优先处置${primaryRuleTitle ? `（${primaryRuleTitle}）` : ''}`
+    : `受案边界转介处置${primaryRuleTitle ? `（${primaryRuleTitle}）` : ''}`;
+
   const report: Report = {
     summary: task.caseSummary,
-    // 规则短路时模型未参与成文，结构化字段一律给空结构，宁缺不编
-    caseProfile: { disputeType: '', parties: [], amounts: [], facts: [] },
+    caseProfile: {
+      disputeType,
+      parties: [],
+      amounts: [],
+      facts: [
+        {
+          text: truncate(task.narrative, 140),
+          evidenceStatus: 'claim_only',
+          needMaterial: isUrgent ? '报警回执、医院诊疗记录、伤情照片或威胁记录' : '相关合同凭证、行政受案回执或诉讼材料',
+        },
+      ],
+    },
     keyDeadlines: [],
-    issues: [],
+    issues,
     negotiation: { claim: '', likelyDefense: '', settlableRange: '' },
     options: [],
-    talkingPoints: [],
+    talkingPoints,
     agreementDraft: null,
     agreementOption: null,
-    fallback: null,
-    importantUnknowns: [],
+    fallback: isUrgent
+      ? '本案优先保障人身安全：请立即视现场情况协助拨打 110 报警、120 急救或 12338 妇联维权热线，并引导向人民法院申请人身安全保护令或依法提起诉讼。'
+      : '本案核心事项超出人民调解受理范围：请引导当事人依法向公安机关、行政主管部门或人民法院办理，必要时转介当地法律援助机构。',
+    importantUnknowns,
     notices,
     citations,
   };
