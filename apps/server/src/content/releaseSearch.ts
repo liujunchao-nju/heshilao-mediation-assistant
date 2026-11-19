@@ -70,9 +70,29 @@ export function createReleaseSearchTools(bundle: ReleaseBundle, opts: ReleaseSea
       const kinds = Array.isArray(req.arguments.kinds)
         ? (req.arguments.kinds as ContentKind[])
         : undefined;
-      const outcome = catalog.search(query, { kinds, limit: opts.limit ?? 8 });
-      const result = buildToolResult(outcome);
-      return result.items.map((i) => {
+      const maxLimit = opts.limit ?? 8;
+      let mergedItems;
+      if (!kinds || (kinds.includes('law') && kinds.length > 1)) {
+        const otherKinds = kinds ? kinds.filter((k) => k !== 'law') : (['case', 'guidance', 'template'] as ContentKind[]);
+        const lawHits = catalog.search(query, { kinds: ['law'], limit: Math.ceil(maxLimit / 2) });
+        const otherHits = otherKinds.length ? catalog.search(query, { kinds: otherKinds, limit: Math.floor(maxLimit / 2) }) : { hits: [], dropped: 0, categories: [], expandedTerms: [] };
+        const seen = new Set<string>();
+        const combined = [...lawHits.hits, ...otherHits.hits].filter((h) => {
+          if (seen.has(h.record.id)) return false;
+          seen.add(h.record.id);
+          return true;
+        });
+        mergedItems = buildToolResult({
+          hits: combined.slice(0, maxLimit),
+          dropped: lawHits.dropped + otherHits.dropped,
+          categories: [...new Set([...lawHits.categories, ...otherHits.categories])],
+          expandedTerms: [...new Set([...lawHits.expandedTerms, ...otherHits.expandedTerms])],
+        }).items;
+      } else {
+        const outcome = catalog.search(query, { kinds, limit: maxLimit });
+        mergedItems = buildToolResult(outcome).items;
+      }
+      return mergedItems.map((i) => {
         const canonical = bundle.knowledge.find((k) => k.id === i.id);
         return {
           id: i.id,
