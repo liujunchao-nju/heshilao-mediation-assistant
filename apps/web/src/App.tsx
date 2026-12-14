@@ -4,6 +4,7 @@ import { Button } from './components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './components/ui/dialog';
 import { createHttpAdapter, ApiClientError } from './lib/api';
 import { createPreviewAdapter, previewScenarios, type AnalysisAdapter, type PreviewScenario } from './lib/preview';
+import { createStaticDemoAdapter, getStaticDemoDirectReport } from './lib/staticDemo';
 import { exampleGroups } from './lib/examples';
 import type { AnswerRequest, Response } from './types/api';
 import { ReportWorkspace } from './components/ReportWorkspace';
@@ -12,7 +13,7 @@ type Phase = 'welcome' | 'describe' | 'questions' | 'waiting' | 'report';
 type Questions = Extract<Response, { status: 'needs_clarification' }>;
 type Result = Exclude<Response, { status: 'needs_clarification' }>;
 type Modal = 'help' | 'preview' | 'restart' | 'replace' | 'review' | null;
-type AdapterMode = 'live' | PreviewScenario;
+type AdapterMode = 'live' | 'demo' | PreviewScenario;
 
 const BARCODE_WIDTHS = [
   4, 2, 5, 3, 2, 6, 2, 4, 5, 2, 4, 3, 6, 2, 4, 3, 5, 2, 4, 6, 2, 4, 3, 5, 2, 4, 6, 2, 4, 3, 5, 2, 4, 6, 2, 4, 3,
@@ -20,8 +21,10 @@ const BARCODE_WIDTHS = [
 const LAV_TOP = new Set([8, 19, 30]);
 const LAV_BOT = new Set([12, 27]);
 const PREVIEW_DISABLED = import.meta.env.VITE_DISABLE_PREVIEW === 'true';
+const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === 'true';
 
 function makeAdapter(mode: AdapterMode): AnalysisAdapter {
+  if (mode === 'demo') return PREVIEW_DISABLED ? createHttpAdapter() : createStaticDemoAdapter();
   if (mode === 'live' || PREVIEW_DISABLED) return createHttpAdapter();
   return createPreviewAdapter(mode);
 }
@@ -78,7 +81,7 @@ function Stepper({ active }: { active: 1 | 2 | 3 }) {
 export default function App() {
   const [phase, setPhase] = useState<Phase>('welcome');
   const [narrative, setNarrative] = useState('');
-  const [adapterMode, setAdapterMode] = useState<AdapterMode>('live');
+  const [adapterMode, setAdapterMode] = useState<AdapterMode>(STATIC_DEMO && !PREVIEW_DISABLED ? 'demo' : 'live');
   const [modal, setModal] = useState<Modal>(null);
   const [waitingSec, setWaitingSec] = useState(0);
   const [questions, setQuestions] = useState<Questions | null>(null);
@@ -91,7 +94,7 @@ export default function App() {
   const [exampleGroup, setExampleGroup] = useState(0);
   const [replacement, setReplacement] = useState('');
   const [restartTarget, setRestartTarget] = useState<'welcome' | 'describe' | 'sample'>('describe');
-  const adapter = useRef<AnalysisAdapter>(makeAdapter('live'));
+  const adapter = useRef<AnalysisAdapter>(makeAdapter(STATIC_DEMO && !PREVIEW_DISABLED ? 'demo' : 'live'));
   const controller = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const lock = useRef(false);
@@ -218,10 +221,14 @@ export default function App() {
     try {
       const response = answering && request.current
         ? await adapter.current.answer(request.current.taskId, request.current.payload, abort.signal)
-        : await (directSample ? createPreviewAdapter('direct', 250) : adapter.current).create(
-            { narrative: directSample ? exampleGroups[0]![0]!.text : narrative },
-            abort.signal,
-          );
+        : directSample
+          ? STATIC_DEMO && !PREVIEW_DISABLED
+            ? await getStaticDemoDirectReport(250, abort.signal)
+            : await createPreviewAdapter('direct', 250).create(
+                { narrative: exampleGroups[0]![0]!.text },
+                abort.signal,
+              )
+          : await adapter.current.create({ narrative }, abort.signal);
       if (id !== generation.current) return;
       accept(response, answering);
     } catch (e) {
@@ -598,7 +605,11 @@ export default function App() {
                     <div className="dj-composer-bar">
                       <span id="privacy-note" className="dj-hint-dot">
                         <span className="dj-dot-lav" aria-hidden="true" />
-                        {adapterMode === 'live' ? '请使用虚构或脱敏案情' : '当前为本地模拟演示'}
+                        {adapterMode === 'live'
+                          ? '请使用虚构或脱敏案情'
+                          : adapterMode === 'demo'
+                            ? '静态互动演示（点选下方示例或输入关键词，内置真实发布包响应）'
+                            : '当前为本地模拟演示'}
                       </span>
                       <div className="dj-composer-actions">
                         {narrative && (
@@ -890,7 +901,11 @@ export default function App() {
                   {!PREVIEW_DISABLED && (
                     <li>
                       <button onClick={() => openModal('preview')}>
-                        {adapterMode === 'live' ? '服务状态：在线分析' : '服务状态：本地演示'}
+                        {adapterMode === 'live'
+                          ? '服务状态：在线分析'
+                          : adapterMode === 'demo'
+                            ? '服务状态：静态互动演示'
+                            : '服务状态：本地演示'}
                       </button>
                     </li>
                   )}
@@ -927,7 +942,9 @@ export default function App() {
             </DialogTitle>
             <DialogDescription>
               {modal === 'preview'
-                ? '默认连接真实服务端（/api/analysis）；仅在测试界面边界时可切换固定模拟场景。'
+                ? STATIC_DEMO
+                  ? '当前为 GitHub Pages 纯前端静态演示模式（内置真实发布包典型案情响应）；也可切换边界测试场景。'
+                  : '默认连接真实服务端（/api/analysis）；仅在测试界面边界时可切换固定模拟场景。'
                 : modal === 'restart'
                   ? '当前案情、回答和报告将从页面中清除。'
                   : modal === 'replace'
@@ -947,20 +964,37 @@ export default function App() {
 
           {modal === 'preview' && !PREVIEW_DISABLED && (
             <div className="dj-dialog-list">
+              {!STATIC_DEMO && (
+                <button
+                  className="dj-dialog-option"
+                  aria-pressed={adapterMode === 'live'}
+                  onClick={() => {
+                    setAdapterMode('live');
+                    adapter.current = makeAdapter('live');
+                    clearTaskState(true);
+                    setError(null);
+                    setPhase('describe');
+                    setModal(null);
+                  }}
+                >
+                  <span>实时后端服务（/api/analysis）</span>
+                  {adapterMode === 'live' && <Check size={17} aria-hidden="true" />}
+                </button>
+              )}
               <button
                 className="dj-dialog-option"
-                aria-pressed={adapterMode === 'live'}
+                aria-pressed={adapterMode === 'demo'}
                 onClick={() => {
-                  setAdapterMode('live');
-                  adapter.current = makeAdapter('live');
+                  setAdapterMode('demo');
+                  adapter.current = makeAdapter('demo');
                   clearTaskState(true);
                   setError(null);
                   setPhase('describe');
                   setModal(null);
                 }}
               >
-                <span>实时后端服务（/api/analysis）</span>
-                {adapterMode === 'live' && <Check size={17} aria-hidden="true" />}
+                <span>静态互动演示 · 精选真实案例回放（无需后端）</span>
+                {adapterMode === 'demo' && <Check size={17} aria-hidden="true" />}
               </button>
               {previewScenarios.map((item) => (
                 <button
