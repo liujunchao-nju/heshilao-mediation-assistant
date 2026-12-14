@@ -2,7 +2,25 @@
 
 > 第一届「苏法杯」驻苏高校大学生法学素养系列竞赛 · 法律 AI 智能体开发竞赛参赛作品（基层社会治理方向）。
 >
-> 当前版本为**前后端分离的在线 AI 系统**（React 前端 + Fastify 后端 + 服务端受控模型调用 + 契约校验）。协作与维护入口见 [docs/协作约定/README.md](docs/协作约定/README.md)，当前基线状态见 [docs/协作约定/当前进展.md](docs/协作约定/当前进展.md)。
+> **在线互动演示（无需后端，GitHub Pages 静态托管）**：[点击体验「和事佬」调解参考工作台](https://liujunchao-nju.github.io/heshilao-mediation-assistant/)（内置 `v15-20261120` 真实发布包典型案例响应，支持五阶段补问交互、六段调解报告展示、依据原文弹窗核验及家暴高危阻断演示）。
+>
+> 完整版为**前后端分离的在线 AI 系统**（React 前端 + Fastify 后端 + 服务端受控模型调用 + 契约校验）。协作与维护入口见 [docs/协作约定/README.md](docs/协作约定/README.md)，当前基线状态见 [docs/协作约定/当前进展.md](docs/协作约定/当前进展.md)。
+
+---
+
+## 界面实景与核心功能展示
+
+| 1. 工作台首页与四阶段生成路径 | 2. 最多一轮（0–2 题）克制补问 |
+|---|---|
+| ![和事佬首页概览](docs/screenshots/01-home.png) | ![补充核实阶段](docs/screenshots/02-clarify.png) |
+
+| 3. 六段式调解参考报告与右侧依据栏 | 4. 原文依据核验抽屉（含效力与适用位置） |
+|---|---|
+| ![六段式调解报告](docs/screenshots/03-report.png) | ![依据原文核验弹窗](docs/screenshots/04-citation-drawer.png) |
+
+| 5. 高危情形硬阻断（家暴/涉刑等安全兜底） |
+|---|
+| ![高危风险优先处置](docs/screenshots/05-high-risk-guardrail.png) |
 
 ---
 
@@ -103,6 +121,16 @@ npm run dev
 npm run dev:web
 ```
 
+### 4. 构建纯前端静态演示版（GitHub Pages）
+
+如无独立后端服务器，可在构建阶段注入静态演示模式环境变量（无需运行 Fastify 或配置 LLM 密钥）：
+
+```powershell
+$env:VITE_STATIC_DEMO = "true"
+$env:VITE_BASE_PATH   = "/heshilao-mediation-assistant/"
+npm run build:web
+```
+
 ---
 
 ## 工程检查与部署
@@ -113,4 +141,5 @@ npm run dev:web
 python -B -X utf8 tools/checks/check.py
 ```
 
-合并到 `main` 后，GitHub Actions（[.github/workflows/deploy.yml](.github/workflows/deploy.yml)）会自动运行全量检查、构建产物并部署到云服务器。
+- **GitHub Pages 静态互动演示**：推送到 `main` 后，[.github/workflows/pages.yml](.github/workflows/pages.yml) 会自动完成前端校验与静态包构建并发布至 GitHub Pages。
+- **自托管全栈部署（手动触发）**：[.github/workflows/deploy.yml](.github/workflows/deploy.yml) 保留为 `workflow_dispatch` 手动工作流，用于自行部署完整前后端服务至云主机。
