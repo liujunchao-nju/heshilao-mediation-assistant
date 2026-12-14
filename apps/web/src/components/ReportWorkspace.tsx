@@ -212,9 +212,11 @@ export function ReportWorkspace({ response, onRestart }: { response: ReportRespo
             </h1>
             {(response.taskId.startsWith('preview-') || response.mode === 'development') && (
               <span className="dj-sample-pill">
-                {response.taskId.startsWith('preview-')
-                  ? '虚构展示样例（本地模拟）'
-                  : '开发测试服务（模拟资料/模型，仅供参考）'}
+                {response.taskId.startsWith('preview-demo-')
+                  ? '静态互动演示（内置 v15-20261120 真实发布包输出，无需后端）'
+                  : response.taskId.startsWith('preview-')
+                    ? '虚构展示样例（本地模拟）'
+                    : '开发测试服务（模拟资料/模型，仅供参考）'}
               </span>
             )}
           </div>
